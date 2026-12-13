@@ -138,7 +138,10 @@ export async function resolveAuthorizedSiteId(
     throw new AuthError("Site não encontrado ou sem permissão de acesso.", 403);
   }
 
-  return sites[0].id;
+  // Sem siteId: nunca cair no "primeiro site da lista" (vazaria dados de outro cliente).
+  // Só é seguro quando o usuário enxerga exatamente um site.
+  if (sites.length === 1) return sites[0].id;
+  throw new AuthError("Informe o siteId do site ativo (parâmetro siteId).", 400);
 }
 
 export function authErrorResponse(err: unknown) {
