@@ -1190,7 +1190,8 @@ export async function testAndSyncGoogleApis(
           );
           probeResult.appearances = appearances;
           probeResult.hasAiOverviews = hasAiOverviews;
-          probeResult.ok = appearances.length > 0;
+          // ok = a API respondeu. Zero aparições é um resultado válido ("sem aparições ainda").
+          probeResult.ok = true;
           if (hasAiOverviews) {
             probeResult.message = `AI Overviews / AI Mode detectado via API! (${appearances
               .map((a) => `${a.type}: ${a.impressions} imp.`)
@@ -1201,7 +1202,7 @@ export async function testAndSyncGoogleApis(
               .join(", ")}), mas ainda sem entrada específica de AI_OVERVIEW nesta janela.`;
           } else {
             probeResult.message =
-              "API respondeu 200, mas sem aspectos especiais (searchAppearance) registrados nos últimos 28 dias. Use o fallback de CSV do Aspecto da Pesquisa se aparecer na interface web do GSC.";
+              "Sem aparições ainda: a API respondeu, mas o site não teve AI Overviews nem outros aspectos especiais nos últimos 28 dias. Isso é normal e a tarefa conta como verificada.";
           }
         }
 

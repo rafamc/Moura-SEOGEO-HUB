@@ -274,6 +274,7 @@ export async function runIntegrationChecksForSite(
     wpSyncedRes,
     totalPostsRes,
     wpProbe,
+    gscSyncLogRes,
   ] = await Promise.all([
     countReal("gsc_daily_metrics"),
     countReal("gsc_page_metrics"),
@@ -291,6 +292,13 @@ export async function runIntegrationChecksForSite(
       .select("id", { count: "exact", head: true })
       .eq("site_id", siteId),
     probeWordPressRest(site.wp_rest_url),
+    // Prova de que a sincronização GSC (que inclui o probe de AI Overviews) já rodou.
+    supabase
+      .from("import_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("site_id", siteId)
+      .eq("source_type", "gsc_api_sync")
+      .eq("is_demo", false),
   ]);
 
   const realGscRows = dailyCount + pageCount + queryCount;
@@ -358,12 +366,17 @@ export async function runIntegrationChecksForSite(
   });
 
   // 6. gsc_ai_overviews
-  const aiOverviewsPassed = realSearchAppearanceRows > 0;
+  // Mesma regra de google-apis.ts: basta a sincronização ter rodado; zero aparições também resolve.
+  const gscSyncRan = (gscSyncLogRes.count ?? 0) > 0;
+  const aiOverviewsPassed = realSearchAppearanceRows > 0 || gscSyncRan;
   evaluations.set("gsc_ai_overviews", {
     passed: aiOverviewsPassed,
-    detail: aiOverviewsPassed
-      ? `${realSearchAppearanceRows} registros reais em gsc_search_appearance (Aspecto da Pesquisa / AI Overviews).`
-      : "Nenhum registro real em gsc_search_appearance. Rode 'Testar e Sincronizar Dados Reais' ou importe o CSV em /dados.",
+    detail:
+      realSearchAppearanceRows > 0
+        ? `${realSearchAppearanceRows} registros reais em gsc_search_appearance (Aspecto da Pesquisa / AI Overviews).`
+        : gscSyncRan
+          ? "Sem aparições ainda: a sincronização GSC rodou e não encontrou AI Overviews nos últimos 28 dias."
+          : "Ainda não sincronizado. Rode 'Testar e Sincronizar Dados Reais' ou importe o CSV em /dados.",
   });
 
   // 7. looker_embed: aposentada (RETIRED_TASK_KEYS), não é mais avaliada.
