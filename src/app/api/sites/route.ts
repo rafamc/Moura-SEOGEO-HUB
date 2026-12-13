@@ -34,6 +34,7 @@ export async function PATCH(request: NextRequest) {
       commercial_alarm_text?: string | null;
       ga4_checklist?: unknown;
       wp_rest_url?: string | null;
+      domain?: string;
       cadence_days?: string;
       business_vertical?: "portfolio_senior" | "clinica_especialista" | "b2b_servicos_produtos";
     };
@@ -60,6 +61,23 @@ export async function PATCH(request: NextRequest) {
     }
     if (body.wp_rest_url !== undefined) {
       updates.wp_rest_url = body.wp_rest_url ? body.wp_rest_url.trim() : null;
+    }
+    if (body.domain !== undefined) {
+      // domain é obrigatório no site: só aceita URL http(s) válida, sem barra final
+      const raw = String(body.domain).trim().replace(/\/+$/, "");
+      let parsed: URL | null = null;
+      try {
+        parsed = new URL(raw);
+      } catch {
+        parsed = null;
+      }
+      if (!parsed || !/^https?:$/.test(parsed.protocol) || parsed.pathname !== "/") {
+        return NextResponse.json(
+          { error: "domain inválido: use algo como https://www.exemplo.com.br" },
+          { status: 400 }
+        );
+      }
+      updates.domain = raw;
     }
     if (body.cadence_days !== undefined) {
       updates.cadence_days = body.cadence_days.trim();
