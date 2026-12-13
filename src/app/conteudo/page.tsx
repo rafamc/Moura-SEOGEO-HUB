@@ -41,7 +41,7 @@ function formatDateBr(iso: string | null): string {
 }
 
 function ConteudoPageInner() {
-  const { activeSiteId, role } = useAppContext();
+  const { activeSiteId, role, authLoading } = useAppContext();
   const isAdmin = role === "admin";
   const searchParams = useSearchParams();
   const initialTema = searchParams.get("tema") ?? "";
@@ -172,6 +172,10 @@ function ConteudoPageInner() {
     });
   }, [data, search, siloFilter, onlyOutOfVocab]);
 
+  // Enquanto o perfil carrega, o papel ainda é "client" por padrão: não mostrar "Acesso restrito".
+  if (authLoading) {
+    return <div className="p-8 text-[14px] text-sec">Carregando...</div>;
+  }
   if (!isAdmin) {
     return (
       <div className="solid-panel p-8 text-center text-[14px] text-sec">

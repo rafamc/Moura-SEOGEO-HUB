@@ -67,7 +67,7 @@ function formatDateBr(iso: string | null): string {
 }
 
 export default function OutboundPage() {
-  const { activeSiteId, role } = useAppContext();
+  const { activeSiteId, role, authLoading } = useAppContext();
   const isAdmin = role === "admin";
   const [data, setData] = useState<OutboundResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -287,6 +287,10 @@ export default function OutboundPage() {
     return data.leads.filter((l) => l.status === statusFilter);
   }, [data, statusFilter]);
 
+  // Enquanto o perfil carrega, o papel ainda é "client" por padrão: não mostrar "Acesso restrito".
+  if (authLoading) {
+    return <div className="p-8 text-[14px] text-sec">Carregando...</div>;
+  }
   if (!isAdmin) {
     return (
       <div className="solid-panel p-8 text-center text-[14px] text-sec">

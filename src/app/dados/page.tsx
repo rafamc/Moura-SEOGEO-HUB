@@ -68,7 +68,7 @@ function formatDateBr(iso: string): string {
 }
 
 export default function DadosPage() {
-  const { activeSiteId, activeSite, role, refreshSites } = useAppContext();
+  const { activeSiteId, activeSite, role, authLoading, refreshSites } = useAppContext();
   const isAdmin = role === "admin";
   const [data, setData] = useState<SettingsPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -130,7 +130,15 @@ export default function DadosPage() {
       setData(json);
       setBrandRegex(json.site.brand_regex || "");
       setWpRestUrl(json.site.wp_rest_url || "");
-      setChecklist(Array.isArray(json.site.ga4_checklist) ? json.site.ga4_checklist : []);
+      // Itens antigos no banco usam "key" em vez de "id": sem id único, o React reclama da key
+      // e marcar um checkbox marcava os 4 (undefined === undefined).
+      const rawChecklist = Array.isArray(json.site.ga4_checklist) ? json.site.ga4_checklist : [];
+      setChecklist(
+        rawChecklist.map((item, index) => {
+          const legacy = item as Ga4ChecklistItem & { key?: string };
+          return { ...item, id: legacy.id || legacy.key || `item-${index}` };
+        })
+      );
     } finally {
       setLoading(false);
     }
@@ -217,6 +225,10 @@ export default function DadosPage() {
     await loadSettings();
   }
 
+  // Enquanto o perfil carrega, o papel ainda é "client" por padrão: não mostrar "Acesso restrito".
+  if (authLoading) {
+    return <div className="p-8 text-[14px] text-sec">Carregando...</div>;
+  }
   if (!isAdmin) {
     return (
       <div className="solid-panel p-8 text-center text-[14px] text-sec">
