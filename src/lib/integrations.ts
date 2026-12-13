@@ -24,6 +24,10 @@ const SEVERITY_ORDER: Record<string, number> = {
   medio: 2,
 };
 
+// Tarefas aposentadas: continuam no banco, mas não aparecem nem entram na contagem.
+// looker_embed saiu porque os painéis agora são nativos do Hub (decisão de 12/12).
+const RETIRED_TASK_KEYS = new Set(["looker_embed"]);
+
 function sortIntegrationTasks(tasks: IntegrationTaskRecord[]): IntegrationTaskRecord[] {
   return [...tasks].sort((a, b) => {
     const sDiff = (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9);
@@ -123,7 +127,9 @@ export async function getIntegrationTasksForSite(
     throw new Error(`Erro ao carregar tarefas de integração: ${error.message}`);
   }
 
-  const tasks = sortIntegrationTasks((data || []) as IntegrationTaskRecord[]);
+  const tasks = sortIntegrationTasks(
+    ((data || []) as IntegrationTaskRecord[]).filter((t) => !RETIRED_TASK_KEYS.has(t.task_key))
+  );
 
   return {
     tasks,
@@ -360,15 +366,7 @@ export async function runIntegrationChecksForSite(
       : "Nenhum registro real em gsc_search_appearance. Rode 'Testar e Sincronizar Dados Reais' ou importe o CSV em /dados.",
   });
 
-  // 7. looker_embed
-  const lookerUrl = (siteConfig.lookerEmbedUrl || "").trim();
-  const lookerPassed = /^https:\/\//i.test(lookerUrl);
-  evaluations.set("looker_embed", {
-    passed: lookerPassed,
-    detail: lookerPassed
-      ? "URL de embed do Looker Studio configurada."
-      : "URL de embed do Looker Studio ainda não cadastrada.",
-  });
+  // 7. looker_embed: aposentada (RETIRED_TASK_KEYS), não é mais avaliada.
 
   // 8. wp_rest_sync
   const wpPassed = wpSyncedCount > 0 || wpProbe.reachable;

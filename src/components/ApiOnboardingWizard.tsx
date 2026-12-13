@@ -69,9 +69,10 @@ const STEPS: Array<{
   },
   {
     num: 4,
-    shortTitle: "4. WordPress & Looker",
-    title: "WordPress REST API & Looker Studio",
-    subtitle: "Sincronize o inventário de artigos ao vivo e vincule seu painel visual.",
+    shortTitle: "4. WordPress",
+    title: "WordPress REST API",
+    subtitle:
+      "Sincronize o inventário de artigos ao vivo. (O embed do Looker é opcional e não conta no progresso.)",
   },
   {
     num: 5,
@@ -878,7 +879,7 @@ export function ApiOnboardingWizard({ site, initialNotice }: ApiOnboardingWizard
         (siteConfig.ga4PropertyId && /^\d{6,12}$/.test(siteConfig.ga4PropertyId))
     ),
     3: Boolean(googleTest?.gsc.ok || siteConfig.gscSiteUrl),
-    4: Boolean(siteConfig.lookerEmbedUrl || wpSyncNote),
+    4: Boolean(site.wp_rest_url || wpSyncNote),
     5: Boolean(googleTest && googleTest.ga4.ok && googleTest.gsc.ok),
   };
 
@@ -886,7 +887,7 @@ export function ApiOnboardingWizard({ site, initialNotice }: ApiOnboardingWizard
     googleOAuth.connected,
     Boolean(siteConfig.ga4PropertyId && /^\d{6,12}$/.test(siteConfig.ga4PropertyId)),
     Boolean(siteConfig.gscSiteUrl),
-    Boolean(siteConfig.lookerEmbedUrl),
+    Boolean(site.wp_rest_url),
   ].filter(Boolean).length;
 
   const currentStepMeta = STEPS[step - 1];
