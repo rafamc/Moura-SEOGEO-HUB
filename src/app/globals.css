@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-primary: #234048;
+  --color-on-primary: #F4F7F6;
+  --color-teal-shallow: #3E7788;
+  --color-teal-deep: #0F1B1F;
+  --color-teal-mid: #1A2E36;
+  --color-accent: #D77E36;
+  --color-on-accent: #141A1C;
+  --color-accent-light: #E8924A;
+  --color-accent-text: #F0A868;
+  --color-surface: #0F1B1F;
+  --color-on-surface: #F4F7F6;
+  --color-on-surface-variant: #A8B5B3;
+  --color-surface-panel: #111E23;
+  --color-outline: #3E7788;
+  --color-outline-subtle: #263B42;
+
+  /* Backward-compatible semantic aliases */
+  --color-mar-fundo: #234048;
+  --color-mar-escuro: #0F1B1F;
+  --color-ambar: #D77E36;
+  --color-ambar-escuro: #E8924A;
+
+  --font-sans: var(--font-geist), "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #0F1B1F;
+  --bg-panel: rgba(15, 27, 31, 0.72);
+  --ink-primary: #F4F7F6;
+  --ink-secondary: rgba(244, 247, 246, 0.84);
+  --ink-muted: #A8B5B3;
+  --accent-ambar: #D77E36;
+  --border-glass: rgba(255, 255, 255, 0.14);
+  --border-panel: rgba(255, 255, 255, 0.08);
+}
+
+html,
+body {
+  font-family: var(--font-geist), "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  background: linear-gradient(160deg, #0F1B1F 0%, #234048 55%, #1A2E36 100%);
+  background-attachment: fixed;
+  color: #F4F7F6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.heading-tight {
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+
+.font-mono-code {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-sec {
+  color: rgba(244, 247, 246, 0.84);
+}
+
+.orb-teal {
+  position: fixed;
+  top: -160px;
+  left: -100px;
+  width: 520px;
+  height: 520px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(62, 119, 136, 0.35) 0%, rgba(62, 119, 136, 0) 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.orb-amber {
+  position: fixed;
+  bottom: -160px;
+  right: -100px;
+  width: 480px;
+  height: 480px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(215, 126, 54, 0.16) 0%, rgba(215, 126, 54, 0) 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.glass-surface {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.glass-tile {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.solid-panel,
+.card-editorial {
+  background: rgba(15, 27, 31, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  border-radius: 14px;
+}
+
+.btn-amber {
+  background: linear-gradient(135deg, #E8924A, #D77E36);
+  color: #141A1C;
+  border-radius: 9999px;
+  font-weight: 500;
+  transition: filter 150ms ease-out, transform 150ms ease-out;
+}
+
+.btn-amber:hover {
+  filter: brightness(1.06);
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #F4F7F6;
+  border-radius: 9999px;
+  font-weight: 500;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.btn-secondary:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.07));
+}
+
+.input-dark {
+  background: rgba(15, 27, 31, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #F4F7F6;
+  border-radius: 12px;
+  transition: border-color 150ms ease-out;
+}
+
+.input-dark::placeholder {
+  color: rgba(168, 181, 179, 0.6);
+}
+
+.input-dark:focus {
+  outline: none;
+  border-color: #3E7788;
+  box-shadow: 0 0 0 2px rgba(62, 119, 136, 0.3);
+}
+
+.table-row-48 {
+  height: 48px;
+}

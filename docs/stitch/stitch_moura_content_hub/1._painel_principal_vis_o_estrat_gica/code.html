@@ -1,0 +1,756 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1. Painel Principal — Visão Estratégica · Moura Content Hub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#234048',
+        'on-primary': '#F4F7F6',
+        'teal-shallow': '#3E7788',
+        'teal-deep': '#0F1B1F',
+        'teal-mid': '#1A2E36',
+        'accent': '#D77E36',
+        'on-accent': '#141A1C',
+        'accent-light': '#E8924A',
+        'accent-text': '#F0A868',
+        'surface': '#0F1B1F',
+        'on-surface': '#F4F7F6',
+        'on-surface-variant': '#A8B5B3',
+        'surface-panel': '#111E23',
+        'outline': '#3E7788',
+        'outline-subtle': '#263B42',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '14px',
+        'md': '20px',
+        'lg': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Geist"', 'sans-serif'],
+        'headline': ['"Geist"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'kpi': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.64px', fontWeight: '500' }],
+        'display-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.48px', fontWeight: '500' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.36px', fontWeight: '500' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '-0.1px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'kpi-lg': ['30px', { lineHeight: '34px', letterSpacing: '-0.6px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&amp;family=Geist:wght@400;500&amp;family=Inter:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style data-stitch-css-vh="fa655db9d0b2b396===
+    body {
+      font-family: &#39;Geist&#39;, &#39;Plus Jakarta Sans&#39;, &#39;Inter&#39;, sans-serif;
+      background: linear-gradient(160deg, #0F1B1F 0%, #234048 55%, #1A2E36 100%);
+      color: #F4F7F6;
+      min-height: 100vh;
+    }
+    .font-mono-code { font-family: &#39;Geist Mono&#39;, monospace; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .heading-tight { letter-spacing: -0.02em; font-weight: 500; }
+    .text-sec { color: rgba(244, 247, 246, 0.84); }
+    .orb-teal {
+      position: fixed; top: -160px; left: -100px; width: 520px; height: 520px; border-radius: 9999px;
+      background: radial-gradient(circle, rgba(62, 119, 136, 0.35) 0%, rgba(62, 119, 136, 0) 70%);
+      pointer-events: none; z-index: 0;
+    }
+    .orb-amber {
+      position: fixed; bottom: -160px; right: -100px; width: 480px; height: 480px; border-radius: 9999px;
+      background: radial-gradient(circle, rgba(215, 126, 54, 0.16) 0%, rgba(215, 126, 54, 0) 70%);
+      pointer-events: none; z-index: 0;
+    }
+    .glass-surface {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+    .glass-tile {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .solid-panel {
+      background: rgba(15, 27, 31, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      border-radius: 14px;
+    }
+    .btn-amber {
+      background: linear-gradient(135deg, #E8924A, #D77E36);
+      color: #141A1C;
+      border-radius: 9999px;
+      font-weight: 500;
+    }
+    .btn-secondary {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #F4F7F6;
+      border-radius: 9999px;
+      font-weight: 500;
+    }
+    .table-row-48 { height: 48px; }
+  ">
+    body {
+      font-family: 'Geist', 'Plus Jakarta Sans', 'Inter', sans-serif;
+      background: linear-gradient(160deg, #0F1B1F 0%, #234048 55%, #1A2E36 100%);
+      color: #F4F7F6;
+      min-height: 1024px;
+    }
+    .font-mono-code { font-family: 'Geist Mono', monospace; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .heading-tight { letter-spacing: -0.02em; font-weight: 500; }
+    .text-sec { color: rgba(244, 247, 246, 0.84); }
+    .orb-teal {
+      position: fixed; top: -160px; left: -100px; width: 520px; height: 520px; border-radius: 9999px;
+      background: radial-gradient(circle, rgba(62, 119, 136, 0.35) 0%, rgba(62, 119, 136, 0) 70%);
+      pointer-events: none; z-index: 0;
+    }
+    .orb-amber {
+      position: fixed; bottom: -160px; right: -100px; width: 480px; height: 480px; border-radius: 9999px;
+      background: radial-gradient(circle, rgba(215, 126, 54, 0.16) 0%, rgba(215, 126, 54, 0) 70%);
+      pointer-events: none; z-index: 0;
+    }
+    .glass-surface {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+    .glass-tile {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .solid-panel {
+      background: rgba(15, 27, 31, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      border-radius: 14px;
+    }
+    .btn-amber {
+      background: linear-gradient(135deg, #E8924A, #D77E36);
+      color: #141A1C;
+      border-radius: 9999px;
+      font-weight: 500;
+    }
+    .btn-secondary {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #F4F7F6;
+      border-radius: 9999px;
+      font-weight: 500;
+    }
+    .table-row-48 { height: 48px; }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="orb-teal" aria-hidden="true"></div>
+  <div class="orb-amber" aria-hidden="true"></div>
+
+  <div class="relative z-10 min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Blurred Element #1: Fixed 248px Glass Sidebar -->
+    <aside class="w-[248px] shrink-0 min-h-[1024px] glass-surface p-5 flex flex-col gap-6 border-r border-[rgba(255,255,255,0.14)]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg glass-tile shrink-0" aria-hidden="true"></div>
+        <div class="min-w-0">
+          <p class="text-[15px] leading-snug heading-tight text-[#F4F7F6]">Moura Content Hub</p>
+          <p class="text-[12px] leading-tight text-sec">Ficha SITE · SEO &amp; GEO</p>
+        </div>
+      </div>
+
+      <!-- Site Selector -->
+      <div class="flex flex-col gap-2.5">
+        <label for="site-select" class="text-[12px] text-sec font-medium">Projeto ativo</label>
+        <select id="site-select" class="h-[44px] w-full rounded-xl glass-tile px-3 text-[13px] text-[#F4F7F6] font-mono-code focus-visible:ring-2 focus-visible:ring-primary">
+          <option value="rafaelmoura.net" class="bg-[#0F1B1F] text-[#F4F7F6]" selected>rafaelmoura.net</option>
+          <option value="alinefrancis.com.br" class="bg-[#0F1B1F] text-[#F4F7F6]">alinefrancis.com.br</option>
+        </select>
+        <button type="button" class="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          <span>Adicionar Cliente</span>
+        </button>
+      </div>
+
+      <!-- 6 Nav Items -->
+      <nav aria-label="Navegação principal" class="flex flex-col gap-1.5">
+        <a href="../painel-principal/PainelPrincipal.html" aria-current="page" class="relative h-[44px] px-3 rounded-xl glass-tile flex items-center gap-3 text-[13px] font-medium text-[#F4F7F6]">
+          <span class="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-full bg-[#D77E36]" aria-hidden="true"></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D77E36" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+          <span>Painel Principal</span>
+        </a>
+        <a href="../silos-e-pautas/SilosEPautas.html" class="h-[44px] px-3 rounded-xl flex items-center gap-3 text-[13px] font-medium text-sec hover:text-[#F4F7F6] transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V10"></path><path d="M18 20V4"></path><path d="M6 20v-4"></path></svg>
+          <span>Silos &amp; Pautas</span>
+        </a>
+        <a href="../outbound-e-diagnosticos/OutboundEDiagnosticos.html" class="h-[44px] px-3 rounded-xl flex items-center gap-3 text-[13px] font-medium text-sec hover:text-[#F4F7F6] transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+          <span>Outbound &amp; Diagnósticos</span>
+        </a>
+        <a href="../auditoria-seo-geo/AuditoriaSeoGeo.html" class="h-[44px] px-3 rounded-xl flex items-center gap-3 text-[13px] font-medium text-sec hover:text-[#F4F7F6] transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+          <span>Auditoria SEO/GEO</span>
+        </a>
+        <a href="../looker-studio/LookerStudio.html" class="h-[44px] px-3 rounded-xl flex items-center gap-3 text-[13px] font-medium text-sec hover:text-[#F4F7F6] transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"></path></svg>
+          <span>Looker Studio</span>
+        </a>
+        <a href="../dados-e-marcos/DadosEMarcos.html" class="h-[44px] px-3 rounded-xl flex items-center gap-3 text-[13px] font-medium text-sec hover:text-[#F4F7F6] transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+          <span>Dados &amp; Marcos</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Blurred Element #2: Sticky 64px Glass Top Bar -->
+      <header class="sticky top-0 z-30 h-[64px] glass-surface px-8 flex items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.14)]">
+        <div class="flex items-center gap-2 text-[13px]">
+          <span class="font-mono-code text-[#F4F7F6]">rafaelmoura.net</span>
+          <span class="text-sec" aria-hidden="true">/</span>
+          <span class="text-sec">Painel Principal</span>
+        </div>
+
+        <!-- View Mode Switcher -->
+        <div role="tablist" aria-label="Modo de visualização" class="p-1 rounded-full glass-tile inline-flex items-center gap-1">
+          <a href="../painel-principal/PainelPrincipal.html" role="tab" aria-selected="true" class="px-4 py-1.5 rounded-full bg-[#234048] border border-[rgba(255,255,255,0.22)] text-[13px] font-medium text-[#F4F7F6]">Visão Estratégica (10)</a>
+          <a href="../painel-principal-cliente/PainelPrincipalCliente.html" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-full text-[13px] font-medium text-sec hover:text-[#F4F7F6]">Visão Cliente (4)</a>
+        </div>
+      </header>
+
+      <!-- Demo Strip -->
+      <div class="bg-[rgba(15,27,31,0.72)] border-b border-[rgba(255,255,255,0.08)] px-8 py-2.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 text-[13px]">
+          <span class="px-2.5 py-0.5 rounded-full bg-[#D77E36] text-[#141A1C] text-[12px] font-medium">DADOS FICTÍCIOS DE DEMO</span>
+          <span class="text-sec">Série simulada para validação de leitura das 10 métricas.</span>
+        </div>
+        <a href="../painel-principal-vazio/PainelPrincipalVazio.html" class="btn-secondary px-3.5 py-1 text-[12px]">Limpar dados demo</a>
+      </div>
+
+      <!-- Content Container max-w-[1200px] -->
+      <main class="w-full max-w-[1200px] mx-auto px-8 py-7 flex flex-col gap-6">
+        <div class="flex items-end justify-between gap-4">
+          <div>
+            <h1 class="text-[28px] leading-tight heading-tight text-[#F4F7F6]">Painel Principal</h1>
+            <p class="text-[14px] text-sec mt-1">Monitoramento de busca orgânica, conversões GA4, visibilidade em IAs e marcos editoriais.</p>
+          </div>
+          <span class="px-3 py-1.5 rounded-full glass-tile text-[12px] font-medium text-sec tabular-nums">Janela: 28 dias</span>
+        </div>
+
+        <!-- Top Operational Strip: 3 Glass Cards (Blurred #3, #4, #5) -->
+        <section aria-label="Resumo operacional" class="grid grid-cols-12 gap-6 items-stretch">
+          <!-- Glass Card #3: Cadência Editorial -->
+          <article class="col-span-4 glass-surface rounded-md p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-[15px] heading-tight text-[#F4F7F6]">Cadência Editorial (Terça e Quinta)</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6] tabular-nums">30d</span>
+            </div>
+            <div class="flex items-baseline gap-2.5 tabular-nums">
+              <span class="text-[32px] leading-[36px] font-medium text-[#F4F7F6]">08</span>
+              <span class="text-[13px] text-sec">posts publicados</span>
+            </div>
+            <div class="text-[13px] text-sec flex flex-col gap-1">
+              <span>Último: <strong class="font-medium text-[#F4F7F6] tabular-nums">03/12</strong> · Título do post publicado</span>
+              <span class="tabular-nums">Pautas agendadas: <strong class="font-medium text-[#F4F7F6]">4</strong> · Caixa de Ideias: <strong class="font-medium text-[#F4F7F6]">9</strong></span>
+            </div>
+          </article>
+
+          <!-- Glass Card #4: Red Flags SEO/GEO -->
+          <article class="col-span-4 glass-surface rounded-md p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-[15px] heading-tight text-[#F4F7F6]">Red Flags SEO/GEO</h2>
+              <a href="../auditoria-seo-geo/AuditoriaSeoGeo.html" class="text-[12px] font-medium text-[#F6BA85] hover:underline">Abrir /auditoria →</a>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 tabular-nums">
+              <a href="../auditoria-seo-geo/AuditoriaSeoGeo.html" class="px-3 py-1.5 rounded-full bg-[#D77E36] text-[#141A1C] text-[13px] font-medium">Crítico · 2</a>
+              <a href="../auditoria-seo-geo/AuditoriaSeoGeo.html" class="px-3 py-1.5 rounded-full border border-[#D77E36] text-[#F6BA85] text-[13px] font-medium">Alto · 4</a>
+              <a href="../auditoria-seo-geo/AuditoriaSeoGeo.html" class="px-3 py-1.5 rounded-full bg-[#3E7788] text-[#F4F7F6] text-[13px] font-medium">Médio · 5</a>
+            </div>
+            <p class="text-[13px] text-sec tabular-nums">11 achados abertos aguardando verificação.</p>
+          </article>
+
+          <!-- Glass Card #5: Marcos Históricos -->
+          <article class="col-span-4 glass-surface rounded-md p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-[15px] heading-tight text-[#F4F7F6]">Marcos Históricos</h2>
+              <a href="../dados-e-marcos/DadosEMarcos.html" class="text-[12px] font-medium text-sec hover:text-[#F4F7F6]">Editar</a>
+            </div>
+            <ul class="flex flex-col gap-1.5 text-[13px] tabular-nums">
+              <li class="flex items-center justify-between"><span class="text-[#F6BA85]">19/08</span><span class="text-[#F4F7F6]">AIOS/Burst</span></li>
+              <li class="flex items-center justify-between"><span class="text-sec">26/10</span><span class="text-[#F4F7F6]">Hero Home</span></li>
+              <li class="flex items-center justify-between"><span class="text-sec">16/11</span><span class="text-[#F4F7F6]">54 regras 301</span></li>
+              <li class="flex items-center justify-between"><span class="text-sec">20/12</span><span class="text-[#F4F7F6]">Site novo</span></li>
+            </ul>
+          </article>
+        </section>
+
+        <!-- Alarm Banner on Solid Panel with 3px Amber Left Border -->
+        <div role="alert" class="solid-panel border-l-[3px] border-l-[#D77E36] px-5 py-3.5 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3 text-[13px]">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D77E36" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <p class="text-[#F4F7F6]">
+              <strong class="font-medium text-[#F6BA85]">Alerta comercial e de coleta:</strong>
+              divergência detectada em <span class="font-mono-code text-[#F4F7F6]">/manutencao-wordpress/</span> e verificação pendente de disparo ao vivo do GA4.
+            </p>
+          </div>
+          <a href="../auditoria-seo-geo/AuditoriaSeoGeo.html" class="text-[13px] font-medium text-[#F6BA85] hover:underline shrink-0">Revisar →</a>
+        </div>
+
+        <!-- 10 METRICS ON SOLID DATA PANELS -->
+        <!-- Row 1: Metric 1 (7 cols) + Metric 2 (5 cols) -->
+        <div class="grid grid-cols-12 gap-6">
+          <!-- Metric 1: Cliques orgânicos -->
+          <section class="col-span-7 solid-panel p-6 flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h2 class="text-[15px] heading-tight text-[#F4F7F6]">1. Cliques orgânicos</h2>
+                <p class="text-[13px] text-sec">Série diária do Search Console com marcos de alteração</p>
+              </div>
+              <div class="text-right tabular-nums">
+                <span class="text-[26px] leading-[30px] font-medium text-[#F4F7F6]">2.190</span>
+                <span class="block text-[12px] text-[#7FB8C9] font-medium">+18,4% vs período anterior</span>
+              </div>
+            </div>
+
+            <svg viewBox="0 0 640 180" class="w-full h-[180px]" role="img" aria-label="Gráfico de cliques orgânicos">
+              <defs>
+                <linearGradient id="tealArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3E7788" stop-opacity="0.45"></stop>
+                  <stop offset="100%" stop-color="#3E7788" stop-opacity="0"></stop>
+                </linearGradient>
+              </defs>
+              <line x1="32" y1="30" x2="624" y2="30" stroke="rgba(255,255,255,0.08)" stroke-width="1"></line>
+              <line x1="32" y1="80" x2="624" y2="80" stroke="rgba(255,255,255,0.08)" stroke-width="1"></line>
+              <line x1="32" y1="130" x2="624" y2="130" stroke="rgba(255,255,255,0.08)" stroke-width="1"></line>
+              <line x1="32" y1="156" x2="624" y2="156" stroke="rgba(255,255,255,0.12)" stroke-width="1"></line>
+
+              <path d="M32,134 L82,126 L132,112 L182,118 L232,96 L282,90 L332,100 L382,82 L432,68 L482,76 L532,56 L582,42 L624,34 L624,156 L32,156 Z" fill="url(#tealArea)"></path>
+              <path d="M32,134 L82,126 L132,112 L182,118 L232,96 L282,90 L332,100 L382,82 L432,68 L482,76 L532,56 L582,42 L624,34" fill="none" stroke="#3E7788" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+
+              <line x1="132" y1="16" x2="132" y2="156" stroke="#D77E36" stroke-width="1.2" stroke-dasharray="4 3"></line>
+              <text x="136" y="22" fill="#F0A868" font-size="11" font-family="Geist, sans-serif">19/08</text>
+              <line x1="332" y1="16" x2="332" y2="156" stroke="rgba(244,247,246,0.4)" stroke-width="1.2" stroke-dasharray="4 3"></line>
+              <text x="336" y="22" fill="rgba(244,247,246,0.66)" font-size="11" font-family="Geist, sans-serif">26/10</text>
+              <line x1="482" y1="16" x2="482" y2="156" stroke="rgba(244,247,246,0.4)" stroke-width="1.2" stroke-dasharray="4 3"></line>
+              <text x="486" y="22" fill="rgba(244,247,246,0.66)" font-size="11" font-family="Geist, sans-serif">16/11</text>
+              <line x1="582" y1="16" x2="582" y2="156" stroke="#D77E36" stroke-width="1.2" stroke-dasharray="4 3"></line>
+              <text x="586" y="22" fill="#F0A868" font-size="11" font-family="Geist, sans-serif">20/12</text>
+
+              <text x="32" y="172" fill="rgba(244,247,246,0.66)" font-size="11" font-family="Geist, sans-serif">Ago</text>
+              <text x="200" y="172" fill="rgba(244,247,246,0.66)" font-size="11" font-family="Geist, sans-serif">Set</text>
+              <text x="360" y="172" fill="rgba(244,247,246,0.66)" font-size="11" font-family="Geist, sans-serif">Out</text>
+              <text x="495" y="172" fill="rgba(244,247,246,0.66)" font-size="11" font-family="Geist, sans-serif">Nov</text>
+              <text x="598" y="172" fill="rgba(244,247,246,0.66)" font-size="11" font-family="Geist, sans-serif">Dez</text>
+            </svg>
+
+            <div class="px-3.5 py-2.5 rounded-lg glass-tile text-[12px] text-sec">
+              Nota de coleta: oscilação em 16/11 coincide com a consolidação de 54 regras 301.
+            </div>
+          </section>
+
+          <!-- Metric 2: Cliques sem marca vs. com marca -->
+          <section class="col-span-5 solid-panel p-6 flex flex-col justify-between gap-4">
+            <div>
+              <h2 class="text-[15px] heading-tight text-[#F4F7F6]">2. Cliques sem marca vs. com marca</h2>
+              <p class="text-[13px] text-sec">Classificação automática por expressão regular</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 tabular-nums">
+              <div class="p-4 rounded-xl glass-tile">
+                <span class="text-[12px] font-medium text-sec">Sem marca</span>
+                <p class="text-[28px] leading-[32px] font-medium text-[#F4F7F6] mt-1">1.842</p>
+                <span class="text-[12px] text-sec">84,1% do total</span>
+              </div>
+              <div class="p-4 rounded-xl glass-tile">
+                <span class="text-[12px] font-medium text-[#F6BA85]">Com marca</span>
+                <p class="text-[28px] leading-[32px] font-medium text-[#F4F7F6] mt-1">348</p>
+                <span class="text-[12px] text-sec">15,9% do total</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <div class="w-full h-3 rounded-full overflow-hidden flex bg-[rgba(255,255,255,0.08)]">
+                <div class="h-full bg-[#3E7788]" style="width: 84.1%"></div>
+                <div class="h-full bg-[#D77E36]" style="width: 15.9%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[12px] text-sec">
+                <span>Aquisição orgânica</span>
+                <span>Busca nominal</span>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-[rgba(255,255,255,0.08)] flex flex-col gap-1.5">
+              <span class="text-[12px] font-medium text-sec">Regex ativa</span>
+              <span class="font-mono-code text-[12px] px-3 py-1.5 rounded-full glass-tile text-[#F4F7F6] self-start">/rafael\smoura|moura\sdigital/i</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Row 2: Metric 3 (7 cols) + Metric 4 (5 cols) -->
+        <div class="grid grid-cols-12 gap-6">
+          <!-- Metric 3: Consultas em posição 8 a 20 -->
+          <section class="col-span-7 solid-panel p-6 flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="text-[15px] heading-tight text-[#F4F7F6]">3. Consultas em posição 8 a 20</h2>
+                <p class="text-[13px] text-sec">Oportunidades próximas da primeira página</p>
+              </div>
+              <div class="p-0.5 rounded-full glass-tile inline-flex">
+                <button type="button" class="px-3 py-1 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6]">Pos 8–20</button>
+                <button type="button" class="px-3 py-1 rounded-full text-[12px] font-medium text-sec">Pos 4–15</button>
+              </div>
+            </div>
+
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[rgba(255,255,255,0.08)] text-[12px] font-medium text-sec">
+                  <th scope="col" class="py-2.5 pr-3">Consulta</th>
+                  <th scope="col" class="py-2.5 px-3 text-right">Posição</th>
+                  <th scope="col" class="py-2.5 px-3 text-right">Impressões</th>
+                  <th scope="col" class="py-2.5 px-3 text-right">Cliques</th>
+                  <th scope="col" class="py-2.5 pl-3 text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[rgba(255,255,255,0.06)] text-[13px] tabular-nums">
+                <tr class="table-row-48">
+                  <td class="pr-3 text-[#F4F7F6]">[consulta comercial exemplo 01]</td>
+                  <td class="px-3 text-right"><span class="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6]">9,4</span></td>
+                  <td class="px-3 text-right text-sec">1.840</td>
+                  <td class="px-3 text-right text-[#F4F7F6]">42</td>
+                  <td class="pl-3 text-right"><a href="../silos-e-pautas/SilosEPautas.html" class="btn-secondary min-w-[148px] shrink-0 px-3 py-1 text-[12px] inline-block">Gerar Pauta</a></td>
+                </tr>
+                <tr class="table-row-48">
+                  <td class="pr-3 text-[#F4F7F6]">[consulta técnica exemplo 02]</td>
+                  <td class="px-3 text-right"><span class="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6]">11,8</span></td>
+                  <td class="px-3 text-right text-sec">1.120</td>
+                  <td class="px-3 text-right text-[#F4F7F6]">19</td>
+                  <td class="pl-3 text-right"><a href="../silos-e-pautas/SilosEPautas.html" class="btn-secondary min-w-[148px] shrink-0 px-3 py-1 text-[12px] inline-block">Gerar Pauta</a></td>
+                </tr>
+                <tr class="table-row-48">
+                  <td class="pr-3 text-[#F4F7F6]">[consulta manutenção exemplo 03]</td>
+                  <td class="px-3 text-right"><span class="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6]">8,6</span></td>
+                  <td class="px-3 text-right text-sec">960</td>
+                  <td class="px-3 text-right text-[#F4F7F6]">31</td>
+                  <td class="pl-3 text-right"><a href="../silos-e-pautas/SilosEPautas.html" class="btn-secondary min-w-[148px] shrink-0 px-3 py-1 text-[12px] inline-block">Gerar Pauta</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <!-- Metric 4: Posição das consultas-alvo -->
+          <section class="col-span-5 solid-panel p-6 flex flex-col gap-4">
+            <div>
+              <h2 class="text-[15px] heading-tight text-[#F4F7F6]">4. Posição das consultas-alvo</h2>
+              <p class="text-[13px] text-sec">Acompanhamento de termos prioritários por silo</p>
+            </div>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[rgba(255,255,255,0.08)] text-[12px] font-medium text-sec">
+                  <th scope="col" class="py-2.5 pr-2">Consulta</th>
+                  <th scope="col" class="py-2.5 px-2">Silo</th>
+                  <th scope="col" class="py-2.5 px-2 text-right">Pos.</th>
+                  <th scope="col" class="py-2.5 px-2 text-right">Delta</th>
+                  <th scope="col" class="py-2.5 pl-2 text-right">Cliques</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[rgba(255,255,255,0.06)] text-[13px] tabular-nums">
+                <tr class="table-row-48">
+                  <td class="pr-2 text-[#F4F7F6]">[termo-alvo 01]</td>
+                  <td class="px-2 text-sec">Criação</td>
+                  <td class="px-2 text-right text-[#F4F7F6]">4,2</td>
+                  <td class="px-2 text-right text-[#7FB8C9] font-medium">↑ +2,1</td>
+                  <td class="pl-2 text-right text-[#F4F7F6]">168</td>
+                </tr>
+                <tr class="table-row-48">
+                  <td class="pr-2 text-[#F4F7F6]">[termo-alvo 02]</td>
+                  <td class="px-2 text-sec">Negócios</td>
+                  <td class="px-2 text-right text-[#F4F7F6]">3,8</td>
+                  <td class="px-2 text-right text-[#7FB8C9] font-medium">↑ +1,4</td>
+                  <td class="pl-2 text-right text-[#F4F7F6]">124</td>
+                </tr>
+                <tr class="table-row-48">
+                  <td class="pr-2 text-[#F4F7F6]">[termo-alvo 03]</td>
+                  <td class="px-2 text-sec">Manutenção</td>
+                  <td class="px-2 text-right text-[#F4F7F6]">7,9</td>
+                  <td class="px-2 text-right text-[#F6BA85] font-medium">↓ -1,2</td>
+                  <td class="pl-2 text-right text-[#F4F7F6]">64</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- Row 3: Metric 5 (4 cols) + Metric 6 (4 cols) + Metric 7 (4 cols) -->
+        <div class="grid grid-cols-12 gap-6">
+          <!-- Metric 5: CTR em páginas com alta impressão -->
+          <section class="col-span-4 solid-panel p-6 flex flex-col gap-4">
+            <div>
+              <h2 class="text-[15px] heading-tight text-[#F4F7F6]">5. CTR em páginas com alta impressão</h2>
+              <p class="text-[13px] text-sec">Baixo CTR destacado em âmbar suave</p>
+            </div>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[rgba(255,255,255,0.08)] text-[12px] font-medium text-sec">
+                  <th scope="col" class="py-2 pr-2">URL</th>
+                  <th scope="col" class="py-2 px-2 text-right">Impr.</th>
+                  <th scope="col" class="py-2 pl-2 text-right">CTR</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[rgba(255,255,255,0.06)] text-[13px] tabular-nums">
+                <tr class="table-row-48 bg-[rgba(215,126,54,0.12)]">
+                  <td class="px-2 font-mono-code text-[12px] text-[#F4F7F6]">/pagina-exemplo-01/</td>
+                  <td class="px-2 text-right text-sec">4.820</td>
+                  <td class="px-2 text-right text-[#F6BA85] font-medium">1,1%</td>
+                </tr>
+                <tr class="table-row-48 bg-[rgba(215,126,54,0.12)]">
+                  <td class="px-2 font-mono-code text-[12px] text-[#F4F7F6]">/manutencao-wordpress/</td>
+                  <td class="px-2 text-right text-sec">3.190</td>
+                  <td class="px-2 text-right text-[#F6BA85] font-medium">1,4%</td>
+                </tr>
+                <tr class="table-row-48">
+                  <td class="px-2 font-mono-code text-[12px] text-[#F4F7F6]">/eu-faco-sites/</td>
+                  <td class="px-2 text-right text-sec">2.940</td>
+                  <td class="px-2 text-right text-[#F4F7F6]">4,8%</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <!-- Metric 6: Maiores altas e quedas por página -->
+          <section class="col-span-4 solid-panel p-6 flex flex-col gap-4">
+            <div>
+              <h2 class="text-[15px] heading-tight text-[#F4F7F6]">6. Maiores altas e quedas por página</h2>
+              <p class="text-[13px] text-sec">Comparação de cliques vs período anterior</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 tabular-nums">
+              <div class="flex flex-col gap-2">
+                <span class="text-[12px] font-medium text-[#7FB8C9]">Altas</span>
+                <div class="p-3 rounded-lg glass-tile flex flex-col gap-0.5">
+                  <span class="font-mono-code text-[12px] text-[#F4F7F6] truncate">/eu-faco-sites/</span>
+                  <span class="text-[12px] font-medium text-[#7FB8C9]">+142</span>
+                </div>
+                <div class="p-3 rounded-lg glass-tile flex flex-col gap-0.5">
+                  <span class="font-mono-code text-[12px] text-[#F4F7F6] truncate">/artigo-exemplo-02/</span>
+                  <span class="text-[12px] font-medium text-[#7FB8C9]">+88</span>
+                </div>
+              </div>
+              <div class="flex flex-col gap-2">
+                <span class="text-[12px] font-medium text-[#F6BA85]">Quedas</span>
+                <div class="p-3 rounded-lg glass-tile flex flex-col gap-0.5">
+                  <span class="font-mono-code text-[12px] text-[#F4F7F6] truncate">/artigo-exemplo-03/</span>
+                  <span class="text-[12px] font-medium text-[#F6BA85]">-39</span>
+                </div>
+                <div class="p-3 rounded-lg glass-tile flex flex-col gap-0.5">
+                  <span class="font-mono-code text-[12px] text-[#F4F7F6] truncate">/manutencao-wordpress/</span>
+                  <span class="text-[12px] font-medium text-[#F6BA85]">-24</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Metric 7: Páginas com primeira impressão -->
+          <section class="col-span-4 solid-panel p-6 flex flex-col gap-4">
+            <div>
+              <h2 class="text-[15px] heading-tight text-[#F4F7F6]">7. Páginas com primeira impressão</h2>
+              <p class="text-[13px] text-sec">URLs recém-visíveis no Google</p>
+            </div>
+            <ul class="divide-y divide-[rgba(255,255,255,0.06)] tabular-nums text-[13px]">
+              <li class="py-3 flex items-center justify-between gap-2">
+                <span class="font-mono-code text-[12px] text-[#F4F7F6] truncate">/novo-artigo-01/</span>
+                <span class="text-sec shrink-0">12 cl · 310 imp</span>
+              </li>
+              <li class="py-3 flex items-center justify-between gap-2">
+                <span class="font-mono-code text-[12px] text-[#F4F7F6] truncate">/novo-artigo-02/</span>
+                <span class="text-sec shrink-0">7 cl · 184 imp</span>
+              </li>
+              <li class="py-3 flex items-center justify-between gap-2">
+                <span class="font-mono-code text-[12px] text-[#F4F7F6] truncate">/novo-artigo-03/</span>
+                <span class="text-sec shrink-0">4 cl · 96 imp</span>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- Row 4: Metric 8 (5 cols) + Metric 9 (7 cols) -->
+        <div class="grid grid-cols-12 gap-6">
+          <!-- Metric 8: Eventos de contato (GA4) with 3 Glass Cards (#6, #7, #8) -->
+          <section class="col-span-5 solid-panel p-6 flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="text-[15px] heading-tight text-[#F4F7F6]">8. Eventos de contato (GA4)</h2>
+                <p class="text-[13px] text-sec">Conversões registradas no período</p>
+              </div>
+              <span class="text-[28px] leading-[32px] font-medium text-[#F6BA85] tabular-nums">142</span>
+            </div>
+
+            <div class="px-3.5 py-2 rounded-lg border border-[#D77E36] flex items-center justify-between gap-2 text-[12px]">
+              <span class="font-medium text-[#F6BA85]">Checklist de Confiabilidade GA4: 3/4 confirmados</span>
+              <a href="../dados-e-marcos/DadosEMarcos.html" class="text-[#F4F7F6] hover:underline">Abrir</a>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 tabular-nums">
+              <!-- Blurred Element #6 -->
+              <div class="glass-surface rounded-md p-3.5 flex flex-col gap-1">
+                <span class="font-mono-code text-[12px] text-sec truncate">clique_whatsapp</span>
+                <span class="text-[22px] font-medium text-[#F4F7F6]">89</span>
+              </div>
+              <!-- Blurred Element #7 -->
+              <div class="glass-surface rounded-md p-3.5 flex flex-col gap-1">
+                <span class="font-mono-code text-[12px] text-sec truncate">generate_lead</span>
+                <span class="text-[22px] font-medium text-[#F4F7F6]">34</span>
+              </div>
+              <!-- Blurred Element #8 -->
+              <div class="glass-surface rounded-md p-3.5 flex flex-col gap-1">
+                <span class="font-mono-code text-[12px] text-sec truncate">lead_contato_site</span>
+                <span class="text-[22px] font-medium text-[#F4F7F6]">19</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Metric 9: Contato por página de entrada -->
+          <section class="col-span-7 solid-panel p-6 flex flex-col gap-4">
+            <div>
+              <h2 class="text-[15px] heading-tight text-[#F4F7F6]">9. Contato por página de entrada</h2>
+              <p class="text-[13px] text-sec">Conversões de WhatsApp e formulário por URL de chegada</p>
+            </div>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[rgba(255,255,255,0.08)] text-[12px] font-medium text-sec">
+                  <th scope="col" class="py-2.5 pr-3">URL de entrada / Título</th>
+                  <th scope="col" class="py-2.5 px-3 text-right">WhatsApp</th>
+                  <th scope="col" class="py-2.5 pl-3 text-right">Formulário</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[rgba(255,255,255,0.06)] text-[13px] tabular-nums">
+                <tr class="table-row-48">
+                  <td class="pr-3">
+                    <span class="font-mono-code text-[12px] text-[#F4F7F6] block">/eu-faco-sites/</span>
+                    <span class="text-sec">Título do post publicado</span>
+                  </td>
+                  <td class="px-3 text-right text-[#F4F7F6]">41</td>
+                  <td class="pl-3 text-right text-[#F4F7F6]">22</td>
+                </tr>
+                <tr class="table-row-48">
+                  <td class="pr-3">
+                    <span class="font-mono-code text-[12px] text-[#F4F7F6] block">/manutencao-wordpress/</span>
+                    <span class="text-sec">Título do post publicado</span>
+                  </td>
+                  <td class="px-3 text-right text-[#F4F7F6]">28</td>
+                  <td class="pl-3 text-right text-[#F4F7F6]">14</td>
+                </tr>
+                <tr class="table-row-48">
+                  <td class="pr-3">
+                    <span class="font-mono-code text-[12px] text-[#F4F7F6] block">/pagina-exemplo-01/</span>
+                    <span class="text-sec">Título do post publicado</span>
+                  </td>
+                  <td class="px-3 text-right text-[#F4F7F6]">20</td>
+                  <td class="pl-3 text-right text-[#F4F7F6]">17</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- Row 5: Metric 10: Sessões vindas de IAs (GEO) -->
+        <section class="solid-panel p-6 flex flex-col gap-5">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h2 class="text-[15px] heading-tight text-[#F4F7F6]">10. Sessões vindas de IAs (GEO)</h2>
+              <p class="text-[13px] text-sec">Referências por mecanismos generativos identificadas no GA4</p>
+            </div>
+            <span class="text-[26px] leading-[30px] font-medium text-[#F4F7F6] tabular-nums">186</span>
+          </div>
+
+          <div class="grid grid-cols-12 gap-6 items-start">
+            <div class="col-span-7 flex flex-col gap-3 tabular-nums">
+              <div class="flex items-center gap-3">
+                <span class="w-40 font-mono-code text-[12px] text-[#F4F7F6] shrink-0">chatgpt.com</span>
+                <div class="flex-1 h-5 rounded-full bg-[rgba(255,255,255,0.08)] overflow-hidden">
+                  <div class="h-full bg-[#3E7788] rounded-full" style="width: 68%"></div>
+                </div>
+                <span class="w-10 text-right text-[13px] font-medium text-[#F4F7F6]">104</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-40 font-mono-code text-[12px] text-[#F4F7F6] shrink-0">perplexity.ai</span>
+                <div class="flex-1 h-5 rounded-full bg-[rgba(255,255,255,0.08)] overflow-hidden">
+                  <div class="h-full bg-[#3E7788] rounded-full" style="width: 34%"></div>
+                </div>
+                <span class="w-10 text-right text-[13px] font-medium text-[#F4F7F6]">48</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-40 font-mono-code text-[12px] text-[#F4F7F6] shrink-0">claude.ai</span>
+                <div class="flex-1 h-5 rounded-full bg-[rgba(255,255,255,0.08)] overflow-hidden">
+                  <div class="h-full bg-[rgba(244,247,246,0.55)] rounded-full" style="width: 16%"></div>
+                </div>
+                <span class="w-10 text-right text-[13px] font-medium text-[#F4F7F6]">21</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-40 font-mono-code text-[12px] text-[#F4F7F6] shrink-0">gemini.google.com</span>
+                <div class="flex-1 h-5 rounded-full bg-[rgba(255,255,255,0.08)] overflow-hidden">
+                  <div class="h-full bg-[rgba(244,247,246,0.55)] rounded-full" style="width: 10%"></div>
+                </div>
+                <span class="w-10 text-right text-[13px] font-medium text-[#F4F7F6]">13</span>
+              </div>
+            </div>
+
+            <div class="col-span-5 flex flex-col gap-3">
+              <div class="p-3.5 rounded-xl glass-tile text-[13px] text-sec">
+                Tráfego de apps mobile cai em Direto.
+              </div>
+              <details class="p-3.5 rounded-xl glass-tile text-[13px]">
+                <summary class="cursor-pointer font-medium text-[#F4F7F6]">AI Overviews / AI Mode (GSC)</summary>
+                <p class="mt-2 text-sec tabular-nums">312 impressões detectadas em aspecto da pesquisa.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

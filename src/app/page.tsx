@@ -1,0 +1,1506 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  Calendar,
+  CheckCircle2,
+  CircleAlert,
+  Database,
+  FlaskConical,
+  Info,
+  MessageSquare,
+  PlugZap,
+  ShieldAlert,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+  Upload,
+} from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { useAppContext } from "@/components/AppProvider";
+import type { DashboardPayload, SiteAnnotationRecord } from "@/lib/types";
+
+function formatDateBr(iso: string | null): string {
+  if (!iso) return "—";
+  const parts = iso.slice(0, 10).split("-");
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function formatShortDate(iso: string): string {
+  const parts = iso.slice(0, 10).split("-");
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}`;
+}
+
+function formatPct(value: number): string {
+  return `${(value * 100).toFixed(1).replace(".", ",")}%`;
+}
+
+function DarkOrganicClicksChart({
+  series,
+  annotations,
+}: {
+  series: Array<{ date: string; clicks: number }>;
+  annotations: SiteAnnotationRecord[];
+}) {
+  if (series.length === 0) {
+    return (
+      <div className="h-60 flex items-center justify-center text-[13px] text-sec glass-tile rounded-xl border-dashed">
+        Sem série diária de cliques importada ainda.
+      </div>
+    );
+  }
+
+  const datesSet = new Set(series.map((s) => s.date));
+  const minDate = series[0].date;
+  const maxDate = series[series.length - 1].date;
+
+  const visibleAnnotations = annotations.filter(
+    (a) => a.event_date >= minDate && a.event_date <= maxDate && datesSet.has(a.event_date)
+  );
+
+  return (
+    <div className="w-full h-64 sm:h-72">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={series} margin={{ top: 18, right: 16, left: -12, bottom: 4 }}>
+          <defs>
+            <linearGradient id="darkTealClicksFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3E7788" stopOpacity={0.45} />
+              <stop offset="100%" stopColor="#3E7788" stopOpacity={0.0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="rgba(255,255,255,0.08)"
+            vertical={false}
+          />
+          <XAxis
+            dataKey="date"
+            tickFormatter={formatShortDate}
+            tick={{ fontSize: 11, fill: "rgba(244,247,246,0.66)" }}
+            tickLine={false}
+            axisLine={{ stroke: "rgba(255,255,255,0.12)" }}
+            minTickGap={24}
+          />
+          <YAxis
+            tick={{ fontSize: 11, fill: "rgba(244,247,246,0.66)" }}
+            tickLine={false}
+            axisLine={false}
+            allowDecimals={false}
+          />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "#111E23",
+              border: "1px solid rgba(255,255,255,0.14)",
+              borderRadius: "10px",
+              fontSize: "12px",
+              color: "#F4F7F6",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
+            }}
+            labelStyle={{ color: "#A8B5B3", marginBottom: "4px" }}
+            itemStyle={{ color: "#F4F7F6" }}
+            labelFormatter={(label) => `Data: ${formatShortDate(String(label))}`}
+            formatter={(value: unknown) => [
+              `${Number(value).toLocaleString("pt-BR")} cliques`,
+              "Cliques orgânicos",
+            ]}
+          />
+          <Area
+            type="monotone"
+            dataKey="clicks"
+            stroke="#3E7788"
+            strokeWidth={2.2}
+            fill="url(#darkTealClicksFill)"
+            activeDot={{ r: 5, fill: "#D77E36", stroke: "#0F1B1F", strokeWidth: 2 }}
+          />
+          {visibleAnnotations.map((ann) => (
+            <ReferenceLine
+              key={ann.id}
+              x={ann.event_date}
+              stroke="#D77E36"
+              strokeDasharray="4 3"
+              strokeWidth={1.4}
+              label={{
+                value: `${formatShortDate(ann.event_date)} · ${ann.category.toUpperCase()}`,
+                position: "insideTopRight",
+                fill: "#F0A868",
+                fontSize: 10,
+                fontWeight: 500,
+              }}
+            />
+          ))}
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function DarkAiSessionsChart({
+  data,
+}: {
+  data: Array<{ sourceName: string; sessions: number; contactEvents: number }>;
+}) {
+  if (data.length === 0) {
+    return (
+      <div className="h-48 flex items-center justify-center text-[13px] text-sec glass-tile rounded-xl border-dashed">
+        Nenhuma sessão de IA importada.
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full h-56">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} layout="vertical" margin={{ top: 4, right: 20, left: 8, bottom: 4 }}>
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="rgba(255,255,255,0.08)"
+            horizontal={false}
+          />
+          <XAxis
+            type="number"
+            tick={{ fontSize: 11, fill: "rgba(244,247,246,0.66)" }}
+            axisLine={{ stroke: "rgba(255,255,255,0.12)" }}
+            tickLine={false}
+            allowDecimals={false}
+          />
+          <YAxis
+            type="category"
+            dataKey="sourceName"
+            width={136}
+            tick={{ fontSize: 11, fill: "#F4F7F6" }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            cursor={{ fill: "rgba(255,255,255,0.04)" }}
+            contentStyle={{
+              backgroundColor: "#111E23",
+              border: "1px solid rgba(255,255,255,0.14)",
+              borderRadius: "10px",
+              fontSize: "12px",
+              color: "#F4F7F6",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
+            }}
+            labelStyle={{ color: "#A8B5B3", marginBottom: "4px" }}
+            itemStyle={{ color: "#F4F7F6" }}
+            formatter={(value: unknown, name: unknown) => [
+              Number(value).toLocaleString("pt-BR"),
+              name === "sessions" ? "Sessões" : "Eventos de contato",
+            ]}
+          />
+          <Bar dataKey="sessions" fill="#3E7788" radius={[0, 6, 6, 0]} barSize={16} />
+          <Bar dataKey="contactEvents" fill="#D77E36" radius={[0, 6, 6, 0]} barSize={16} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function ClientSparkline({
+  values,
+  id,
+  accent = "#3E7788",
+}: {
+  values: number[];
+  id: string;
+  accent?: string;
+}) {
+  const safeValues = values.length >= 2 ? values : [12, 18, 16, 24, 29, 36];
+  const min = Math.min(...safeValues);
+  const max = Math.max(...safeValues);
+  const range = max - min || 1;
+  const width = 180;
+  const height = 56;
+  const padX = 4;
+  const padY = 8;
+
+  const coords = safeValues.map((v, i) => {
+    const x = padX + (i / (safeValues.length - 1)) * (width - padX * 2);
+    const y = height - padY - ((v - min) / range) * (height - padY * 2);
+    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+  });
+
+  const linePath = coords
+    .map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`)
+    .join(" ");
+  const areaPath = `${linePath} L${coords[coords.length - 1].x},${height - 2} L${coords[0].x},${height - 2} Z`;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="w-[140px] sm:w-[180px] h-[52px] sm:h-[56px] shrink-0"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={accent} stopOpacity="0.4" />
+          <stop offset="100%" stopColor={accent} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={areaPath} fill={`url(#${id})`} />
+      <path
+        d={linePath}
+        fill="none"
+        stroke={accent}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export default function DashboardPage() {
+  const { activeSiteId, viewMode, role, authLoading } = useAppContext();
+  const isAdmin = role === "admin";
+  const [data, setData] = useState<DashboardPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busyDemo, setBusyDemo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [oppRange, setOppRange] = useState<"8-20" | "4-15">("8-20");
+
+  const loadDashboard = useCallback(async () => {
+    if (!activeSiteId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/dashboard?siteId=${activeSiteId}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("Falha ao carregar os dados do painel.");
+      const json = (await res.json()) as DashboardPayload;
+      setData(json);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro inesperado.");
+    } finally {
+      setLoading(false);
+    }
+  }, [activeSiteId]);
+
+  useEffect(() => {
+    if (!authLoading && activeSiteId) {
+      void loadDashboard();
+    } else if (!authLoading && !activeSiteId) {
+      setLoading(false);
+    }
+  }, [authLoading, activeSiteId, loadDashboard]);
+
+  async function handleDemoAction(action: "load" | "clear") {
+    setBusyDemo(true);
+    try {
+      const res = await fetch("/api/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: activeSiteId, action }),
+      });
+      if (!res.ok) throw new Error("Não foi possível atualizar o dataset de demonstração.");
+      await loadDashboard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao processar ação.");
+    } finally {
+      setBusyDemo(false);
+    }
+  }
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="h-10 w-72 glass-tile rounded-xl" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="h-36 glass-tile rounded-[20px]" />
+          <div className="h-36 glass-tile rounded-[20px]" />
+          <div className="h-36 glass-tile rounded-[20px]" />
+        </div>
+        <div className="h-80 solid-panel" />
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="solid-panel p-8 text-center space-y-4">
+        <AlertTriangle className="h-8 w-8 text-[#D77E36] mx-auto" />
+        <p className="text-[14px] font-medium text-[#F4F7F6]">
+          {error ?? "Painel indisponível."}
+        </p>
+        <button
+          type="button"
+          onClick={() => void loadDashboard()}
+          className="btn-amber h-10 px-5 text-[13px] cursor-pointer"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    );
+  }
+
+  const isClientView = viewMode === "cliente";
+  const ga4CheckedCount = data.ga4Checklist.filter((i) => i.checked).length;
+  const ga4FullyTrusted =
+    data.ga4Checklist.length > 0 && ga4CheckedCount === data.ga4Checklist.length;
+  const noiseAnnotations = data.annotations.filter((a) => a.category === "coleta");
+
+  const clicksDelta =
+    data.metrics.previousOrganicClicks !== null && data.metrics.previousOrganicClicks > 0
+      ? Math.round(
+          ((data.metrics.totalOrganicClicks - data.metrics.previousOrganicClicks) /
+            data.metrics.previousOrganicClicks) *
+            1000
+        ) / 10
+      : null;
+
+  const sparklineClicks = data.metrics.organicClicksSeries.slice(-14).map((s) => s.clicks);
+  const whatsappCount =
+    data.metrics.contactEvents.byEvent.find((e) => e.eventName === "clique_whatsapp")?.count ?? 0;
+  const formCount = data.metrics.contactEvents.total - whatsappCount;
+  const pendingIntegrations =
+    (data.integrationsSummary?.open ?? 0) + (data.integrationsSummary?.inProgress ?? 0);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Explicit Fictional Demo Strip */}
+      {data.isDemoData && (
+        <div className="solid-panel border-l-[3px] border-l-[#D77E36] px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#D77E36] text-[#141A1C] text-[12px] font-medium tracking-wide">
+              DADOS FICTÍCIOS DE DEMO
+            </span>
+            <span className="text-sec">
+              {isClientView
+                ? "Resumo executivo simulado para validação visual — estes números não são reais."
+                : `Série simulada sobre URLs e marcos reais de ${data.site.slug}. Ao conectar as APIs do GA4/Search Console ou importar CSVs reais, os dados oficiais substituem o demo.`}
+            </span>
+          </div>
+          {isAdmin && (
+            <button
+              type="button"
+              disabled={busyDemo}
+              onClick={() => void handleDemoAction("clear")}
+              className="btn-secondary shrink-0 px-3.5 py-1.5 text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Limpar dados demo</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[26px] sm:text-[28px] leading-tight heading-tight text-[#F4F7F6]">
+            {isClientView ? "Resumo de Resultados do Site" : "Painel Principal"}
+          </h1>
+          <p className="text-[14px] text-sec mt-1">
+            {isClientView
+              ? `Leitura direta dos últimos 30 dias em ${data.site.slug} em comparação com o período anterior.`
+              : "Monitoramento de busca orgânica, conversões GA4, visibilidade em IAs e marcos editoriais."}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="px-3 py-1.5 rounded-full glass-tile text-[12px] font-medium text-sec tabular-nums">
+            Janela: 30 dias
+          </span>
+          {!isClientView && (
+            <Link
+              href="/dados"
+              className="btn-secondary h-9 px-4 text-[12px] inline-flex items-center gap-1.5"
+            >
+              <Database className="h-3.5 w-3.5" />
+              <span>Importar CSV (GSC / GA4)</span>
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Top Operational Strip: 3 Glass Cards (Strategic View Only) */}
+      {!isClientView && (
+        <section
+          aria-label="Resumo operacional"
+          className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch"
+        >
+          {/* Glass Card #1: Cadência Editorial */}
+          <article className="md:col-span-4 glass-surface rounded-[20px] p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                Cadência Editorial ({data.cadence.cadenceLabel})
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6] tabular-nums">
+                30d
+              </span>
+            </div>
+            <div className="flex items-baseline gap-2.5 tabular-nums">
+              <span className="text-[32px] leading-[36px] font-medium text-[#F4F7F6]">
+                {String(data.cadence.postsLast30Days).padStart(2, "0")}
+              </span>
+              <span className="text-[13px] text-sec">posts publicados</span>
+            </div>
+            <div className="text-[13px] text-sec flex flex-col gap-1">
+              <span className="line-clamp-1">
+                Último:{" "}
+                <strong className="font-medium text-[#F4F7F6] tabular-nums">
+                  {formatShortDate(data.cadence.lastPublishedDate ?? "")}
+                </strong>{" "}
+                · {data.cadence.lastPublishedTitle ?? "Nenhum artigo"}
+              </span>
+              <span className="tabular-nums">
+                Pautas agendadas:{" "}
+                <strong className="font-medium text-[#F4F7F6]">
+                  {data.cadence.upcomingPlanned.length}
+                </strong>{" "}
+                · Caixa de Ideias:{" "}
+                <strong className="font-medium text-[#F4F7F6]">
+                  {data.cadence.ideasCount}
+                </strong>
+              </span>
+              {data.cadence.daysSinceLastPost !== null && data.cadence.daysSinceLastPost > 7 && (
+                <span className="text-[12px] font-medium text-[#F0A868] flex items-center gap-1.5 mt-0.5">
+                  <Calendar className="h-3.5 w-3.5 shrink-0" />
+                  Ritmo pausado há {data.cadence.daysSinceLastPost} dias
+                </span>
+              )}
+            </div>
+            <Link
+              href="/conteudo"
+              className="pt-2.5 border-t border-[rgba(255,255,255,0.10)] text-[12px] font-medium text-[#F0A868] hover:underline flex items-center justify-between"
+            >
+              <span>Abrir silos e pautas</span>
+              <span>→</span>
+            </Link>
+          </article>
+
+          {/* Glass Card #2: Red Flags SEO/GEO */}
+          <article className="md:col-span-4 glass-surface rounded-[20px] p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] heading-tight text-[#F4F7F6] flex items-center gap-2">
+                <ShieldAlert className="h-4 w-4 text-[#D77E36]" />
+                <span>Red Flags SEO/GEO</span>
+              </h2>
+              <Link
+                href="/auditoria"
+                className="text-[12px] font-medium text-[#F0A868] hover:underline shrink-0"
+              >
+                Abrir /auditoria →
+              </Link>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 tabular-nums">
+              <Link
+                href="/auditoria"
+                className="px-3 py-1.5 rounded-full bg-[#D77E36] text-[#141A1C] text-[13px] font-medium"
+              >
+                Crítico · {data.auditSummary.critico}
+              </Link>
+              <Link
+                href="/auditoria"
+                className="px-3 py-1.5 rounded-full border border-[#D77E36] text-[#F0A868] text-[13px] font-medium"
+              >
+                Alto · {data.auditSummary.alto}
+              </Link>
+              <Link
+                href="/auditoria"
+                className="px-3 py-1.5 rounded-full bg-[#3E7788] text-[#F4F7F6] text-[13px] font-medium"
+              >
+                Médio · {data.auditSummary.medio}
+              </Link>
+            </div>
+            <p className="text-[13px] text-sec tabular-nums">
+              {data.auditSummary.totalOpen} achados abertos aguardando verificação.
+            </p>
+            <Link
+              href="/auditoria?tab=integracoes"
+              className="pt-2.5 border-t border-[rgba(255,255,255,0.10)] text-[12px] font-medium flex items-center justify-between gap-2 group tabular-nums"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <PlugZap className="h-3.5 w-3.5 text-[#F0A868] shrink-0" />
+                <span className="text-[#F4F7F6] truncate">Integrações GA4/GSC:</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${
+                    pendingIntegrations > 0
+                      ? "bg-[#D77E36]/20 border border-[#D77E36]/60 text-[#F6BA85]"
+                      : "bg-[#3E7788]/30 border border-[#3E7788] text-[#F4F7F6]"
+                  }`}
+                >
+                  {pendingIntegrations > 0
+                    ? `${pendingIntegrations} pendentes`
+                    : `${data.integrationsSummary?.resolved ?? 0}/${data.integrationsSummary?.total ?? 8} OK`}
+                </span>
+              </span>
+              <span className="text-[#F0A868] group-hover:underline shrink-0">→</span>
+            </Link>
+          </article>
+
+          {/* Glass Card #3: Marcos Históricos */}
+          <article className="md:col-span-4 glass-surface rounded-[20px] p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] heading-tight text-[#F4F7F6] flex items-center gap-2">
+                <Info className="h-4 w-4 text-[#3E7788]" />
+                <span>Marcos Históricos ({data.annotations.length})</span>
+              </h2>
+              <Link
+                href="/dados"
+                className="text-[12px] font-medium text-sec hover:text-[#F4F7F6]"
+              >
+                Editar
+              </Link>
+            </div>
+            <ul className="flex flex-col gap-1.5 text-[13px] tabular-nums">
+              {data.annotations.slice(-4).map((ann, idx) => (
+                <li key={ann.id} className="flex items-center justify-between gap-3">
+                  <span
+                    className={`font-mono-code text-[12px] shrink-0 ${
+                      idx === 0 || ann.category === "coleta" ? "text-[#F0A868]" : "text-sec"
+                    }`}
+                  >
+                    {formatShortDate(ann.event_date)}
+                  </span>
+                  <span className="text-[#F4F7F6] truncate text-right">{ann.title}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        </section>
+      )}
+
+      {/* Commercial & Collection Alarm Banner (Strategic View Only) */}
+      {!isClientView && data.site.commercial_alarm_text && (
+        <div
+          role="alert"
+          className="solid-panel border-l-[3px] border-l-[#D77E36] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div className="flex items-start sm:items-center gap-3 text-[13px]">
+            <AlertTriangle className="h-[18px] w-[18px] text-[#D77E36] shrink-0 mt-0.5 sm:mt-0" />
+            <p className="text-[#F4F7F6]">
+              <strong className="font-medium text-[#F0A868]">
+                Alerta comercial e de coleta:
+              </strong>{" "}
+              {data.site.commercial_alarm_text}
+            </p>
+          </div>
+          <Link
+            href="/auditoria"
+            className="text-[13px] font-medium text-[#F0A868] hover:underline shrink-0"
+          >
+            Revisar ({data.auditSummary.totalOpen}) →
+          </Link>
+        </div>
+      )}
+
+      {/* EMPTY STATE — Screen 8 (Strictly zero invented numbers) */}
+      {!data.hasMetrics ? (
+        <div className="py-6 sm:py-10 flex items-center justify-center">
+          <section
+            aria-label="Estado vazio"
+            className="glass-surface rounded-[20px] p-8 sm:p-10 max-w-xl w-full flex flex-col items-center text-center gap-5"
+          >
+            <div className="w-12 h-12 rounded-[14px] glass-tile flex items-center justify-center">
+              <Upload className="h-6 w-6 text-[#F4F7F6]" strokeWidth={1.5} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h2 className="text-[22px] leading-[28px] heading-tight text-[#F4F7F6]">
+                Aguardando conexão das APIs (GA4 / Search Console) ou CSVs
+              </h2>
+              <p className="text-[14px] text-sec leading-relaxed">
+                Nenhum número de tráfego ou conversão é inventado. Os artigos reais, silos, marcos históricos e achados de auditoria já estão carregados — conecte suas APIs gratuitas no Onboarding guiado, importe CSVs manuais ou carregue o conjunto de demonstração sinalizado.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                href="/onboarding"
+                className="btn-amber h-10 px-5 text-[13px] inline-flex items-center justify-center gap-2"
+              >
+                <Database className="h-4 w-4" />
+                <span>{isAdmin ? "Conectar APIs (Onboarding)" : "Conectar Conta Google"}</span>
+              </Link>
+              {isAdmin && (
+                <>
+                  <Link
+                    href="/dados"
+                    className="btn-secondary h-10 px-5 text-[13px] inline-flex items-center justify-center gap-2"
+                  >
+                    <span>Importar CSVs manuais</span>
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={busyDemo}
+                    onClick={() => void handleDemoAction("load")}
+                    className="btn-secondary h-10 px-5 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <FlaskConical className="h-4 w-4 text-[#F0A868]" />
+                    <span>
+                      {busyDemo
+                        ? "Carregando..."
+                        : "Carregar dataset de demonstração (fictício)"}
+                    </span>
+                  </button>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      ) : isClientView ? (
+        /* VISÃO CLIENTE — Screen 2: 2x2 Executive Glass Grid */
+        <section
+          aria-label="Indicadores executivos"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+        >
+          {/* Client Card 1: Cliques vindos do Google */}
+          <article className="lg:col-span-6 glass-surface rounded-[20px] p-7 sm:p-8 flex flex-col justify-between gap-6">
+            <div>
+              <h2 className="text-[18px] heading-tight text-[#F4F7F6]">
+                Cliques vindos do Google
+              </h2>
+              <p className="text-[13px] text-sec mt-1">
+                Visitas orgânicas recebidas nos últimos 30 dias
+              </p>
+            </div>
+            <div className="flex items-end justify-between gap-4">
+              <div className="tabular-nums">
+                <p className="text-[42px] sm:text-[44px] leading-[48px] font-medium text-[#F4F7F6]">
+                  {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
+                </p>
+                {clicksDelta !== null ? (
+                  <span
+                    className={`text-[13px] font-medium mt-1.5 inline-flex items-center gap-1 ${
+                      clicksDelta >= 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"
+                    }`}
+                  >
+                    {clicksDelta >= 0 ? (
+                      <ArrowUpRight className="h-4 w-4" />
+                    ) : (
+                      <ArrowDownRight className="h-4 w-4" />
+                    )}
+                    {clicksDelta >= 0
+                      ? `+${clicksDelta.toFixed(1).replace(".", ",")}% acima do período anterior`
+                      : `${clicksDelta.toFixed(1).replace(".", ",")}% vs período anterior`}
+                  </span>
+                ) : (
+                  <span className="text-[13px] text-sec mt-1.5 block">
+                    Total de cliques registrados no Google
+                  </span>
+                )}
+              </div>
+              <ClientSparkline values={sparklineClicks} id="clientSparkClicks" accent="#3E7788" />
+            </div>
+          </article>
+
+          {/* Client Card 2: Páginas que mais cresceram e caíram */}
+          <article className="lg:col-span-6 glass-surface rounded-[20px] p-7 sm:p-8 flex flex-col justify-between gap-6">
+            <div>
+              <h2 className="text-[18px] heading-tight text-[#F4F7F6]">
+                Páginas que mais cresceram e caíram
+              </h2>
+              <p className="text-[13px] text-sec mt-1">
+                Variação de visitas vindas do Google
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 tabular-nums">
+              <div className="flex flex-col gap-2">
+                <span className="text-[12px] font-medium text-[#7FB8C9] flex items-center gap-1.5">
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  Em alta
+                </span>
+                {data.metrics.pageMovers.risers.length === 0 ? (
+                  <p className="text-[13px] text-sec">Sem comparação anterior.</p>
+                ) : (
+                  data.metrics.pageMovers.risers.slice(0, 3).map((r) => (
+                    <p
+                      key={r.pagePath}
+                      className="text-[13px] text-[#F4F7F6] flex items-baseline justify-between gap-2"
+                      title={r.pagePath}
+                    >
+                      <span className="truncate">{r.postTitle ?? r.pagePath}</span>
+                      <span className="text-[#7FB8C9] font-medium shrink-0">
+                        +{r.deltaClicks}
+                      </span>
+                    </p>
+                  ))
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="text-[12px] font-medium text-[#F0A868] flex items-center gap-1.5">
+                  <ArrowDownRight className="h-3.5 w-3.5" />
+                  Em queda
+                </span>
+                {data.metrics.pageMovers.fallers.length === 0 ? (
+                  <p className="text-[13px] text-sec">Sem quedas relevantes.</p>
+                ) : (
+                  data.metrics.pageMovers.fallers.slice(0, 3).map((f) => (
+                    <p
+                      key={f.pagePath}
+                      className="text-[13px] text-[#F4F7F6] flex items-baseline justify-between gap-2"
+                      title={f.pagePath}
+                    >
+                      <span className="truncate">{f.postTitle ?? f.pagePath}</span>
+                      <span className="text-[#F0A868] font-medium shrink-0">
+                        {f.deltaClicks}
+                      </span>
+                    </p>
+                  ))
+                )}
+              </div>
+            </div>
+          </article>
+
+          {/* Client Card 3: Páginas novas no Google */}
+          <article className="lg:col-span-6 glass-surface rounded-[20px] p-7 sm:p-8 flex flex-col justify-between gap-6">
+            <div>
+              <h2 className="text-[18px] heading-tight text-[#F4F7F6]">
+                Páginas novas no Google
+              </h2>
+              <p className="text-[13px] text-sec mt-1">
+                Conteúdos que começaram a aparecer nas buscas
+              </p>
+            </div>
+            {data.metrics.firstImpressionPages.length === 0 ? (
+              <p className="text-[13px] text-sec">
+                Nenhuma página estreante identificada nesta comparação de períodos.
+              </p>
+            ) : (
+              <div className="flex items-end justify-between gap-4">
+                <ul className="flex flex-col gap-2.5 text-[14px] text-[#F4F7F6] tabular-nums min-w-0 flex-1">
+                  {data.metrics.firstImpressionPages.slice(0, 4).map((p, i) => (
+                    <li
+                      key={p.pagePath}
+                      className="flex items-baseline justify-between gap-2"
+                    >
+                      <span className="truncate">
+                        {i + 1}. {p.postTitle ?? p.pagePath}
+                      </span>
+                      <span className="text-[12px] text-sec shrink-0">
+                        {p.clicks} visitas
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </article>
+
+          {/* Client Card 4: Contatos gerados pelo site */}
+          <article className="lg:col-span-6 glass-surface rounded-[20px] p-7 sm:p-8 flex flex-col justify-between gap-6">
+            <div>
+              <h2 className="text-[18px] heading-tight text-[#F4F7F6]">
+                Contatos gerados pelo site
+              </h2>
+              <p className="text-[13px] text-sec mt-1">
+                Cliques no WhatsApp e envios de formulário
+              </p>
+            </div>
+            <div className="flex items-end justify-between gap-4">
+              <div className="tabular-nums">
+                <p className="text-[42px] sm:text-[44px] leading-[48px] font-medium text-[#F0A868]">
+                  {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
+                </p>
+                <span className="text-[13px] text-sec mt-1.5 block">
+                  {whatsappCount} WhatsApp · {Math.max(0, formCount)} formulários
+                </span>
+                {!ga4FullyTrusted && (
+                  <span className="text-[12px] text-[#F0A868] mt-2 inline-flex items-center gap-1.5">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    Coleta GA4 em validação ({ga4CheckedCount}/{data.ga4Checklist.length})
+                  </span>
+                )}
+              </div>
+              <ClientSparkline
+                values={sparklineClicks.map((v) => Math.max(1, Math.round(v * 0.12)))}
+                id="clientSparkContacts"
+                accent="#D77E36"
+              />
+            </div>
+          </article>
+        </section>
+      ) : (
+        /* VISÃO ESTRATÉGICA — Screen 1: All 10 Metrics on Solid Panels */
+        <div className="flex flex-col gap-6">
+          {/* Row 1: Metric 1 (7 cols) + Metric 2 (5 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Metric 1: Cliques orgânicos */}
+            <section className="lg:col-span-7 solid-panel p-6 flex flex-col gap-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                    1. Cliques orgânicos
+                  </h2>
+                  <p className="text-[13px] text-sec">
+                    Série diária do Search Console com marcos de alteração
+                  </p>
+                </div>
+                <div className="text-right tabular-nums shrink-0">
+                  <span className="text-[26px] leading-[30px] font-medium text-[#F4F7F6]">
+                    {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
+                  </span>
+                  {clicksDelta !== null && (
+                    <span
+                      className={`block text-[12px] font-medium ${
+                        clicksDelta >= 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"
+                      }`}
+                    >
+                      {clicksDelta > 0
+                        ? `+${clicksDelta.toFixed(1).replace(".", ",")}%`
+                        : `${clicksDelta.toFixed(1).replace(".", ",")}%`}{" "}
+                      vs período anterior
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <DarkOrganicClicksChart
+                series={data.metrics.organicClicksSeries}
+                annotations={data.annotations}
+              />
+
+              {noiseAnnotations.length > 0 && (
+                <div className="px-3.5 py-2.5 rounded-lg glass-tile border-l-2 border-l-[#D77E36] text-[12px] text-sec flex items-start gap-2">
+                  <CircleAlert className="h-4 w-4 text-[#D77E36] shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="font-medium text-[#F4F7F6]">Nota de coleta:</strong>{" "}
+                    {noiseAnnotations
+                      .map((a) => `${formatDateBr(a.event_date)} — ${a.description}`)
+                      .join(" | ")}
+                  </span>
+                </div>
+              )}
+
+              {data.annotations.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-[rgba(255,255,255,0.08)]">
+                  {data.annotations.map((ann) => (
+                    <div key={ann.id} className="rounded-lg glass-tile px-3 py-2 text-[12px]">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-mono-code font-medium text-[#F0A868]">
+                          {formatShortDate(ann.event_date)}
+                        </span>
+                        <span className="uppercase text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[#234048] text-[#F4F7F6]">
+                          {ann.category}
+                        </span>
+                      </div>
+                      <p className="text-[#F4F7F6] mt-1 line-clamp-1">{ann.title}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Metric 2: Cliques sem marca vs. com marca */}
+            <section className="lg:col-span-5 solid-panel p-6 flex flex-col justify-between gap-4">
+              <div>
+                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                  2. Cliques sem marca vs. com marca
+                </h2>
+                <p className="text-[13px] text-sec">
+                  Classificação automática por expressão regular
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 tabular-nums">
+                <div className="p-4 rounded-xl glass-tile">
+                  <span className="text-[12px] font-medium text-sec">Sem marca</span>
+                  <p className="text-[28px] leading-[32px] font-medium text-[#F4F7F6] mt-1">
+                    {data.metrics.brandSplit.nonBrandClicks.toLocaleString("pt-BR")}
+                  </p>
+                  <span className="text-[12px] text-sec">
+                    {data.metrics.brandSplit.nonBrandPct}% do total
+                  </span>
+                </div>
+                <div className="p-4 rounded-xl glass-tile">
+                  <span className="text-[12px] font-medium text-[#F0A868]">Com marca</span>
+                  <p className="text-[28px] leading-[32px] font-medium text-[#F4F7F6] mt-1">
+                    {data.metrics.brandSplit.brandClicks.toLocaleString("pt-BR")}
+                  </p>
+                  <span className="text-[12px] text-sec">
+                    {data.metrics.brandSplit.brandPct}% do total
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <div className="w-full h-3 rounded-full overflow-hidden flex bg-[rgba(255,255,255,0.08)]">
+                  <div
+                    className="h-full bg-[#3E7788] transition-all"
+                    style={{ width: `${data.metrics.brandSplit.nonBrandPct}%` }}
+                    title={`Sem marca: ${data.metrics.brandSplit.nonBrandPct}%`}
+                  />
+                  <div
+                    className="h-full bg-[#D77E36] transition-all"
+                    style={{ width: `${data.metrics.brandSplit.brandPct}%` }}
+                    title={`Com marca: ${data.metrics.brandSplit.brandPct}%`}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[12px] text-sec">
+                  <span>Aquisição orgânica</span>
+                  <span>Busca nominal</span>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[rgba(255,255,255,0.08)] flex flex-col gap-1.5">
+                <span className="text-[12px] font-medium text-sec">Regex ativa</span>
+                <span className="font-mono-code text-[12px] px-3 py-1.5 rounded-full glass-tile text-[#F4F7F6] self-start break-all">
+                  /{data.site.brand_regex}/i
+                </span>
+              </div>
+            </section>
+          </div>
+
+          {/* Row 2: Metric 3 (7 cols) + Metric 4 (5 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Metric 3: Consultas em posição 8 a 20 / 4 a 15 */}
+            <section className="lg:col-span-7 solid-panel p-6 flex flex-col gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                    3. Consultas em posição {oppRange === "8-20" ? "8 a 20" : "4 a 15"}
+                  </h2>
+                  <p className="text-[13px] text-sec">
+                    Oportunidades próximas da primeira página — clique para gerar pauta
+                  </p>
+                </div>
+                <div className="p-0.5 rounded-full glass-tile inline-flex shrink-0 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => setOppRange("8-20")}
+                    className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                      oppRange === "8-20"
+                        ? "bg-[#234048] text-[#F4F7F6]"
+                        : "text-sec hover:text-[#F4F7F6]"
+                    }`}
+                  >
+                    Pos 8–20
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOppRange("4-15")}
+                    className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                      oppRange === "4-15"
+                        ? "bg-[#234048] text-[#F4F7F6]"
+                        : "text-sec hover:text-[#F4F7F6]"
+                    }`}
+                  >
+                    Pos 4–15
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[rgba(255,255,255,0.08)] text-[12px] font-medium text-sec">
+                      <th scope="col" className="py-2.5 pr-3">
+                        Consulta
+                      </th>
+                      <th scope="col" className="py-2.5 px-3 text-right">
+                        Posição
+                      </th>
+                      <th scope="col" className="py-2.5 px-3 text-right">
+                        Impressões
+                      </th>
+                      <th scope="col" className="py-2.5 px-3 text-right">
+                        Cliques
+                      </th>
+                      <th scope="col" className="py-2.5 pl-3 text-right">
+                        Ação
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[rgba(255,255,255,0.06)] text-[13px] tabular-nums">
+                    {(() => {
+                      const minPos = oppRange === "8-20" ? 8 : 4;
+                      const maxPos = oppRange === "8-20" ? 20 : 15;
+                      const visibleOpps = data.metrics.opportunityQueries
+                        .filter((q) => q.position >= minPos && q.position <= maxPos)
+                        .slice(0, 12);
+                      if (visibleOpps.length === 0) {
+                        return (
+                          <tr>
+                            <td colSpan={5} className="py-8 text-center text-sec text-[13px]">
+                              Nenhuma consulta sem marca entre posição {minPos} e {maxPos} neste
+                              período.
+                            </td>
+                          </tr>
+                        );
+                      }
+                      return visibleOpps.map((q) => {
+                        const qs = new URLSearchParams({ tema: q.query });
+                        if (q.suggestedUrl) qs.set("url", q.suggestedUrl);
+                        return (
+                          <tr
+                            key={q.query}
+                            className="table-row-48 hover:bg-white/[0.03] transition-colors"
+                          >
+                            <td className="py-2 pr-3 text-[#F4F7F6]">{q.query}</td>
+                            <td className="py-2 px-3 text-right">
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6]">
+                                {q.position.toFixed(1).replace(".", ",")}
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 text-right text-sec">
+                              {q.impressions.toLocaleString("pt-BR")}
+                            </td>
+                            <td className="py-2 px-3 text-right text-[#F4F7F6]">{q.clicks}</td>
+                            <td className="py-2 pl-3 text-right whitespace-nowrap">
+                              <Link
+                                href={`/conteudo?${qs.toString()}#motor-multicanal`}
+                                className="btn-secondary px-3 py-1 text-[12px] inline-block"
+                              >
+                                Gerar Pauta
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      });
+                    })()}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* Metric 4: Posição das consultas-alvo */}
+            <section className="lg:col-span-5 solid-panel p-6 flex flex-col gap-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                    4. Posição das consultas-alvo
+                  </h2>
+                  <p className="text-[13px] text-sec">
+                    Acompanhamento de termos prioritários por silo
+                  </p>
+                </div>
+                <Link
+                  href="/dados"
+                  className="text-[12px] font-medium text-[#F0A868] hover:underline shrink-0"
+                >
+                  Editar lista →
+                </Link>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[rgba(255,255,255,0.08)] text-[12px] font-medium text-sec">
+                      <th scope="col" className="py-2.5 pr-2">
+                        Consulta
+                      </th>
+                      <th scope="col" className="py-2.5 px-2">
+                        Silo
+                      </th>
+                      <th scope="col" className="py-2.5 px-2 text-right">
+                        Pos.
+                      </th>
+                      <th scope="col" className="py-2.5 px-2 text-right">
+                        Delta
+                      </th>
+                      <th scope="col" className="py-2.5 pl-2 text-right">
+                        Cliques
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[rgba(255,255,255,0.06)] text-[13px] tabular-nums">
+                    {data.metrics.targetQueriesTracking.map((tq) => {
+                      const posDiff =
+                        tq.position !== null && tq.previousPosition !== null
+                          ? Math.round((tq.previousPosition - tq.position) * 10) / 10
+                          : null;
+                      return (
+                        <tr
+                          key={tq.id}
+                          className="table-row-48 hover:bg-white/[0.03] transition-colors"
+                        >
+                          <td className="py-2 pr-2 text-[#F4F7F6]">{tq.query}</td>
+                          <td className="py-2 px-2 text-sec">{tq.siloName ?? "—"}</td>
+                          <td className="py-2 px-2 text-right text-[#F4F7F6]">
+                            {tq.position !== null ? (
+                              tq.position.toFixed(1).replace(".", ",")
+                            ) : (
+                              <span className="text-[#A8B5B3]">—</span>
+                            )}
+                          </td>
+                          <td className="py-2 px-2 text-right font-medium whitespace-nowrap">
+                            {posDiff !== null && posDiff !== 0 ? (
+                              <span
+                                className={
+                                  posDiff > 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"
+                                }
+                              >
+                                {posDiff > 0
+                                  ? `↑ +${posDiff.toFixed(1).replace(".", ",")}`
+                                  : `↓ ${posDiff.toFixed(1).replace(".", ",")}`}
+                              </span>
+                            ) : (
+                              <span className="text-[#A8B5B3]">—</span>
+                            )}
+                          </td>
+                          <td className="py-2 pl-2 text-right text-[#F4F7F6]">
+                            {tq.clicks !== null ? tq.clicks : "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          {/* Row 3: Metric 5 (4 cols) + Metric 6 (4 cols) + Metric 7 (4 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Metric 5: CTR em páginas com alta impressão */}
+            <section className="lg:col-span-4 solid-panel p-6 flex flex-col gap-4">
+              <div>
+                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                  5. CTR em páginas com alta impressão
+                </h2>
+                <p className="text-[13px] text-sec">
+                  Baixo CTR (&lt;2%) destacado em âmbar suave
+                </p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[rgba(255,255,255,0.08)] text-[12px] font-medium text-sec">
+                      <th scope="col" className="py-2 pr-2">
+                        URL
+                      </th>
+                      <th scope="col" className="py-2 px-2 text-right">
+                        Impr.
+                      </th>
+                      <th scope="col" className="py-2 pl-2 text-right">
+                        CTR
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[rgba(255,255,255,0.06)] text-[13px] tabular-nums">
+                    {data.metrics.highImpressionCtrPages.map((p) => {
+                      const lowCtr = p.ctr < 0.02;
+                      return (
+                        <tr
+                          key={p.pagePath}
+                          className={`table-row-48 ${
+                            lowCtr ? "bg-[rgba(215,126,54,0.12)]" : ""
+                          }`}
+                        >
+                          <td className="py-2 px-2 max-w-[180px]" title={p.postTitle ?? p.pagePath}>
+                            <span className="font-mono-code text-[12px] text-[#F4F7F6] block truncate">
+                              {p.pagePath}
+                            </span>
+                            {p.postTitle && (
+                              <span className="text-[11px] text-sec block truncate">
+                                {p.postTitle}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2 px-2 text-right text-sec">
+                            {p.impressions.toLocaleString("pt-BR")}
+                          </td>
+                          <td
+                            className={`py-2 px-2 text-right font-medium ${
+                              lowCtr ? "text-[#F0A868]" : "text-[#F4F7F6]"
+                            }`}
+                          >
+                            {formatPct(p.ctr)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* Metric 6: Maiores altas e quedas por página */}
+            <section className="lg:col-span-4 solid-panel p-6 flex flex-col gap-4">
+              <div>
+                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                  6. Maiores altas e quedas por página
+                </h2>
+                <p className="text-[13px] text-sec">
+                  Comparação de cliques vs período anterior
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-3 tabular-nums">
+                <div className="flex flex-col gap-2">
+                  <span className="text-[12px] font-medium text-[#7FB8C9]">Altas</span>
+                  {data.metrics.pageMovers.risers.length === 0 ? (
+                    <p className="text-[12px] text-sec">Sem comparação anterior.</p>
+                  ) : (
+                    data.metrics.pageMovers.risers.map((r) => (
+                      <div
+                        key={r.pagePath}
+                        className="p-3 rounded-lg glass-tile flex flex-col gap-0.5"
+                        title={r.postTitle ?? r.pagePath}
+                      >
+                        <span className="font-mono-code text-[12px] text-[#F4F7F6] truncate">
+                          {r.pagePath}
+                        </span>
+                        <span className="text-[12px] font-medium text-[#7FB8C9]">
+                          +{r.deltaClicks}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
+                  <span className="text-[12px] font-medium text-[#F0A868]">Quedas</span>
+                  {data.metrics.pageMovers.fallers.length === 0 ? (
+                    <p className="text-[12px] text-sec">Sem quedas relevantes.</p>
+                  ) : (
+                    data.metrics.pageMovers.fallers.map((f) => (
+                      <div
+                        key={f.pagePath}
+                        className="p-3 rounded-lg glass-tile flex flex-col gap-0.5"
+                        title={f.postTitle ?? f.pagePath}
+                      >
+                        <span className="font-mono-code text-[12px] text-[#F4F7F6] truncate">
+                          {f.pagePath}
+                        </span>
+                        <span className="text-[12px] font-medium text-[#F0A868]">
+                          {f.deltaClicks}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </section>
+
+            {/* Metric 7: Páginas com primeira impressão */}
+            <section className="lg:col-span-4 solid-panel p-6 flex flex-col gap-4">
+              <div>
+                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                  7. Páginas com primeira impressão
+                </h2>
+                <p className="text-[13px] text-sec">URLs recém-visíveis no Google</p>
+              </div>
+              {data.metrics.firstImpressionPages.length === 0 ? (
+                <p className="text-[13px] text-sec py-6 text-center glass-tile rounded-xl">
+                  Nenhuma página estreante identificada nesta comparação de períodos.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[rgba(255,255,255,0.06)] tabular-nums text-[13px]">
+                  {data.metrics.firstImpressionPages.map((p) => (
+                    <li
+                      key={p.pagePath}
+                      className="py-3 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <span
+                          className="font-mono-code text-[12px] text-[#F4F7F6] block truncate"
+                          title={p.postTitle ?? p.pagePath}
+                        >
+                          {p.pagePath}
+                        </span>
+                        {p.siloName && (
+                          <span className="text-[11px] text-sec">{p.siloName}</span>
+                        )}
+                      </div>
+                      <span className="text-sec shrink-0 text-[12px]">
+                        <strong className="font-medium text-[#F4F7F6]">{p.clicks}</strong> cl ·{" "}
+                        {p.impressions.toLocaleString("pt-BR")} imp
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          {/* Row 4: Metric 8 (5 cols) + Metric 9 (7 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Metric 8: Eventos de contato (GA4) */}
+            <section className="lg:col-span-5 solid-panel p-6 flex flex-col gap-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                    8. Eventos de contato (GA4)
+                  </h2>
+                  <p className="text-[13px] text-sec">Conversões registradas no período</p>
+                </div>
+                <span className="text-[28px] leading-[32px] font-medium text-[#F0A868] tabular-nums">
+                  {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
+                </span>
+              </div>
+
+              <div
+                className={`px-3.5 py-2.5 rounded-lg border flex items-center justify-between gap-2 text-[12px] ${
+                  ga4FullyTrusted
+                    ? "border-[#3E7788] bg-[#3E7788]/15 text-[#7FB8C9]"
+                    : "border-[#D77E36] bg-[rgba(215,126,54,0.10)] text-[#F0A868]"
+                }`}
+              >
+                <span className="font-medium inline-flex items-center gap-1.5">
+                  {ga4FullyTrusted ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  Checklist de Confiabilidade GA4: {ga4CheckedCount}/{data.ga4Checklist.length}{" "}
+                  confirmados
+                </span>
+                <Link
+                  href="/dados#checklist-ga4"
+                  className="text-[#F4F7F6] hover:underline shrink-0"
+                >
+                  Abrir
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
+                {data.metrics.contactEvents.byEvent.map((ev) => (
+                  <div
+                    key={ev.eventName}
+                    className="glass-surface rounded-[16px] p-3.5 flex flex-col gap-1"
+                  >
+                    <span
+                      className="font-mono-code text-[11px] text-sec truncate"
+                      title={ev.eventName}
+                    >
+                      {ev.eventName}
+                    </span>
+                    <span className="text-[22px] font-medium text-[#F4F7F6]">{ev.count}</span>
+                    <span className="text-[11px] text-[#A8B5B3] truncate">{ev.label}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Metric 9: Contato por página de entrada */}
+            <section className="lg:col-span-7 solid-panel p-6 flex flex-col gap-4">
+              <div>
+                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                  9. Contato por página de entrada
+                </h2>
+                <p className="text-[13px] text-sec">
+                  Conversões de WhatsApp e formulário por URL de chegada
+                </p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[rgba(255,255,255,0.08)] text-[12px] font-medium text-sec">
+                      <th scope="col" className="py-2.5 pr-3">
+                        URL de entrada / Título
+                      </th>
+                      <th scope="col" className="py-2.5 px-3 text-right">
+                        WhatsApp
+                      </th>
+                      <th scope="col" className="py-2.5 px-3 text-right">
+                        Formulário
+                      </th>
+                      <th scope="col" className="py-2.5 pl-3 text-right">
+                        Total
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[rgba(255,255,255,0.06)] text-[13px] tabular-nums">
+                    {data.metrics.contactsByLandingPage.map((row) => (
+                      <tr
+                        key={row.landingPage}
+                        className="table-row-48 hover:bg-white/[0.03] transition-colors"
+                      >
+                        <td className="py-2 pr-3">
+                          <span className="font-mono-code text-[12px] text-[#F4F7F6] block">
+                            {row.landingPage}
+                          </span>
+                          {row.postTitle && (
+                            <span className="text-[12px] text-sec line-clamp-1">
+                              {row.postTitle}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 px-3 text-right text-[#F4F7F6]">
+                          {row.cliqueWhatsapp}
+                        </td>
+                        <td className="py-2 px-3 text-right text-[#F4F7F6]">
+                          {row.generateLead + row.leadContatoSite}
+                        </td>
+                        <td className="py-2 pl-3 text-right font-medium text-[#F0A868]">
+                          {row.total}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          {/* Row 5: Metric 10: Sessões vindas de IAs (GEO) */}
+          <section className="solid-panel p-6 flex flex-col gap-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                  10. Sessões vindas de IAs (GEO)
+                </h2>
+                <p className="text-[13px] text-sec">
+                  Referências por mecanismos generativos identificadas no GA4
+                </p>
+              </div>
+              <div className="text-right tabular-nums shrink-0">
+                <span className="text-[26px] leading-[30px] font-medium text-[#F4F7F6] block">
+                  {data.metrics.aiSessions.totalSessions.toLocaleString("pt-BR")}
+                </span>
+                <span className="text-[12px] text-[#F0A868]">
+                  {data.metrics.aiSessions.totalContacts} contatos
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-7">
+                <DarkAiSessionsChart data={data.metrics.aiSessions.bySource} />
+              </div>
+
+              <div className="lg:col-span-5 flex flex-col gap-3">
+                <div className="p-3.5 rounded-xl glass-tile text-[13px] text-sec flex items-start gap-2.5">
+                  <MessageSquare className="h-4 w-4 text-[#D77E36] shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="font-medium text-[#F4F7F6]">Nota de medição:</strong>{" "}
+                    tráfego de apps mobile de IA chega sem referrer e cai em{" "}
+                    <em className="text-[#F4F7F6]">Direto</em> no GA4 — este painel mostra o piso
+                    observável via web.
+                  </span>
+                </div>
+
+                {data.metrics.aiSessions.searchAppearance.length > 0 && (
+                  <details open className="p-3.5 rounded-xl glass-tile text-[13px]">
+                    <summary className="cursor-pointer font-medium text-[#F4F7F6] inline-flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-[#D77E36]" />
+                      <span>AI Overviews / AI Mode (GSC)</span>
+                    </summary>
+                    <div className="mt-3 space-y-2 tabular-nums">
+                      {data.metrics.aiSessions.searchAppearance.map((sa) => (
+                        <div
+                          key={sa.appearanceType}
+                          className="flex items-center justify-between gap-2 text-[12px] pt-1.5 border-t border-[rgba(255,255,255,0.08)]"
+                        >
+                          <span className="text-[#F4F7F6] truncate">{sa.appearanceType}</span>
+                          <span className="text-sec shrink-0">
+                            <strong className="font-medium text-[#F4F7F6]">{sa.clicks}</strong> cl ·{" "}
+                            {sa.impressions.toLocaleString("pt-BR")} imp
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

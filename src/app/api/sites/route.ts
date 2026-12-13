@@ -1,0 +1,89 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  authErrorResponse,
+  requireAuth,
+  resolveAuthorizedSiteId,
+} from "@/lib/supabase/auth";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    const ctx = await requireAuth();
+    const { data: sites, error } = await ctx.supabase
+      .from("sites")
+      .select("*")
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json({ sites: sites || [] });
+  } catch (err) {
+    return authErrorResponse(err);
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const ctx = await requireAuth({ adminOnly: true });
+    const body = (await request.json()) as {
+      siteId?: string;
+      looker_embed_url?: string | null;
+      brand_regex?: string;
+      commercial_alarm_text?: string | null;
+      ga4_checklist?: unknown;
+      wp_rest_url?: string | null;
+      cadence_days?: string;
+      business_vertical?: "portfolio_senior" | "clinica_especialista" | "b2b_servicos_produtos";
+    };
+
+    const siteId = await resolveAuthorizedSiteId(ctx, body.siteId ?? null);
+
+    const updates: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (body.looker_embed_url !== undefined) {
+      updates.looker_embed_url = body.looker_embed_url ? body.looker_embed_url.trim() : null;
+    }
+    if (body.brand_regex !== undefined) {
+      updates.brand_regex = body.brand_regex.trim();
+    }
+    if (body.commercial_alarm_text !== undefined) {
+      updates.commercial_alarm_text = body.commercial_alarm_text
+        ? body.commercial_alarm_text.trim()
+        : null;
+    }
+    if (body.ga4_checklist !== undefined) {
+      updates.ga4_checklist = Array.isArray(body.ga4_checklist) ? body.ga4_checklist : [];
+    }
+    if (body.wp_rest_url !== undefined) {
+      updates.wp_rest_url = body.wp_rest_url ? body.wp_rest_url.trim() : null;
+    }
+    if (body.cadence_days !== undefined) {
+      updates.cadence_days = body.cadence_days.trim();
+    }
+    if (
+      body.business_vertical === "portfolio_senior" ||
+      body.business_vertical === "clinica_especialista" ||
+      body.business_vertical === "b2b_servicos_produtos"
+    ) {
+      updates.business_vertical = body.business_vertical;
+    }
+
+    const { data: updated, error } = await ctx.supabase
+      .from("sites")
+      .update(updates)
+      .eq("id", siteId)
+      .select("*")
+      .single();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true, site: updated });
+  } catch (err) {
+    return authErrorResponse(err);
+  }
+}

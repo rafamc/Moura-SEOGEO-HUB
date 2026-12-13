@@ -1,0 +1,355 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  BarChart3,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Info,
+  Layers,
+  Save,
+} from "lucide-react";
+import { useAppContext } from "@/components/AppProvider";
+import type { DashboardPayload } from "@/lib/types";
+
+function formatDateBr(iso: string): string {
+  const parts = iso.slice(0, 10).split("-");
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+export default function LookerPage() {
+  const { activeSiteId, role, refreshSites } = useAppContext();
+  const isAdmin = role === "admin";
+  const [data, setData] = useState<DashboardPayload | null>(null);
+  const [embedInput, setEmbedInput] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const loadData = useCallback(async () => {
+    if (!activeSiteId) return;
+    const res = await fetch(`/api/dashboard?siteId=${activeSiteId}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const json = (await res.json()) as DashboardPayload;
+    setData(json);
+    setEmbedInput(json.site.looker_embed_url ?? "");
+  }, [activeSiteId]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  async function handleSaveUrl(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setSavedMsg(null);
+    try {
+      const res = await fetch("/api/sites", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          siteId: activeSiteId,
+          looker_embed_url: embedInput.trim() || null,
+        }),
+      });
+      if (res.ok) {
+        setSavedMsg("URL de incorporação salva no Supabase.");
+        await refreshSites();
+        await loadData();
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const savedUrl = data?.site.looker_embed_url || "";
+  const ga4Checked = data?.ga4Checklist.filter((i) => i.checked).length ?? 0;
+  const ga4Total = data?.ga4Checklist.length ?? 0;
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-[12px] font-medium uppercase tracking-wider text-[#F0A868]">
+            Relatório Incorporado · Contexto Técnico ao Lado
+          </p>
+          <h1 className="text-[28px] leading-tight heading-tight text-[#F4F7F6] mt-1">
+            Looker Studio — <span className="font-mono-code text-[22px]">{data?.site.slug ?? "rafaelmoura.net"}</span>
+          </h1>
+          <p className="text-[14px] text-sec mt-1">
+            Relatório nativo incorporado ao lado do histórico de marcos do site (301s, hero, migração) e alertas de coleta.
+          </p>
+        </div>
+        {savedUrl && (
+          <a
+            href={savedUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-2 shrink-0"
+          >
+            <span>Abrir em nova aba</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        )}
+      </div>
+
+      {/* Single-line Configuration Bar (Admin Only) */}
+      {isAdmin && (
+        <section aria-label="Configuração Looker" className="flex flex-col gap-2">
+          <form
+            onSubmit={handleSaveUrl}
+            className="solid-panel p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+          >
+            <label
+              htmlFor="looker-url"
+              className="flex items-center gap-2 text-[12px] font-medium text-sec shrink-0"
+            >
+              <BarChart3 className="h-4 w-4 text-[#F0A868]" />
+              <span>URL Embed</span>
+            </label>
+            <input
+              id="looker-url"
+              type="url"
+              value={embedInput}
+              onChange={(e) => setEmbedInput(e.target.value)}
+              placeholder="https://lookerstudio.google.com/embed/reporting/..."
+              className="input-dark flex-1 rounded-lg font-mono-code text-[12px] px-3.5 py-2.5"
+            />
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn-amber h-[40px] px-5 text-[13px] inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>{saving ? "Salvando..." : "Salvar URL"}</span>
+            </button>
+          </form>
+          {savedMsg && (
+            <div className="text-[12px] text-[#F0A868] flex items-center gap-1.5 px-1">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>{savedMsg}</span>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Collapsible Native Looker Connectors & Blend Setup Guide (Admin Only) */}
+      {isAdmin && (
+        <section className="solid-panel overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setGuideOpen((v) => !v)}
+          aria-expanded={guideOpen}
+          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03] transition-colors duration-150 cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <Layers className="h-4 w-4 text-[#F0A868] shrink-0" />
+            <div className="min-w-0">
+              <span className="text-[14px] font-medium text-[#F4F7F6] block">
+                Guia de Configuração: 3 Conectores Nativos + Blend &ldquo;SEO + Conversão (Páginas)&rdquo;
+              </span>
+              <span className="block text-[12px] text-sec mt-0.5">
+                Arquitetura recomendada para conectar GA4 + Search Console com Left Outer Join sem ETL pago.
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 text-[12px] text-sec shrink-0">
+            <span>{guideOpen ? "Recolher" : "Expandir"}</span>
+            {guideOpen ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </div>
+        </button>
+
+        {guideOpen && (
+          <div className="px-5 pb-5 pt-4 border-t border-[rgba(255,255,255,0.08)] flex flex-col gap-4 text-[13px]">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="glass-tile rounded-xl p-4 flex flex-col gap-1.5">
+                <div className="font-medium text-[#F4F7F6]">1. Google Analytics 4 (GA4)</div>
+                <p className="text-[12px] text-sec leading-relaxed">
+                  Eventos-chave confirmados (
+                  <code className="font-mono-code text-[#F0A868]">clique_whatsapp</code>,{" "}
+                  <code className="font-mono-code text-[#F0A868]">generate_lead</code>,{" "}
+                  <code className="font-mono-code text-[#F0A868]">lead_contato_site</code> e opcionais{" "}
+                  <code className="font-mono-code text-[#F0A868]">analisador_start</code>/
+                  <code className="font-mono-code text-[#F0A868]">analisador_complete</code>),{" "}
+                  <strong className="font-medium text-[#F4F7F6]">Página de destino</strong> e{" "}
+                  <strong className="font-medium text-[#F4F7F6]">Origem da sessão</strong> (IAs).
+                </p>
+              </div>
+              <div className="glass-tile rounded-xl p-4 flex flex-col gap-1.5">
+                <div className="font-medium text-[#F4F7F6]">
+                  2. GSC — Site Impression (Impressão do site)
+                </div>
+                <p className="text-[12px] text-sec leading-relaxed">
+                  Série diária de <strong className="font-medium text-[#F4F7F6]">Cliques orgânicos</strong> e tabela de{" "}
+                  <strong className="font-medium text-[#F4F7F6]">Consultas</strong> (sem marca vs. com marca via regex, oportunidades pos. 8–20 e consultas-alvo).
+                </p>
+              </div>
+              <div className="glass-tile rounded-xl p-4 flex flex-col gap-1.5">
+                <div className="font-medium text-[#F4F7F6]">
+                  3. GSC — URL Impression (Impressão de URL)
+                </div>
+                <p className="text-[12px] text-sec leading-relaxed">
+                  Granularidade por URL para{" "}
+                  <strong className="font-medium text-[#F4F7F6]">CTR em alta impressão</strong>,{" "}
+                  <strong className="font-medium text-[#F4F7F6]">Maiores altas/quedas por página</strong> e{" "}
+                  <strong className="font-medium text-[#F4F7F6]">Páginas com primeira impressão</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#0F1B1F]/80 border border-[#D77E36]/45 p-4 flex flex-col gap-1.5">
+              <div className="font-medium text-[#F4F7F6]">
+                Blend recomendado: <span className="text-[#F0A868]">SEO + Conversão (Páginas)</span> — Left Outer Join
+              </div>
+              <p className="text-[12px] text-sec leading-relaxed">
+                <strong className="font-medium text-[#F4F7F6]">Tabela esquerda:</strong>{" "}
+                <code className="font-mono-code text-[#F0A868]">GSC URL Impression</code> (chave: caminho da URL normalizado com{" "}
+                <code className="font-mono-code text-[#F0A868]">REGEXP_REPLACE</code> removendo domínio e query string) ·{" "}
+                <strong className="font-medium text-[#F4F7F6]">Tabela direita:</strong>{" "}
+                <code className="font-mono-code text-[#F0A868]">GA4</code> (chave:{" "}
+                <code className="font-mono-code text-[#F0A868]">Página de destino</code> normalizada).
+              </p>
+              <p className="text-[12px] text-[#A8B5B3] leading-relaxed">
+                O <strong className="font-medium text-[#F4F7F6]">Left Outer Join</strong> mantém todas as páginas orgânicas visíveis mesmo quando ainda possuem 0 eventos de contato, revelando artigos com tráfego mas sem conversão.
+              </p>
+            </div>
+          </div>
+        )}
+      </section>
+      )}
+
+      {/* Asymmetric 8/4 Split: Looker Iframe + Context Rail */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Embed Area (8 cols) */}
+        <section
+          aria-label="Área do relatório"
+          className="lg:col-span-8 glass-surface rounded-[20px] overflow-hidden"
+        >
+          {savedUrl ? (
+            <div className="w-full h-[680px] bg-[#0F1B1F]">
+              <iframe
+                src={savedUrl}
+                title={`Looker Studio — ${data?.site.slug}`}
+                className="w-full h-full border-0"
+                allowFullScreen
+                sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+              />
+            </div>
+          ) : (
+            <div className="p-8 sm:p-12 min-h-[520px] flex flex-col items-center justify-center text-center gap-3.5">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl glass-tile text-[#F4F7F6]">
+                <BarChart3 className="h-6 w-6" />
+              </div>
+              <h2 className="text-[18px] heading-tight text-[#F4F7F6]">
+                Nenhum relatório incorporado
+              </h2>
+              <p className="text-[13px] text-sec max-w-lg leading-relaxed">
+                No Looker Studio, abra seu relatório da Ficha SITE, acesse{" "}
+                <strong className="font-medium text-[#F4F7F6]">
+                  Arquivo → Incorporar relatório → Ativar incorporação
+                </strong>
+                , copie a URL do tipo{" "}
+                <code className="font-mono-code text-[12px] glass-tile text-[#F0A868] px-2 py-0.5 rounded-md">
+                  https://lookerstudio.google.com/embed/reporting/...
+                </code>{" "}
+                e cole na barra acima.
+              </p>
+              <p className="text-[12px] text-[#A8B5B3] pt-1 max-w-md">
+                A URL é salva por site no Supabase — cada projeto mantém seu próprio painel
+                executivo do Looker Studio.
+              </p>
+            </div>
+          )}
+        </section>
+
+        {/* Context Rail (4 cols) */}
+        <aside aria-label="Contexto" className="lg:col-span-4 flex flex-col gap-6">
+          {/* Data Quality Alerts */}
+          <div className="glass-surface rounded-[20px] p-5 flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+              <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                Alertas de Qualidade de Dados
+              </h2>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-[#D77E36] bg-[#D77E36]/10 flex flex-col gap-1.5">
+              <div className="text-[13px] font-medium text-[#F6BA85] tabular-nums">
+                Checklist GA4: {ga4Checked}/{ga4Total} confirmados
+              </div>
+              <p className="text-[12px] text-sec leading-relaxed">
+                Antes de tirar conclusões sobre eventos de contato no Looker Studio, confirme se GA4/GTM está disparando para visitantes não logados.
+              </p>
+              {isAdmin && (
+                <Link
+                  href="/dados#checklist-ga4"
+                  className="inline-block text-[12px] font-medium text-[#F0A868] hover:underline pt-0.5"
+                >
+                  Abrir checklist GA4 →
+                </Link>
+              )}
+            </div>
+
+            {data?.site.commercial_alarm_text && (
+              <div className="p-3.5 rounded-xl glass-tile text-[12px] text-sec leading-relaxed">
+                {data.site.commercial_alarm_text}
+              </div>
+            )}
+          </div>
+
+          {/* Vertical Timeline: Marcos (site_annotations) */}
+          <div className="glass-surface rounded-[20px] p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Info className="h-4 w-4 text-[#3E7788] shrink-0" />
+                <h2 className="text-[15px] heading-tight text-[#F4F7F6] tabular-nums">
+                  Marcos (site_annotations) · {data?.annotations.length ?? 0}
+                </h2>
+              </div>
+              {isAdmin && (
+                <Link
+                  href="/dados"
+                  className="text-[12px] font-medium text-[#F0A868] hover:underline shrink-0"
+                >
+                  Editar →
+                </Link>
+              )}
+            </div>
+
+            <ol className="flex flex-col gap-4 border-l border-[rgba(255,255,255,0.14)] pl-4 tabular-nums">
+              {(data?.annotations ?? []).map((ann) => (
+                <li key={ann.id} className="relative flex flex-col gap-1">
+                  <span
+                    className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-[#0F1B1F] ${
+                      ann.category === "coleta" ? "bg-[#D77E36]" : "bg-[#3E7788]"
+                    }`}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono-code text-[12px] text-[#F6BA85]">
+                      {formatDateBr(ann.event_date)}
+                    </span>
+                    <span className="uppercase text-[10px] font-medium px-2 py-0.5 rounded-full glass-tile text-sec">
+                      {ann.category}
+                    </span>
+                  </div>
+                  <div className="text-[13px] font-medium text-[#F4F7F6]">{ann.title}</div>
+                  <p className="text-[12px] text-sec leading-relaxed">{ann.description}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

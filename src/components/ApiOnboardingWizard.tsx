@@ -1,0 +1,1386 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  BarChart3,
+  CheckCircle2,
+  Database,
+  ExternalLink,
+  Globe,
+  Loader2,
+  Lock,
+  PlugZap,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Unlink,
+} from "lucide-react";
+import type {
+  DiscoveredGa4Property,
+  DiscoveredGscProperty,
+  GoogleOAuthConnectionStatus,
+  GooglePropertiesDiscoveryResult,
+  GoogleTestResult,
+  SiteConnectionConfig,
+  SiteRecord,
+} from "@/lib/types";
+import { useAppContext } from "./AppProvider";
+import { HelpTooltip } from "./HelpTooltip";
+
+interface ApiOnboardingWizardProps {
+  site: SiteRecord;
+  initialNotice?: { type: "ok" | "error"; text: string } | null;
+}
+
+type StepNumber = 1 | 2 | 3 | 4 | 5;
+
+const STEPS: Array<{
+  num: StepNumber;
+  shortTitle: string;
+  title: string;
+  subtitle: string;
+}> = [
+  {
+    num: 1,
+    shortTitle: "1. Google OAuth",
+    title: "Conectar Conta Google via OAuth 2.0",
+    subtitle:
+      "Autorização oficial somente-leitura (GA4 + Search Console) com refresh_token criptografado em AES-256-GCM.",
+  },
+  {
+    num: 2,
+    shortTitle: "2. GA4",
+    title: "Selecionar Propriedade Google Analytics 4",
+    subtitle:
+      "Escolha sua propriedade GA4 descoberta automaticamente ou informe o Property ID numérico.",
+  },
+  {
+    num: 3,
+    shortTitle: "3. Search Console",
+    title: "Selecionar Propriedade Search Console",
+    subtitle:
+      "Escolha a propriedade exata do site no GSC para consultas, páginas e AI Overviews.",
+  },
+  {
+    num: 4,
+    shortTitle: "4. WordPress & Looker",
+    title: "WordPress REST API & Looker Studio",
+    subtitle: "Sincronize o inventário de artigos ao vivo e vincule seu painel visual.",
+  },
+  {
+    num: 5,
+    shortTitle: "5. Sincronizar",
+    title: "Testar conexões e sincronizar as 10 métricas reais",
+    subtitle:
+      "Puxe dados reais do GA4 + GSC diretamente para o Supabase (is_demo = false).",
+  },
+];
+
+const INITIAL_OAUTH_STATUS: GoogleOAuthConnectionStatus = {
+  connected: false,
+  googleEmail: null,
+  status: null,
+  lastError: null,
+  lastSyncedAt: null,
+  scopes: [],
+  oauthConfigured: false,
+};
+
+function findBestGa4Match(
+  props: DiscoveredGa4Property[],
+  site: SiteRecord
+): string | null {
+  if (props.length === 0) return null;
+  const slugBase = site.slug.split(".")[0].toLowerCase();
+  const nameLower = site.name.toLowerCase();
+  const match = props.find((p) => {
+    const hay = `${p.displayName} ${p.accountName}`.toLowerCase();
+    return hay.includes(site.slug.toLowerCase()) || hay.includes(slugBase) || hay.includes(nameLower);
+  });
+  return match?.propertyId ?? null;
+}
+
+function findBestGscMatch(
+  props: DiscoveredGscProperty[],
+  site: SiteRecord
+): string | null {
+  if (props.length === 0) return null;
+  const slugLower = site.slug.toLowerCase();
+  const exactDomain = props.find(
+    (p) => p.siteUrl.toLowerCase() === `sc-domain:${slugLower}`
+  );
+  if (exactDomain) return exactDomain.siteUrl;
+  const exactPrefix = props.find(
+    (p) =>
+      p.siteUrl.toLowerCase() === `https://${slugLower}/` ||
+      p.siteUrl.toLowerCase() === `https://www.${slugLower}/`
+  );
+  if (exactPrefix) return exactPrefix.siteUrl;
+  const partial = props.find((p) => p.siteUrl.toLowerCase().includes(slugLower));
+  return partial?.siteUrl ?? null;
+}
+
+export function ApiOnboardingWizard({ site, initialNotice }: ApiOnboardingWizardProps) {
+  const { role } = useAppContext();
+  const isClient = role === "client";
+
+  const [step, setStep] = useState<StepNumber>(1);
+  const [loading, setLoading] = useState(true);
+
+  const [googleOAuth, setGoogleOAuth] =
+    useState<GoogleOAuthConnectionStatus>(INITIAL_OAUTH_STATUS);
+  const [siteConfig, setSiteConfig] = useState<SiteConnectionConfig>({
+    siteId: site.id,
+    ga4PropertyId: null,
+    ga4MeasurementId: site.ga4_measurement_id ?? null,
+    gscSiteUrl: site.gsc_site_url ?? `${site.domain.replace(/\/$/, "")}/`,
+    lookerEmbedUrl: site.looker_embed_url ?? null,
+  });
+
+  // Discovered Google Properties
+  const [loadingProps, setLoadingProps] = useState(false);
+  const [ga4Properties, setGa4Properties] = useState<DiscoveredGa4Property[]>([]);
+  const [gscProperties, setGscProperties] = useState<DiscoveredGscProperty[]>([]);
+  const [ga4DiscoveryError, setGa4DiscoveryError] = useState<string | null>(null);
+  const [gscDiscoveryError, setGscDiscoveryError] = useState<string | null>(null);
+  const [manualGa4Mode, setManualGa4Mode] = useState(false);
+  const [manualGscMode, setManualGscMode] = useState(false);
+
+  // Editable fields
+  const [ga4PropertyInput, setGa4PropertyInput] = useState("");
+  const [gscUrlInput, setGscUrlInput] = useState("");
+  const [lookerUrlInput, setLookerUrlInput] = useState("");
+
+  // Action states
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [testingGoogle, setTestingGoogle] = useState(false);
+  const [syncingGoogle, setSyncingGoogle] = useState(false);
+  const [syncingWp, setSyncingWp] = useState(false);
+
+  const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(
+    initialNotice ?? null
+  );
+  const [googleTest, setGoogleTest] = useState<GoogleTestResult | null>(null);
+  const [wpSyncNote, setWpSyncNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialNotice) {
+      setFeedback(initialNotice);
+    }
+  }, [initialNotice]);
+
+  const loadDiscoveredProperties = useCallback(
+    async (currentGa4: string, currentGsc: string) => {
+      setLoadingProps(true);
+      setGa4DiscoveryError(null);
+      setGscDiscoveryError(null);
+      try {
+        const res = await fetch(`/api/integrations/google/properties?siteId=${site.id}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as GooglePropertiesDiscoveryResult & { ok?: boolean };
+        const ga4List = json.ga4Properties || [];
+        const gscList = json.gscProperties || [];
+        setGa4Properties(ga4List);
+        setGscProperties(gscList);
+        setGa4DiscoveryError(json.ga4Error || null);
+        setGscDiscoveryError(json.gscError || null);
+
+        // Suggest smart match when field is blank
+        if (!currentGa4 && ga4List.length > 0) {
+          const best = findBestGa4Match(ga4List, site);
+          if (best) setGa4PropertyInput(best);
+        }
+        if (gscList.length > 0) {
+          const hasExactCurrent = gscList.some((p) => p.siteUrl === currentGsc);
+          if (!hasExactCurrent) {
+            const best = findBestGscMatch(gscList, site);
+            if (best) setGscUrlInput(best);
+          }
+        }
+      } catch {
+        setGa4DiscoveryError("Falha de rede ao consultar propriedades GA4.");
+        setGscDiscoveryError("Falha de rede ao consultar propriedades Search Console.");
+      } finally {
+        setLoadingProps(false);
+      }
+    },
+    [site]
+  );
+
+  const loadCredentials = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/integrations/credentials?siteId=${site.id}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as {
+        googleOAuth: GoogleOAuthConnectionStatus;
+        siteConfig: SiteConnectionConfig;
+      };
+      const oauth = json.googleOAuth ?? INITIAL_OAUTH_STATUS;
+      const cfg = json.siteConfig;
+      const initGa4 = cfg.ga4PropertyId || "";
+      const initGsc = cfg.gscSiteUrl || `${site.domain.replace(/\/$/, "")}/`;
+
+      setGoogleOAuth(oauth);
+      setSiteConfig(cfg);
+      setGa4PropertyInput(initGa4);
+      setGscUrlInput(initGsc);
+      setLookerUrlInput(cfg.lookerEmbedUrl || "");
+
+      if (oauth.connected) {
+        void loadDiscoveredProperties(initGa4, initGsc);
+      } else {
+        setGa4Properties([]);
+        setGscProperties([]);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [site.id, site.domain, loadDiscoveredProperties]);
+
+  useEffect(() => {
+    setGoogleTest(null);
+    setWpSyncNote(null);
+    setManualGa4Mode(false);
+    setManualGscMode(false);
+    void loadCredentials();
+  }, [loadCredentials]);
+
+  function handleConnectGoogle() {
+    window.location.href = `/api/integrations/google/connect?siteId=${encodeURIComponent(
+      site.id
+    )}&returnTo=${encodeURIComponent("/onboarding")}`;
+  }
+
+  async function handleDisconnectGoogle() {
+    setDisconnecting(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/integrations/google/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: site.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: "error", text: json.error || "Erro ao desconectar conta Google." });
+        return;
+      }
+      setGoogleOAuth(json.googleOAuth ?? INITIAL_OAUTH_STATUS);
+      setGa4Properties([]);
+      setGscProperties([]);
+      setGoogleTest(null);
+      setFeedback({
+        type: "ok",
+        text: `Conta Google desconectada de ${site.slug}. Você pode autorizar novamente a qualquer momento.`,
+      });
+    } catch {
+      setFeedback({ type: "error", text: "Falha de rede ao desconectar conta Google." });
+    } finally {
+      setDisconnecting(false);
+    }
+  }
+
+  async function saveSiteConfig(fields: {
+    ga4PropertyId?: string | null;
+    gscSiteUrl?: string | null;
+    lookerEmbedUrl?: string | null;
+  }): Promise<boolean> {
+    setSavingConfig(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/integrations/credentials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: site.id, ...fields }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: "error", text: json.error || "Erro ao salvar vínculo." });
+        return false;
+      }
+      setSiteConfig(json.siteConfig);
+      setFeedback({ type: "ok", text: `Vínculo salvo para ${site.slug}.` });
+      return true;
+    } catch {
+      setFeedback({ type: "error", text: "Falha de rede ao salvar vínculo." });
+      return false;
+    } finally {
+      setSavingConfig(false);
+    }
+  }
+
+  async function runGoogleTest(syncData: boolean) {
+    if (syncData) setSyncingGoogle(true);
+    else setTestingGoogle(true);
+    setFeedback(null);
+    try {
+      const endpoint = syncData
+        ? "/api/integrations/google/sync"
+        : "/api/integrations/test-google";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: site.id, syncData }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: "error", text: json.error || "Erro ao consultar APIs do Google." });
+        return;
+      }
+      const r = json.result as GoogleTestResult;
+      setGoogleTest(r);
+      if (r.googleOAuth) setGoogleOAuth(r.googleOAuth);
+
+      if (syncData) {
+        const ga4Summary = r.ga4.ok
+          ? `GA4 OK (${r.ga4.rowsSynced ?? 0} registros · ${r.ga4.contactEventsCount ?? 0} contatos · ${r.ga4.aiSessionsCount ?? 0} sessões IA)`
+          : `GA4: ${r.ga4.message}`;
+        const gscSummary = r.gsc.ok
+          ? `GSC OK (${r.gsc.rowsSynced ?? 0} registros · ${r.gsc.totalClicks28d ?? 0} cliques 28d · ${r.gsc.queriesCount ?? 0} consultas)`
+          : `GSC: ${r.gsc.message}`;
+        setFeedback({
+          type: r.ga4.ok || r.gsc.ok ? "ok" : "error",
+          text: `${ga4Summary} | ${gscSummary}`,
+        });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "Falha de rede ao consultar APIs do Google." });
+    } finally {
+      setTestingGoogle(false);
+      setSyncingGoogle(false);
+    }
+  }
+
+  async function handleSaveAndTestGa4() {
+    const ok = await saveSiteConfig({
+      ga4PropertyId: ga4PropertyInput.trim() || null,
+    });
+    if (ok && googleOAuth.connected) {
+      await runGoogleTest(false);
+    }
+  }
+
+  async function handleSaveAndTestGsc() {
+    const ok = await saveSiteConfig({
+      gscSiteUrl: gscUrlInput.trim() || null,
+    });
+    if (ok && googleOAuth.connected) {
+      await runGoogleTest(false);
+    }
+  }
+
+  async function handleSaveBothAndSync() {
+    const ok = await saveSiteConfig({
+      ga4PropertyId: ga4PropertyInput.trim() || null,
+      gscSiteUrl: gscUrlInput.trim() || null,
+    });
+    if (ok && googleOAuth.connected) {
+      await runGoogleTest(true);
+    }
+  }
+
+  async function handleSyncWordpress() {
+    setSyncingWp(true);
+    setWpSyncNote(null);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/wp/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: site.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setWpSyncNote(json.error || "WordPress REST API indisponível para este domínio.");
+        return;
+      }
+      setWpSyncNote(
+        `Sincronizado ao vivo: ${json.postsFetched} posts lidos, ${json.categoriesFound} categorias e ${json.tagsFound} tags.`
+      );
+    } catch {
+      setWpSyncNote("Falha de rede ao consultar wp-json/wp/v2.");
+    } finally {
+      setSyncingWp(false);
+    }
+  }
+
+  function renderGa4SelectorField(inputId: string) {
+    const hasDiscovered = googleOAuth.connected && ga4Properties.length > 0 && !manualGa4Mode;
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor={inputId} className="block text-[12px] font-medium text-sec">
+            Propriedade Google Analytics 4 ({site.slug})
+          </label>
+          {googleOAuth.connected && (
+            <div className="flex items-center gap-2">
+              {ga4Properties.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setManualGa4Mode((m) => !m)}
+                  className="text-[11px] text-[#7FB8C9] hover:text-[#F0A868] cursor-pointer"
+                >
+                  {manualGa4Mode ? "Usar seletor automático" : "Digitar ID manualmente"}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={loadingProps}
+                onClick={() => void loadDiscoveredProperties(ga4PropertyInput, gscUrlInput)}
+                className="text-[11px] text-[#A8B5B3] hover:text-[#F4F7F6] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3 w-3 ${loadingProps ? "animate-spin" : ""}`} />
+                <span>Atualizar lista</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {hasDiscovered ? (
+          <select
+            id={inputId}
+            value={ga4PropertyInput}
+            onChange={(e) => setGa4PropertyInput(e.target.value)}
+            className="input-dark w-full px-3.5 py-2.5 text-[13px] cursor-pointer"
+          >
+            <option value="" className="bg-[#0F1B1F] text-[#A8B5B3]">
+              — Selecione a propriedade GA4 ({ga4Properties.length} encontradas) —
+            </option>
+            {ga4PropertyInput &&
+              !ga4Properties.some((p) => p.propertyId === ga4PropertyInput) && (
+                <option
+                  value={ga4PropertyInput}
+                  className="bg-[#0F1B1F] text-[#F0A868]"
+                >
+                  ID atual salvo: {ga4PropertyInput}
+                </option>
+              )}
+            {ga4Properties.map((p) => (
+              <option
+                key={p.propertyId}
+                value={p.propertyId}
+                className="bg-[#0F1B1F] text-[#F4F7F6]"
+              >
+                {p.displayName} — ID {p.propertyId} ({p.accountName})
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={inputId}
+            type="text"
+            value={ga4PropertyInput}
+            onChange={(e) => setGa4PropertyInput(e.target.value.replace(/[^\d]/g, ""))}
+            placeholder="Ex.: 274386446 (ID numérico de ~9 dígitos)"
+            className="input-dark w-full px-3.5 py-2.5 font-mono-code text-[14px]"
+          />
+        )}
+
+        {loadingProps && googleOAuth.connected && (
+          <p className="text-[11px] text-[#7FB8C9] flex items-center gap-1.5">
+            <Loader2 className="h-3 w-3 animate-spin" />
+            <span>Buscando propriedades GA4 na conta {googleOAuth.googleEmail}...</span>
+          </p>
+        )}
+        {ga4DiscoveryError && googleOAuth.connected && (
+          <p className="text-[11px] text-[#F0A868] leading-relaxed">
+            {ga4DiscoveryError} (Você ainda pode digitar o ID numérico manualmente acima.)
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  function renderGscSelectorField(inputId: string) {
+    const hasDiscovered = googleOAuth.connected && gscProperties.length > 0 && !manualGscMode;
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor={inputId} className="block text-[12px] font-medium text-sec">
+            Propriedade Google Search Console ({site.slug})
+          </label>
+          {googleOAuth.connected && (
+            <div className="flex items-center gap-2">
+              {gscProperties.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setManualGscMode((m) => !m)}
+                  className="text-[11px] text-[#7FB8C9] hover:text-[#F0A868] cursor-pointer"
+                >
+                  {manualGscMode ? "Usar seletor automático" : "Digitar URL manualmente"}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={loadingProps}
+                onClick={() => void loadDiscoveredProperties(ga4PropertyInput, gscUrlInput)}
+                className="text-[11px] text-[#A8B5B3] hover:text-[#F4F7F6] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3 w-3 ${loadingProps ? "animate-spin" : ""}`} />
+                <span>Atualizar lista</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {hasDiscovered ? (
+          <select
+            id={inputId}
+            value={gscUrlInput}
+            onChange={(e) => setGscUrlInput(e.target.value)}
+            className="input-dark w-full px-3.5 py-2.5 font-mono-code text-[13px] cursor-pointer"
+          >
+            <option value="" className="bg-[#0F1B1F] text-[#A8B5B3]">
+              — Selecione a propriedade GSC ({gscProperties.length} encontradas) —
+            </option>
+            {gscUrlInput && !gscProperties.some((p) => p.siteUrl === gscUrlInput) && (
+              <option value={gscUrlInput} className="bg-[#0F1B1F] text-[#F0A868]">
+                Valor atual salvo: {gscUrlInput}
+              </option>
+            )}
+            {gscProperties.map((p) => (
+              <option
+                key={p.siteUrl}
+                value={p.siteUrl}
+                className="bg-[#0F1B1F] text-[#F4F7F6]"
+              >
+                {p.siteUrl} ({p.permissionLevel})
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={inputId}
+            type="text"
+            value={gscUrlInput}
+            onChange={(e) => setGscUrlInput(e.target.value)}
+            placeholder={`https://${site.slug}/ ou sc-domain:${site.slug}`}
+            className="input-dark w-full px-3.5 py-2.5 font-mono-code text-[13px]"
+          />
+        )}
+
+        {loadingProps && googleOAuth.connected && (
+          <p className="text-[11px] text-[#7FB8C9] flex items-center gap-1.5">
+            <Loader2 className="h-3 w-3 animate-spin" />
+            <span>Buscando propriedades Search Console na conta {googleOAuth.googleEmail}...</span>
+          </p>
+        )}
+        {gscDiscoveryError && googleOAuth.connected && (
+          <p className="text-[11px] text-[#F0A868] leading-relaxed">
+            {gscDiscoveryError} (Você pode informar a URL exata manualmente acima.)
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  function renderOAuthConnectionCard() {
+    return (
+      <div className="solid-panel p-6 flex flex-col gap-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-xl glass-tile flex items-center justify-center shrink-0">
+              <ShieldCheck className="h-5 w-5 text-[#F0A868]" />
+            </div>
+            <div>
+              <h3 className="text-[16px] heading-tight text-[#F4F7F6]">
+                Conectar Conta Google (GSC + GA4) —{" "}
+                <span className="font-mono-code text-[#F0A868]">{site.slug}</span>
+              </h3>
+              <p className="text-[13px] text-sec mt-0.5">
+                Autorização oficial via Google OAuth 2.0 somente-leitura. Nenhum dado é alterado nas
+                suas propriedades do Google.
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`px-3 py-1 rounded-full text-[12px] font-medium self-start sm:self-auto inline-flex items-center gap-1.5 ${
+              googleOAuth.connected
+                ? "bg-emerald-500/15 border border-emerald-400/40 text-emerald-200"
+                : "border border-[#D77E36]/60 bg-[#D77E36]/15 text-[#F6BA85]"
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                googleOAuth.connected ? "bg-emerald-400" : "bg-[#D77E36]"
+              }`}
+            />
+            <span>
+              {googleOAuth.connected
+                ? `Conectado (${googleOAuth.googleEmail})`
+                : googleOAuth.status === "revoked"
+                  ? "Acesso revogado — reconectar"
+                  : "Aguardando conexão OAuth"}
+            </span>
+          </span>
+        </div>
+
+        {/* Scopes & Connection Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="glass-tile rounded-xl p-4 flex flex-col gap-2">
+            <div className="flex items-center gap-2 text-[12px] font-medium text-[#F4F7F6]">
+              <Lock className="h-3.5 w-3.5 text-[#7FB8C9]" />
+              <span>Escopos somente-leitura solicitados</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <code className="px-2.5 py-1 rounded-lg bg-[#0F1B1F]/80 border border-[rgba(255,255,255,0.10)] font-mono-code text-[11px] text-[#F0A868]">
+                analytics.readonly
+              </code>
+              <code className="px-2.5 py-1 rounded-lg bg-[#0F1B1F]/80 border border-[rgba(255,255,255,0.10)] font-mono-code text-[11px] text-[#F0A868]">
+                webmasters.readonly
+              </code>
+              <code className="px-2.5 py-1 rounded-lg bg-[#0F1B1F]/80 border border-[rgba(255,255,255,0.10)] font-mono-code text-[11px] text-[#7FB8C9]">
+                openid email profile
+              </code>
+            </div>
+            <p className="text-[12px] text-sec leading-relaxed">
+              O <code className="font-mono-code text-[11px] text-[#F4F7F6]">refresh_token</code>{" "}
+              fica criptografado no servidor com{" "}
+              <strong className="text-[#F4F7F6] font-medium">AES-256-GCM</strong> na tabela
+              isolada <code className="font-mono-code text-[11px]">google_oauth_connections</code>{" "}
+              e nunca é exposto ao navegador.
+            </p>
+          </div>
+
+          <div className="glass-tile rounded-xl p-4 flex flex-col justify-between gap-3">
+            <div className="text-[12px] text-sec leading-relaxed">
+              {googleOAuth.connected ? (
+                <>
+                  <strong className="text-emerald-200 font-medium block mb-1">
+                    Conexão ativa para {site.slug}
+                  </strong>
+                  Conta autorizada:{" "}
+                  <span className="font-mono-code text-[#F4F7F6]">{googleOAuth.googleEmail}</span>.
+                  {!loadingProps && (ga4Properties.length > 0 || gscProperties.length > 0) && (
+                    <span className="block mt-1 text-[#7FB8C9]">
+                      Descoberto automaticamente: {ga4Properties.length} propriedade(s) GA4 ·{" "}
+                      {gscProperties.length} propriedade(s) GSC.
+                    </span>
+                  )}
+                  {googleOAuth.lastSyncedAt && (
+                    <span className="block mt-1 text-[#A8B5B3]">
+                      Última sincronização:{" "}
+                      {new Date(googleOAuth.lastSyncedAt).toLocaleString("pt-BR")}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <strong className="text-[#F4F7F6] font-medium block mb-1">
+                    Fluxo OAuth 2.0 (1 clique)
+                  </strong>
+                  {googleOAuth.oauthConfigured ? (
+                    "Credenciais OAuth 2.0 prontas no servidor. Clique abaixo para autorizar sua conta Google e listar suas propriedades GA4 e Search Console automaticamente."
+                  ) : (
+                    <>
+                      Configure{" "}
+                      <code className="font-mono-code text-[11px] text-[#F0A868]">
+                        GOOGLE_OAUTH_CLIENT_ID
+                      </code>{" "}
+                      e{" "}
+                      <code className="font-mono-code text-[11px] text-[#F0A868]">
+                        GOOGLE_OAUTH_CLIENT_SECRET
+                      </code>{" "}
+                      no <code className="font-mono-code text-[11px]">.env.local</code> com URI de
+                      redirecionamento{" "}
+                      <code className="font-mono-code text-[11px] text-[#7FB8C9]">
+                        /api/integrations/google/callback
+                      </code>
+                      .
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleConnectGoogle}
+                className="btn-amber h-10 px-4 text-[13px] inline-flex items-center gap-2 cursor-pointer"
+              >
+                <PlugZap className="h-4 w-4" />
+                <span>
+                  {googleOAuth.connected ? "Reconectar Conta Google" : "Conectar Conta Google"}
+                </span>
+              </button>
+
+              {googleOAuth.connected && (
+                <>
+                  <button
+                    type="button"
+                    disabled={testingGoogle || syncingGoogle}
+                    onClick={() => void runGoogleTest(true)}
+                    className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {syncingGoogle ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-4 w-4 text-[#F0A868]" />
+                    )}
+                    <span>Sincronizar Dados Reais Agora</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={disconnecting}
+                    onClick={() => void handleDisconnectGoogle()}
+                    className="h-10 px-3.5 rounded-full border border-[rgba(255,255,255,0.14)] text-[12px] text-[#A8B5B3] hover:text-[#F6BA85] hover:border-[#D77E36]/60 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {disconnecting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Unlink className="h-3.5 w-3.5" />
+                    )}
+                    <span>Desconectar</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {googleOAuth.lastError && (
+          <div className="rounded-xl border border-[#D77E36]/50 bg-[#D77E36]/10 px-4 py-3 text-[12px] text-[#F6BA85]">
+            Último aviso da API Google: {googleOAuth.lastError}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // CLIENT VIEW: OAuth connection card + smart GA4/GSC dropdowns + live sync (no admin clutter!)
+  if (isClient) {
+    return (
+      <div className="flex flex-col gap-5">
+        {feedback && (
+          <div
+            className={`rounded-[14px] px-4 py-3 border text-[13px] flex items-start gap-2.5 ${
+              feedback.type === "ok"
+                ? "bg-emerald-500/10 border-emerald-400/30 text-emerald-100"
+                : "bg-[#D77E36]/15 border-[#D77E36]/50 text-[#F4F7F6]"
+            }`}
+          >
+            {feedback.type === "ok" ? (
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+            ) : (
+              <AlertTriangle className="h-4 w-4 text-[#F0A868] shrink-0 mt-0.5" />
+            )}
+            <span>{feedback.text}</span>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="solid-panel p-8 text-center text-[13px] text-sec">
+            Carregando status da conexão Google de {site.slug}...
+          </div>
+        ) : (
+          <>
+            {renderOAuthConnectionCard()}
+
+            {googleOAuth.connected && (
+              <div className="solid-panel p-6 flex flex-col gap-5">
+                <div>
+                  <h3 className="text-[16px] heading-tight text-[#F4F7F6]">
+                    Vincular Propriedades GA4 &amp; Search Console
+                  </h3>
+                  <p className="text-[13px] text-sec mt-0.5">
+                    Selecione abaixo qual propriedade do Google Analytics 4 e do Search Console
+                    corresponde ao site{" "}
+                    <span className="font-mono-code text-[#F0A868]">{site.slug}</span>.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {renderGa4SelectorField("client-ga4-prop")}
+                  {renderGscSelectorField("client-gsc-prop")}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[rgba(255,255,255,0.08)]">
+                  <button
+                    type="button"
+                    disabled={savingConfig || syncingGoogle}
+                    onClick={() =>
+                      void saveSiteConfig({
+                        ga4PropertyId: ga4PropertyInput.trim() || null,
+                        gscSiteUrl: gscUrlInput.trim() || null,
+                      })
+                    }
+                    className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {savingConfig ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="h-4 w-4 text-[#F0A868]" />
+                    )}
+                    <span>Salvar Vínculo</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={savingConfig || syncingGoogle}
+                    onClick={() => void handleSaveBothAndSync()}
+                    className="btn-amber h-10 px-5 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {syncingGoogle ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
+                    )}
+                    <span>Salvar Vínculo e Sincronizar Dados Reais</span>
+                  </button>
+                </div>
+
+                {googleTest && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="glass-tile rounded-xl p-4 flex flex-col gap-1">
+                      <span className="text-[12px] font-medium text-[#F4F7F6]">GA4 Data API</span>
+                      <p className="text-[12px] text-sec leading-relaxed">
+                        {googleTest.ga4.message}
+                      </p>
+                    </div>
+                    <div className="glass-tile rounded-xl p-4 flex flex-col gap-1">
+                      <span className="text-[12px] font-medium text-[#F4F7F6]">
+                        Search Console API
+                      </span>
+                      <p className="text-[12px] text-sec leading-relaxed">
+                        {googleTest.gsc.message}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // ADMIN VIEW: full 5-step wizard
+  const stepDone: Record<StepNumber, boolean> = {
+    1: googleOAuth.connected,
+    2: Boolean(
+      googleTest?.ga4.ok ||
+        (siteConfig.ga4PropertyId && /^\d{6,12}$/.test(siteConfig.ga4PropertyId))
+    ),
+    3: Boolean(googleTest?.gsc.ok || siteConfig.gscSiteUrl),
+    4: Boolean(siteConfig.lookerEmbedUrl || wpSyncNote),
+    5: Boolean(googleTest && googleTest.ga4.ok && googleTest.gsc.ok),
+  };
+
+  const completedCore = [
+    googleOAuth.connected,
+    Boolean(siteConfig.ga4PropertyId && /^\d{6,12}$/.test(siteConfig.ga4PropertyId)),
+    Boolean(siteConfig.gscSiteUrl),
+    Boolean(siteConfig.lookerEmbedUrl),
+  ].filter(Boolean).length;
+
+  const currentStepMeta = STEPS[step - 1];
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Top Progress Overview */}
+      <section className="glass-surface rounded-[20px] p-5 flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <PlugZap className="h-4 w-4 text-[#D77E36]" strokeWidth={1.75} />
+              <h2 className="text-[16px] heading-tight text-[#F4F7F6]">
+                Assistente de Onboarding de APIs —{" "}
+                <span className="font-mono-code text-[#F0A868]">{site.slug}</span>
+              </h2>
+              <HelpTooltip
+                align="left"
+                title="Google OAuth 2.0 + Supabase"
+                text="Sem arquivos JSON em disco. Cada site conecta sua conta Google via OAuth 2.0 com descoberta automática de propriedades GA4/GSC e token criptografado em AES-256-GCM."
+              />
+            </div>
+            <p className="text-[13px] text-sec mt-1">
+              Conecte o Google OAuth 2.0, selecione GA4 e Search Console nos seletores automáticos e
+              sincronize as 10 métricas reais de{" "}
+              <strong className="font-medium text-[#F4F7F6]">{site.slug}</strong>.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-3 py-1 rounded-full glass-tile text-[12px] font-medium text-[#F4F7F6] tabular-nums">
+              {completedCore}/4 configuradas
+            </span>
+            <Link
+              href="/auditoria?tab=integracoes"
+              className="btn-secondary px-3.5 py-1.5 text-[12px] inline-flex items-center gap-1.5"
+            >
+              <span>Ver checklist completo</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* 5-Step Clickable Stepper */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          {STEPS.map((s) => {
+            const active = step === s.num;
+            const done = stepDone[s.num];
+            return (
+              <button
+                key={s.num}
+                type="button"
+                onClick={() => {
+                  setStep(s.num);
+                  setFeedback(null);
+                }}
+                className={`rounded-[14px] px-3.5 py-3 text-left border transition-all duration-150 cursor-pointer flex items-center justify-between gap-2 ${
+                  active
+                    ? "bg-[#234048] border-[#D77E36] text-[#F4F7F6]"
+                    : "bg-[rgba(15,27,31,0.55)] border-[rgba(255,255,255,0.10)] text-sec hover:border-[rgba(255,255,255,0.24)] hover:text-[#F4F7F6]"
+                }`}
+              >
+                <span className="text-[12px] font-medium truncate">{s.shortTitle}</span>
+                {done ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                ) : (
+                  <span
+                    className={`h-2 w-2 rounded-full shrink-0 ${
+                      active ? "bg-[#D77E36]" : "bg-[rgba(255,255,255,0.22)]"
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Feedback Banner */}
+      {feedback && (
+        <div
+          className={`rounded-[14px] px-4 py-3 border text-[13px] flex items-start gap-2.5 ${
+            feedback.type === "ok"
+              ? "bg-emerald-500/10 border-emerald-400/30 text-emerald-100"
+              : "bg-[#D77E36]/15 border-[#D77E36]/50 text-[#F4F7F6]"
+          }`}
+        >
+          {feedback.type === "ok" ? (
+            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+          ) : (
+            <AlertTriangle className="h-4 w-4 text-[#F0A868] shrink-0 mt-0.5" />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* Main Step Workspace */}
+      {loading ? (
+        <div className="solid-panel p-8 text-center text-[13px] text-sec">
+          Carregando configurações de {site.slug}...
+        </div>
+      ) : (
+        <section className="solid-panel p-6 flex flex-col gap-6">
+          <div className="border-b border-[rgba(255,255,255,0.08)] pb-4">
+            <span className="text-[11px] uppercase tracking-wider text-[#F0A868] font-medium">
+              Etapa {step} de 5
+            </span>
+            <h3 className="text-[20px] heading-tight text-[#F4F7F6] mt-0.5">
+              {currentStepMeta.title}
+            </h3>
+            <p className="text-[13px] text-sec mt-1">{currentStepMeta.subtitle}</p>
+          </div>
+
+          {/* STEP 1: Google OAuth 2.0 */}
+          {step === 1 && renderOAuthConnectionCard()}
+
+          {/* STEP 2: GA4 (Smart Dropdown + Manual Fallback) */}
+          {step === 2 && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-5 glass-tile rounded-[14px] p-5 flex flex-col gap-4">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[#F4F7F6]">
+                  <BarChart3 className="h-4 w-4 text-[#D77E36]" />
+                  <span>Descoberta automática via Analytics Admin API</span>
+                </div>
+                <p className="text-[13px] text-sec leading-relaxed">
+                  Com a conta Google conectada na Etapa 1, o sistema consulta{" "}
+                  <code className="font-mono-code text-[11px] text-[#F4F7F6]">
+                    accountSummaries
+                  </code>{" "}
+                  e lista todas as propriedades GA4 com o ID numérico pronto — sem risco de colar
+                  um <code className="font-mono-code text-[11px]">G-...</code> por engano.
+                </p>
+                <div className="rounded-[12px] bg-[#0F1B1F]/80 border border-[#D77E36]/40 p-3.5 text-[12px] text-sec">
+                  <strong className="text-[#F0A868] font-medium block mb-0.5">
+                    Tag de medição cadastrada:
+                  </strong>
+                  <span className="font-mono-code text-[#F4F7F6]">
+                    {siteConfig.ga4MeasurementId || "não informada"}
+                  </span>{" "}
+                  ·{" "}
+                  <a
+                    href="https://analytics.google.com/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#7FB8C9] hover:underline inline-flex items-center gap-1"
+                  >
+                    <span>Abrir GA4</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 flex flex-col gap-4">
+                {renderGa4SelectorField("onb-ga4")}
+
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    disabled={savingConfig || testingGoogle}
+                    onClick={() => void handleSaveAndTestGa4()}
+                    className="btn-amber px-4 py-2.5 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {savingConfig || testingGoogle ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="h-4 w-4" />
+                    )}
+                    <span>
+                      {googleOAuth.connected
+                        ? "Salvar Vínculo e Testar GA4"
+                        : "Salvar Vínculo GA4"}
+                    </span>
+                  </button>
+                  <Link
+                    href="/dados"
+                    className="btn-secondary px-4 py-2.5 text-[13px] inline-flex items-center gap-1.5"
+                  >
+                    <span>Checklist de eventos GA4</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                {googleTest?.ga4 && (
+                  <div
+                    className={`rounded-[14px] p-4 border text-[13px] ${
+                      googleTest.ga4.ok
+                        ? "bg-emerald-500/10 border-emerald-400/30 text-emerald-100"
+                        : "bg-[#D77E36]/12 border-[#D77E36]/45 text-[#F4F7F6]"
+                    }`}
+                  >
+                    <div className="font-medium flex items-center gap-2">
+                      {googleTest.ga4.ok ? (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                      ) : (
+                        <AlertTriangle className="h-4 w-4 text-[#F0A868]" />
+                      )}
+                      <span>Resultado do teste GA4</span>
+                    </div>
+                    <p className="text-[12px] text-sec mt-1">{googleTest.ga4.message}</p>
+                    {googleTest.ga4.details && (
+                      <p className="text-[12px] text-[#A8B5B3] mt-1">{googleTest.ga4.details}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: Search Console (Smart Dropdown + Manual Fallback) */}
+          {step === 3 && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-5 glass-tile rounded-[14px] p-5 flex flex-col gap-4">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[#F4F7F6]">
+                  <Search className="h-4 w-4 text-[#D77E36]" />
+                  <span>Descoberta automática via Search Console API</span>
+                </div>
+                <p className="text-[13px] text-sec leading-relaxed">
+                  As propriedades autorizadas na conta Google conectada são carregadas diretamente
+                  no seletor ao lado (tanto{" "}
+                  <code className="font-mono-code text-[11px] text-[#F4F7F6]">sc-domain:</code>{" "}
+                  quanto prefixo{" "}
+                  <code className="font-mono-code text-[11px] text-[#F4F7F6]">https://</code>).
+                </p>
+                <a
+                  href="https://search.google.com/search-console"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[12px] text-[#F0A868] hover:underline inline-flex items-center gap-1 self-start"
+                >
+                  <span>Abrir Google Search Console</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+
+              <div className="lg:col-span-7 flex flex-col gap-4">
+                {renderGscSelectorField("onb-gsc")}
+
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    disabled={savingConfig || testingGoogle}
+                    onClick={() => void handleSaveAndTestGsc()}
+                    className="btn-amber px-4 py-2.5 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {savingConfig || testingGoogle ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="h-4 w-4" />
+                    )}
+                    <span>
+                      {googleOAuth.connected
+                        ? "Salvar Vínculo e Testar GSC"
+                        : "Salvar Vínculo GSC"}
+                    </span>
+                  </button>
+                </div>
+
+                {googleTest?.gsc && (
+                  <div
+                    className={`rounded-[14px] p-4 border text-[13px] ${
+                      googleTest.gsc.ok
+                        ? "bg-emerald-500/10 border-emerald-400/30 text-emerald-100"
+                        : "bg-[#D77E36]/12 border-[#D77E36]/45 text-[#F4F7F6]"
+                    }`}
+                  >
+                    <div className="font-medium flex items-center gap-2">
+                      {googleTest.gsc.ok ? (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                      ) : (
+                        <AlertTriangle className="h-4 w-4 text-[#F0A868]" />
+                      )}
+                      <span>Resultado do teste Search Console</span>
+                    </div>
+                    <p className="text-[12px] text-sec mt-1">{googleTest.gsc.message}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* STEP 4: WordPress & Looker */}
+          {step === 4 && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-6 glass-tile rounded-[14px] p-5 flex flex-col gap-4">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[#F4F7F6]">
+                  <Globe className="h-4 w-4 text-[#D77E36]" />
+                  <span>WordPress REST API (Automática)</span>
+                </div>
+                <p className="text-[13px] text-sec leading-relaxed">
+                  Endpoint configurado:{" "}
+                  <span className="font-mono-code text-[12px] text-[#F4F7F6]">
+                    {site.wp_rest_url || "não configurado"}
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  disabled={syncingWp}
+                  onClick={() => void handleSyncWordpress()}
+                  className="btn-secondary px-4 py-2.5 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer self-start disabled:opacity-50"
+                >
+                  {syncingWp ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4 text-[#F0A868]" />
+                  )}
+                  <span>{syncingWp ? "Sincronizando..." : "Sincronizar WordPress Agora"}</span>
+                </button>
+                {wpSyncNote && (
+                  <p className="text-[12px] text-[#7FB8C9] leading-relaxed">{wpSyncNote}</p>
+                )}
+              </div>
+
+              <div className="lg:col-span-6 glass-tile rounded-[14px] p-5 flex flex-col gap-4">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[#F4F7F6]">
+                  <Database className="h-4 w-4 text-[#D77E36]" />
+                  <span>URL de Embed do Looker Studio</span>
+                </div>
+                <input
+                  type="url"
+                  value={lookerUrlInput}
+                  onChange={(e) => setLookerUrlInput(e.target.value)}
+                  placeholder="https://lookerstudio.google.com/embed/reporting/..."
+                  className="input-dark w-full px-3.5 py-2.5 font-mono-code text-[12px]"
+                />
+                <button
+                  type="button"
+                  disabled={savingConfig}
+                  onClick={() =>
+                    void saveSiteConfig({ lookerEmbedUrl: lookerUrlInput.trim() || null })
+                  }
+                  className="btn-amber px-4 py-2 text-[13px] inline-flex items-center gap-2 cursor-pointer self-start disabled:opacity-50"
+                >
+                  {savingConfig ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span>Salvar URL Looker</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 5: Test & Sync 10 Strict Ficha SITE Metrics */}
+          {step === 5 && (
+            <div className="flex flex-col gap-5">
+              <div className="glass-tile rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-[12px] text-sec">
+                <div>
+                  <strong className="text-[#F4F7F6] font-medium">Vínculo ativo:</strong>{" "}
+                  GA4{" "}
+                  <code className="font-mono-code text-[#F0A868]">
+                    {siteConfig.ga4PropertyId || "não vinculado"}
+                  </code>{" "}
+                  · GSC{" "}
+                  <code className="font-mono-code text-[#F0A868]">
+                    {siteConfig.gscSiteUrl || "não vinculado"}
+                  </code>
+                </div>
+                <span className="text-[#A8B5B3]">
+                  Sincroniza apenas <code className="font-mono-code">is_demo = false</code> (não
+                  altera dados demo)
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={testingGoogle || syncingGoogle}
+                  onClick={() => void runGoogleTest(false)}
+                  className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  {testingGoogle ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <PlugZap className="h-4 w-4 text-[#F0A868]" />
+                  )}
+                  <span>Testar GA4 + GSC ao Vivo</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={testingGoogle || syncingGoogle}
+                  onClick={() => void runGoogleTest(true)}
+                  className="btn-amber h-10 px-5 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  {syncingGoogle ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" />
+                  )}
+                  <span>
+                    {syncingGoogle
+                      ? "Sincronizando métricas reais..."
+                      : "Sincronizar Dados Reais Agora"}
+                  </span>
+                </button>
+              </div>
+
+              {googleTest && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="glass-tile rounded-xl p-4 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-medium text-[#F4F7F6]">GA4 Data API</span>
+                      <span
+                        className={`text-[11px] font-medium ${
+                          googleTest.ga4.ok ? "text-emerald-300" : "text-[#F0A868]"
+                        }`}
+                      >
+                        {googleTest.ga4.ok ? "OK" : "Pendente"}
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-sec leading-relaxed">{googleTest.ga4.message}</p>
+                    {googleTest.ga4.rowsSynced !== undefined && (
+                      <span className="text-[11px] text-[#7FB8C9] tabular-nums">
+                        {googleTest.ga4.rowsSynced} registro(s) gravado(s) no Supabase
+                      </span>
+                    )}
+                  </div>
+                  <div className="glass-tile rounded-xl p-4 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-medium text-[#F4F7F6]">
+                        Search Console API
+                      </span>
+                      <span
+                        className={`text-[11px] font-medium ${
+                          googleTest.gsc.ok ? "text-emerald-300" : "text-[#F0A868]"
+                        }`}
+                      >
+                        {googleTest.gsc.ok ? "OK" : "Pendente"}
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-sec leading-relaxed">{googleTest.gsc.message}</p>
+                    {googleTest.gsc.rowsSynced !== undefined && (
+                      <span className="text-[11px] text-[#7FB8C9] tabular-nums">
+                        {googleTest.gsc.rowsSynced} registro(s) gravado(s) no Supabase
+                      </span>
+                    )}
+                  </div>
+                  <div className="glass-tile rounded-xl p-4 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-medium text-[#F4F7F6]">
+                        Probe AI Overviews
+                      </span>
+                      <span
+                        className={`text-[11px] font-medium ${
+                          googleTest.searchAppearanceProbe.hasAiOverviews
+                            ? "text-emerald-300"
+                            : "text-[#A8B5B3]"
+                        }`}
+                      >
+                        {googleTest.searchAppearanceProbe.hasAiOverviews
+                          ? "Detectado"
+                          : "Monitorando"}
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-sec leading-relaxed">
+                      {googleTest.searchAppearanceProbe.message}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Step Footer Navigation */}
+          <div className="pt-4 border-t border-[rgba(255,255,255,0.08)] flex items-center justify-between">
+            <button
+              type="button"
+              disabled={step === 1}
+              onClick={() => setStep((prev) => Math.max(1, prev - 1) as StepNumber)}
+              className="btn-secondary px-4 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Anterior</span>
+            </button>
+            {step < 5 ? (
+              <button
+                type="button"
+                onClick={() => setStep((prev) => Math.min(5, prev + 1) as StepNumber)}
+                className="btn-amber px-4 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Próxima etapa</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <Link
+                href="/"
+                className="btn-amber px-4 py-2 text-[13px] inline-flex items-center gap-1.5"
+              >
+                <span>Ir para o Painel Principal</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
