@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
-  Gauge,
   Globe,
   Layers,
   MessageSquareQuote,
@@ -18,12 +17,11 @@ import {
   PlugZap,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
-  Target,
   Wrench,
 } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { IntegrationsPanel } from "@/components/IntegrationsPanel";
+import LightBox from "@/components/LightBox";
 import type {
   AuditFindingRecord,
   AuditRunRecord,
@@ -178,6 +176,36 @@ const CLAUDE_VEREDITO_META: Record<
     badgeClass: "bg-[#D77E36] text-[#141A1C] border border-[#D77E36]",
   },
 };
+
+/** Anel do Score SEO no Box de Luz (Stitch). Usa a cor do tom via currentColor. */
+function ScoreRing({ score, strokeClass }: { score: number | null | undefined; strokeClass: string }) {
+  const r = 42;
+  const circ = 2 * Math.PI * r;
+  const pct = score !== null && score !== undefined ? Math.max(0, Math.min(100, score)) : 0;
+  return (
+    <div className={`relative w-[112px] h-[112px] shrink-0 ${strokeClass}`}>
+      <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90" aria-hidden="true">
+        <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="7" />
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeDasharray={circ}
+          strokeDashoffset={circ * (1 - pct / 100)}
+          className="transition-[stroke-dashoffset] duration-700"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="rf-kpi text-[#F4F7F6]">{score !== null && score !== undefined ? score : "—"}</span>
+        <span className="text-[11px] text-[#F4F7F6]/70">/ 100</span>
+      </div>
+    </div>
+  );
+}
 
 function AuditoriaContent() {
   const { activeSiteId, role } = useAppContext();
@@ -403,32 +431,95 @@ function AuditoriaContent() {
   const intPendingTotal =
     (integrations?.summary.open ?? 0) + (integrations?.summary.inProgress ?? 0);
 
+  const seoTone = scoreColorClass(displayScores.seo);
+  const sideScoreCards = [
+    {
+      key: "geo" as const,
+      title: "Score GEO",
+      subtitle: `Schema (${verticalDef.expectedSchemas.home.slice(0, 2).join("/")}), bots IA, llms.txt e E-E-A-T`,
+      score: displayScores.geo,
+    },
+    {
+      key: "conversao" as const,
+      title: "Score Conversão",
+      subtitle: "CTAs da vertical, formulários/WhatsApp e coleta GA4/GTM",
+      score: displayScores.conversao,
+    },
+  ];
+
+  const tabBtnClass = (active: boolean) =>
+    `px-4 py-1.5 rounded-full text-[13px] font-medium inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+      active ? "bg-[#234048] text-[#F4F7F6] border border-white/20" : "text-sec hover:text-[#F4F7F6] border border-transparent"
+    }`;
+
+  const pillClass = (active: boolean) =>
+    `px-3.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+      active
+        ? "bg-[#234048] border border-white/20 text-[#F4F7F6]"
+        : "bg-[#0B1417] border border-white/[.08] text-sec hover:text-[#F4F7F6]"
+    }`;
+
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="flex flex-col gap-8">
+      {/* CABEÇALHO — rótulo + display (Stitch) */}
+      <section className="flex flex-col xl:flex-row xl:items-end justify-between gap-6">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <p className="text-[12px] font-medium uppercase tracking-wider text-[#F0A868]">
-              {activeTab === "seo"
-                ? "Motor SEO/GEO v2 · Regras Universais + Vertical Plugável"
-                : "Assistente de Instalação & Checklist Vivo · GA4, GSC, GCP, Looker & WordPress"}
+          <div className="flex flex-wrap items-center gap-2.5 mb-2">
+            <p className="rf-label text-[#A8B5B3]">
+              {activeTab === "seo" ? `Auditoria · ${data.site.slug}` : `Integrações · ${data.site.slug}`}
             </p>
             {activeTab === "seo" && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#234048] border border-[rgba(255,255,255,0.18)] text-[11px] font-medium text-[#7FB8C9] inline-flex items-center gap-1.5">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#234048] border border-white/15 text-[11px] font-medium text-[#7FB8C9] inline-flex items-center gap-1.5">
                 <Layers className="h-3 w-3" />
                 <span>Vertical: {verticalDef.label}</span>
               </span>
             )}
           </div>
-          <h1 className="text-[28px] leading-tight heading-tight text-[#F4F7F6] mt-1">
+          <h1 className="rf-display text-[#F4F7F6] mb-2">
             {activeTab === "seo" ? "Auditoria SEO/GEO" : "Integrações & Coleta"}
           </h1>
-          <p className="text-[14px] text-sec mt-1">
+          <p className="text-[14px] text-sec max-w-[640px]">
             {activeTab === "seo"
-              ? `Validação ao vivo em lote controlado (${data.site.slug}): crawler de sitemap, saúde técnica, Schema/GEO para ${verticalDef.label} e sinais de conversão.`
-              : `Conecte o Google OAuth 2.0, configure GA4 e Search Console com teste ao vivo e acompanhe o checklist passo a passo de ${data.site.slug}.`}
+              ? `Validação ao vivo em lote controlado: crawler de sitemap, saúde técnica, Schema/GEO para ${verticalDef.label} e sinais de conversão.`
+              : `Conecte o Google OAuth 2.0, configure GA4 e Search Console com teste ao vivo e acompanhe o checklist de ${data.site.slug}.`}
           </p>
+
+          {isAdmin && (
+            <div
+              role="tablist"
+              aria-label="Seções da auditoria"
+              className="mt-5 inline-flex flex-wrap items-center gap-1 rounded-full bg-[#0B1417] border border-white/[.08] p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "seo"}
+                onClick={() => handleTabChange("seo")}
+                className={tabBtnClass(activeTab === "seo")}
+              >
+                <ShieldAlert className="h-3.5 w-3.5 text-[#D77E36]" />
+                <span>SEO &amp; GEO</span>
+                <span className="px-1.5 rounded-full bg-[#0F1B1F]/80 text-[11px] tabular-nums">{totalOpenSeo}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "integracoes"}
+                onClick={() => handleTabChange("integracoes")}
+                className={tabBtnClass(activeTab === "integracoes")}
+              >
+                <PlugZap className="h-3.5 w-3.5 text-[#F0A868]" />
+                <span>Integrações &amp; Coleta</span>
+                <span
+                  className={`px-1.5 rounded-full text-[11px] tabular-nums ${
+                    intPendingTotal > 0 ? "bg-[#D77E36] text-[#141A1C]" : "bg-[#3E7788] text-[#F4F7F6]"
+                  }`}
+                >
+                  {intPendingTotal}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
 
         {isAdmin &&
@@ -441,9 +532,7 @@ function AuditoriaContent() {
                 className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <Download className="h-4 w-4 text-[#F0A868]" />
-                <span>
-                  {exportingBridge ? "Exportando..." : "Exportar para o Claude"}
-                </span>
+                <span>{exportingBridge ? "Exportando..." : "Exportar para o Claude"}</span>
               </button>
               <Link
                 href="/dados#ponte-claude"
@@ -459,7 +548,7 @@ function AuditoriaContent() {
                 className="btn-amber h-10 px-5 text-[13px] inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-60"
               >
                 {running ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-                <span>{running ? "Auditando ao vivo..." : "Auditar Site Agora"}</span>
+                <span>{running ? "Auditando ao vivo..." : "Rodar auditoria"}</span>
               </button>
             </div>
           ) : (
@@ -469,107 +558,15 @@ function AuditoriaContent() {
               onClick={() => void runIntegrationChecks()}
               className="btn-amber h-10 px-5 text-[13px] inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-60"
             >
-              {checkingIntegrations ? (
-                <RefreshCw className="h-4 w-4 animate-spin" />
-              ) : (
-                <PlugZap className="h-4 w-4" />
-              )}
-              <span>
-                {checkingIntegrations
-                  ? "Verificando integrações..."
-                  : "Verificar Integrações Agora"}
-              </span>
+              {checkingIntegrations ? <RefreshCw className="h-4 w-4 animate-spin" /> : <PlugZap className="h-4 w-4" />}
+              <span>{checkingIntegrations ? "Verificando integrações..." : "Verificar integrações"}</span>
             </button>
           ))}
-      </div>
+      </section>
 
-      {/* Prominent Segmented Pill Tab Bar (Admin Only) */}
-      {isAdmin && (
-        <div
-          role="tablist"
-          aria-label="Modo de auditoria"
-          className="glass-surface rounded-full p-1.5 inline-flex flex-wrap items-center gap-1.5 self-start"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "seo"}
-            onClick={() => handleTabChange("seo")}
-            className={`px-4 py-2 rounded-full text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer transition-colors duration-150 ${
-              activeTab === "seo"
-                ? "bg-[#234048] text-[#F4F7F6] border border-[rgba(255,255,255,0.22)] shadow-sm"
-                : "text-sec hover:text-[#F4F7F6]"
-            }`}
-          >
-            <ShieldAlert className="h-4 w-4 text-[#D77E36]" />
-            <span>SEO &amp; GEO</span>
-            <span className="px-2 py-0.5 rounded-full bg-[#0F1B1F]/80 text-[11px] font-medium tabular-nums text-[#F4F7F6]">
-              {totalOpenSeo}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "integracoes"}
-            onClick={() => handleTabChange("integracoes")}
-            className={`px-4 py-2 rounded-full text-[13px] font-medium inline-flex items-center gap-2 cursor-pointer transition-colors duration-150 ${
-              activeTab === "integracoes"
-                ? "bg-[#234048] text-[#F4F7F6] border border-[rgba(255,255,255,0.22)] shadow-sm"
-                : "text-sec hover:text-[#F4F7F6]"
-            }`}
-          >
-            <PlugZap className="h-4 w-4 text-[#F0A868]" />
-            <span>Integrações &amp; Coleta (GA4 / GSC)</span>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-medium tabular-nums ${
-                intPendingTotal > 0
-                  ? "bg-[#D77E36] text-[#141A1C]"
-                  : "bg-[#3E7788] text-[#F4F7F6]"
-              }`}
-            >
-              {intPendingTotal}
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* TAB 1: SEO & GEO */}
       {activeTab === "seo" ? (
         <>
-          {/* Live Single URL Runner (Admin Only) */}
-          {isAdmin && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (targetUrl.trim()) void runAudit(targetUrl.trim());
-              }}
-              aria-label="Auditar URL específica"
-              className="solid-panel p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
-            >
-              <div className="flex items-center gap-2 text-[12px] font-medium text-sec shrink-0">
-                <Globe className="h-4 w-4 text-[#F0A868]" />
-                <label htmlFor="audit-url">Auditar URL específica:</label>
-              </div>
-              <input
-                id="audit-url"
-                type="text"
-                value={targetUrl}
-                onChange={(e) => setTargetUrl(e.target.value)}
-                placeholder={`Auditar URL específica (${data.site.domain.replace(/\/$/, "")}/... ou /blog/slug/)`}
-                className="input-dark flex-1 rounded-lg font-mono-code text-[12px] px-3.5 py-2.5"
-              />
-              <button
-                type="submit"
-                disabled={running || !targetUrl.trim()}
-                className="btn-secondary h-[40px] px-5 text-[13px] shrink-0 cursor-pointer disabled:opacity-50"
-              >
-                Validar URL
-              </button>
-            </form>
-          )}
-
-          {/* Live Run Output */}
+          {/* Retorno da execução ao vivo */}
           {runError && (
             <div className="rounded-[14px] border border-[#D77E36]/60 bg-[#D77E36]/15 px-4 py-3 text-[13px] text-[#F6BA85] flex items-center gap-2.5">
               <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
@@ -582,9 +579,7 @@ function AuditoriaContent() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[14px] font-medium text-[#F4F7F6]">
                   <CheckCircle2 className="h-4 w-4 text-[#3E7788]" />
-                  <span>
-                    Resultado da verificação ao vivo ({runSummary.checksRun.length} alvos checados)
-                  </span>
+                  <span>Resultado da verificação ao vivo ({runSummary.checksRun.length} alvos checados)</span>
                 </div>
                 <span className="text-[12px] text-[#A8B5B3] tabular-nums">
                   {runSummary.savedCount} achados registrados/atualizados
@@ -600,9 +595,7 @@ function AuditoriaContent() {
                         : "border border-[#D77E36]/60 bg-[#D77E36]/10 text-[#F6BA85]"
                     }`}
                   >
-                    <div className="font-mono-code text-[12px] text-[#F4F7F6] break-all">
-                      {chk.url}
-                    </div>
+                    <div className="font-mono-code text-[12px] text-[#F4F7F6] break-all">{chk.url}</div>
                     <div className="text-[12px] text-sec mt-0.5">{chk.summary}</div>
                   </div>
                 ))}
@@ -610,141 +603,125 @@ function AuditoriaContent() {
             </div>
           )}
 
-          {/* 3 Glass Score Cards from Latest audit_run */}
+          {/* FAIXA 1 — Box de Luz (6) + 2 KPIs Vidro 2.0 (3 + 3) */}
           <section
             aria-label="Scores da última auditoria"
-            className="flex flex-col gap-3"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch tabular-nums"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-sec">
-              <div className="inline-flex items-center gap-2">
-                <Gauge className="h-4 w-4 text-[#F0A868]" />
-                <span className="font-medium text-[#F4F7F6]">
-                  Scores da Última Execução ({verticalDef.label})
+            <LightBox
+              photo="monitor-auditoria"
+              alt="Monitor com marcação HTML e telemetria de auditoria SEO"
+              priority
+              className={`lg:col-span-6 min-h-[260px] ${areaFilter === "seo" ? "ring-2 ring-[#D77E36]" : ""}`}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="rf-label text-[#F4F7F6]/85">Score SEO</p>
+                  <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
+                </div>
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${seoTone.badge}`}>
+                  {seoTone.label}
                 </span>
-                {latestRun && (
-                  <span className="text-[#A8B5B3]">
-                    · {latestRun.urls_scanned} alvos · {formatRunDateTime(latestRun.created_at)}
-                  </span>
-                )}
               </div>
-              <span className="text-[11px] text-[#A8B5B3]">
-                Base 100 − achados ativos: Crítico -20 · Alto -10 · Médio -5 · Baixo -2
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 tabular-nums">
-              {(
-                [
-                  {
-                    key: "seo" as const,
-                    title: "Score SEO",
-                    subtitle: "HTTP, H1, canonical, indexabilidade, sitemap e meta tags",
-                    score: displayScores.seo,
-                    icon: Globe,
-                  },
-                  {
-                    key: "geo" as const,
-                    title: "Score GEO",
-                    subtitle: `Schema (${verticalDef.expectedSchemas.home.slice(0, 2).join("/")}), bots IA, llms.txt e E-E-A-T`,
-                    score: displayScores.geo,
-                    icon: Sparkles,
-                  },
-                  {
-                    key: "conversao" as const,
-                    title: "Score Conversão",
-                    subtitle: "CTAs da vertical, formulários/WhatsApp e coleta GA4/GTM",
-                    score: displayScores.conversao,
-                    icon: Target,
-                  },
-                ]
-              ).map((card) => {
-                const Icon = card.icon;
-                const tone = scoreColorClass(card.score);
-                const pct = card.score !== null && card.score !== undefined ? Math.max(0, Math.min(100, card.score)) : 0;
-                const activeCard = areaFilter === card.key;
-                return (
+              <div className="flex items-center gap-6">
+                <ScoreRing score={displayScores.seo} strokeClass={seoTone.text} />
+                <div className="min-w-0">
+                  <p className="text-[15px] text-[#F4F7F6] mb-1">
+                    {openByArea.seo} achado(s) de SEO aberto(s)
+                  </p>
+                  <p className="text-[13px] text-[#F4F7F6]/80">
+                    HTTP, H1, canonical, indexabilidade, sitemap e meta tags
+                  </p>
                   <button
-                    key={card.key}
                     type="button"
-                    onClick={() => setAreaFilter(activeCard ? "all" : card.key)}
-                    className={`glass-surface rounded-[20px] p-5 flex flex-col gap-3 text-left transition-all duration-150 cursor-pointer ${
-                      activeCard
-                        ? "ring-2 ring-[#D77E36]"
-                        : "hover:border-[rgba(255,255,255,0.24)]"
-                    }`}
+                    onClick={() => setAreaFilter(areaFilter === "seo" ? "all" : "seo")}
+                    className="mt-3 text-[12px] font-medium text-[#F0A868] hover:underline cursor-pointer"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <span className="w-8 h-8 rounded-xl glass-tile inline-flex items-center justify-center text-[#F0A868] shrink-0">
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        <div>
-                          <div className="text-[13px] font-medium text-[#F4F7F6]">{card.title}</div>
-                          <div className="text-[11px] text-[#A8B5B3]">
-                            {openByArea[card.key]} achado(s) aberto(s)
-                          </div>
-                        </div>
-                      </div>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${tone.badge}`}>
+                    {areaFilter === "seo" ? "Mostrar todos os pilares" : "Filtrar achados de SEO →"}
+                  </button>
+                </div>
+              </div>
+            </LightBox>
+
+            {sideScoreCards.map((card) => {
+              const tone = scoreColorClass(card.score);
+              const pct =
+                card.score !== null && card.score !== undefined ? Math.max(0, Math.min(100, card.score)) : 0;
+              const active = areaFilter === card.key;
+              return (
+                <button
+                  key={card.key}
+                  type="button"
+                  onClick={() => setAreaFilter(active ? "all" : card.key)}
+                  aria-pressed={active}
+                  className={`glass-2 rf-card lg:col-span-3 p-6 flex flex-col justify-between gap-4 text-left cursor-pointer ${
+                    active ? "ring-2 ring-[#D77E36]" : ""
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-[16px] font-medium text-[#F4F7F6]">{card.title}</h2>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${tone.badge}`}>
                         {tone.label}
                       </span>
                     </div>
-
-                    <div className="flex items-baseline gap-1.5">
-                      <span className={`text-[34px] leading-none font-medium ${tone.text}`}>
+                    <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                    <div className="mt-5 flex items-baseline gap-1.5">
+                      <span className={`rf-kpi ${tone.text}`}>
                         {card.score !== null && card.score !== undefined ? card.score : "—"}
                       </span>
-                      <span className="text-[13px] text-[#A8B5B3]">/ 100</span>
+                      <span className="text-[13px] text-[#F4F7F6]/75">/ 100</span>
                     </div>
-
-                    <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${tone.bar}`}
-                        style={{ width: `${pct}%` }}
-                      />
+                    <div className="mt-3 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                      <div className={`h-full rounded-full transition-all duration-300 ${tone.bar}`} style={{ width: `${pct}%` }} />
                     </div>
-
-                    <p className="text-[12px] text-sec leading-snug">{card.subtitle}</p>
-                  </button>
-                );
-              })}
-            </div>
+                  </div>
+                  <div className="pt-4 border-t border-white/10">
+                    <p className="text-[12px] text-[#F4F7F6]/80 leading-snug">{card.subtitle}</p>
+                    <p className="text-[11px] text-[#A8B5B3] mt-1">{openByArea[card.key]} achado(s) aberto(s)</p>
+                  </div>
+                </button>
+              );
+            })}
           </section>
 
-          {/* 4 Glass Counters */}
-          <section
-            aria-label="Contadores de auditoria"
-            className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 tabular-nums"
-          >
-            <article className="glass-surface rounded-[20px] p-5 flex flex-col gap-1">
-              <span className="text-[12px] font-medium text-[#F6BA85]">Críticos abertos</span>
-              <span className="text-[28px] leading-tight font-medium text-[#D77E36]">
-                {openCrit}
-              </span>
-            </article>
-            <article className="glass-surface rounded-[20px] p-5 flex flex-col gap-1">
-              <span className="text-[12px] font-medium text-[#F6BA85]">Altos abertos</span>
-              <span className="text-[28px] leading-tight font-medium text-[#F4F7F6]">
-                {openHigh}
-              </span>
-            </article>
-            <article className="glass-surface rounded-[20px] p-5 flex flex-col gap-1">
-              <span className="text-[12px] font-medium text-sec">Médios abertos</span>
-              <span className="text-[28px] leading-tight font-medium text-[#F4F7F6]">
-                {openMed}
-              </span>
-            </article>
-            <article className="glass-surface rounded-[20px] p-5 flex flex-col gap-1">
-              <span className="text-[12px] font-medium text-sec">Resolvidos</span>
-              <span className="text-[28px] leading-tight font-medium text-[#F4F7F6]">
-                {resolvedCount}
-              </span>
-            </article>
-          </section>
+          {/* FAIXA 2 — Achados (Painel Sólido, 8) + Resumo (Painel Sólido Escuro, 4) */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <article className="solid-panel lg:col-span-8 p-6 flex flex-col gap-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-[22px] font-normal text-[#F4F7F6]">Achados da auditoria</h2>
+                  <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Filtrar por pilar"
+                    value={areaFilter}
+                    onChange={(e) => setAreaFilter(e.target.value as "all" | BridgeFindingArea)}
+                    className="input-dark rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
+                  >
+                    <option value="all" className="bg-[#0F1B1F] text-[#F4F7F6]">Todos os pilares</option>
+                    <option value="seo" className="bg-[#0F1B1F] text-[#F4F7F6]">SEO ({openByArea.seo})</option>
+                    <option value="geo" className="bg-[#0F1B1F] text-[#F4F7F6]">GEO ({openByArea.geo})</option>
+                    <option value="conversao" className="bg-[#0F1B1F] text-[#F4F7F6]">
+                      Conversão ({openByArea.conversao})
+                    </option>
+                  </select>
+                  <select
+                    aria-label="Filtrar por severidade"
+                    value={severityFilter}
+                    onChange={(e) => setSeverityFilter(e.target.value)}
+                    className="input-dark rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
+                  >
+                    <option value="all" className="bg-[#0F1B1F] text-[#F4F7F6]">Severidade: todas</option>
+                    <option value="critico" className="bg-[#0F1B1F] text-[#F4F7F6]">Crítico</option>
+                    <option value="alto" className="bg-[#0F1B1F] text-[#F4F7F6]">Alto</option>
+                    <option value="medio" className="bg-[#0F1B1F] text-[#F4F7F6]">Médio</option>
+                    <option value="baixo" className="bg-[#0F1B1F] text-[#F4F7F6]">Baixo</option>
+                  </select>
+                </div>
+              </div>
 
-          {/* Filter Tabs + Pillar Filter + Severity Filter */}
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
               <div role="tablist" aria-label="Status" className="flex flex-wrap items-center gap-2">
                 {[
                   { id: "open", label: "Pendentes" },
@@ -759,232 +736,223 @@ function AuditoriaContent() {
                     role="tab"
                     aria-selected={statusFilter === tab.id}
                     onClick={() => setStatusFilter(tab.id)}
-                    className={`px-4 py-1.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors duration-150 ${
-                      statusFilter === tab.id
-                        ? "bg-[#234048] border border-[rgba(255,255,255,0.22)] text-[#F4F7F6]"
-                        : "glass-tile text-sec hover:text-[#F4F7F6]"
-                    }`}
+                    className={pillClass(statusFilter === tab.id)}
                   >
                     {tab.label}
                   </button>
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div
-                  role="group"
-                  aria-label="Filtrar por pilar"
-                  className="p-1 rounded-full glass-tile inline-flex items-center gap-1"
-                >
-                  {(
-                    [
-                      { id: "all", label: "Todos os pilares" },
-                      { id: "seo", label: `SEO (${openByArea.seo})` },
-                      { id: "geo", label: `GEO (${openByArea.geo})` },
-                      { id: "conversao", label: `Conversão (${openByArea.conversao})` },
-                    ] as const
-                  ).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setAreaFilter(p.id)}
-                      className={`px-3 py-1 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
-                        areaFilter === p.id
-                          ? "bg-[#D77E36] text-[#141A1C]"
-                          : "text-sec hover:text-[#F4F7F6]"
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-
-                <select
-                  aria-label="Filtrar por severidade"
-                  value={severityFilter}
-                  onChange={(e) => setSeverityFilter(e.target.value)}
-                  className="input-dark rounded-full px-4 py-1.5 text-[13px] cursor-pointer"
-                >
-                  <option value="all" className="bg-[#0F1B1F] text-[#F4F7F6]">
-                    Severidade: Todas
-                  </option>
-                  <option value="critico" className="bg-[#0F1B1F] text-[#F4F7F6]">
-                    Crítico
-                  </option>
-                  <option value="alto" className="bg-[#0F1B1F] text-[#F4F7F6]">
-                    Alto
-                  </option>
-                  <option value="medio" className="bg-[#0F1B1F] text-[#F4F7F6]">
-                    Médio
-                  </option>
-                  <option value="baixo" className="bg-[#0F1B1F] text-[#F4F7F6]">
-                    Baixo
-                  </option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Solid Findings Cards */}
-          <section aria-label="Achados" className="flex flex-col gap-4">
-            {filteredFindings.length === 0 ? (
-              <div className="solid-panel p-8 text-center text-[14px] text-sec">
-                Nenhum achado encontrado para os filtros atuais.
-              </div>
-            ) : (
-              filteredFindings.map((f) => (
-                <article key={f.id} className="solid-panel p-6 flex flex-col gap-4">
-                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
-                    <div className="flex flex-col gap-2 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span
-                          className={`px-3 py-0.5 rounded-full text-[12px] font-medium ${SEVERITY_STYLES[f.severity]}`}
-                        >
-                          {SEVERITY_LABEL[f.severity]}
-                        </span>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
-                            AREA_META[f.area || "seo"].badgeClass
-                          }`}
-                        >
-                          {AREA_META[f.area || "seo"].label}
-                        </span>
-                        <span className="px-3 py-0.5 rounded-full bg-[#234048] text-[#F4F7F6] text-[12px] font-medium">
-                          {f.category}
-                        </span>
-                        {f.status === "resolvida" && (
-                          <span className="px-3 py-0.5 rounded-full glass-tile text-[#F4F7F6] text-[12px] font-medium inline-flex items-center gap-1.5">
-                            <Check className="h-3.5 w-3.5 text-[#3E7788]" />
-                            <span>Resolvido</span>
-                          </span>
-                        )}
-                        {f.claude_evaluation && (
-                          <span
-                            className={`px-3 py-0.5 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 ${
-                              CLAUDE_VEREDITO_META[f.claude_evaluation.veredito].badgeClass
-                            }`}
-                          >
-                            <MessageSquareQuote className="h-3 w-3" />
-                            <span>
-                              Claude: {CLAUDE_VEREDITO_META[f.claude_evaluation.veredito].label}
+              {filteredFindings.length === 0 ? (
+                <p className="py-8 text-center text-[14px] text-sec">
+                  Nenhum achado encontrado para os filtros atuais.
+                </p>
+              ) : (
+                <ul aria-label="Achados" className="divide-y divide-white/[.08]">
+                  {filteredFindings.map((f) => (
+                    <li key={f.id} className="py-5 first:pt-1 last:pb-1 flex flex-col gap-3">
+                      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+                        <div className="flex flex-col gap-2 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${SEVERITY_STYLES[f.severity]}`}>
+                              {SEVERITY_LABEL[f.severity]}
                             </span>
-                          </span>
-                        )}
-                        <a
-                          href={`${data.site.domain.replace(/\/$/, "")}${f.url}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-mono-code text-[12px] text-[#F4F7F6] hover:text-[#F0A868] hover:underline break-all"
-                        >
-                          <span>{f.url}</span>
-                          <ExternalLink className="h-3 w-3 shrink-0" />
-                        </a>
-                        <span className="text-[11px] text-[#A8B5B3]">
-                          {f.source === "live_audit"
-                            ? "Auditoria ao vivo"
-                            : "Linha de base 08/12/2026"}
-                        </span>
-                      </div>
-                      <h3 className="text-[16px] heading-tight text-[#F4F7F6]">{f.title}</h3>
-                    </div>
-
-                    {/* 3-State Workflow Switcher (Admin Only) or Read-Only Badge (Client) */}
-                    {isAdmin ? (
-                      <div className="p-0.5 rounded-full glass-tile inline-flex items-center shrink-0 self-start">
-                        {(
-                          [
-                            { key: "aberta", label: "Aberta", icon: ShieldAlert },
-                            { key: "em_correcao", label: "Em correção", icon: Wrench },
-                            { key: "resolvida", label: "Resolvida", icon: CheckCircle2 },
-                          ] as const
-                        ).map((st) => {
-                          const Icon = st.icon;
-                          const active = f.status === st.key;
-                          return (
-                            <button
-                              key={st.key}
-                              type="button"
-                              onClick={() => void updateStatus(f.id, st.key)}
-                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-medium cursor-pointer transition-colors duration-150 ${
-                                active
-                                  ? st.key === "em_correcao"
-                                    ? "bg-[#D77E36] text-[#141A1C]"
-                                    : st.key === "resolvida"
-                                      ? "bg-[#3E7788] text-[#F4F7F6]"
-                                      : "bg-[#234048] text-[#F4F7F6] border border-[rgba(255,255,255,0.18)]"
-                                  : "text-sec hover:text-[#F4F7F6]"
-                              }`}
+                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${AREA_META[f.area || "seo"].badgeClass}`}>
+                              {AREA_META[f.area || "seo"].label}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[#F4F7F6] text-[11px] font-medium">
+                              {f.category}
+                            </span>
+                            {f.status === "resolvida" && (
+                              <span className="px-2.5 py-0.5 rounded-full glass-tile text-[#F4F7F6] text-[11px] font-medium inline-flex items-center gap-1.5">
+                                <Check className="h-3 w-3 text-[#3E7788]" />
+                                <span>Resolvido</span>
+                              </span>
+                            )}
+                            {f.claude_evaluation && (
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 ${
+                                  CLAUDE_VEREDITO_META[f.claude_evaluation.veredito].badgeClass
+                                }`}
+                              >
+                                <MessageSquareQuote className="h-3 w-3" />
+                                <span>Claude: {CLAUDE_VEREDITO_META[f.claude_evaluation.veredito].label}</span>
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="text-[16px] heading-tight text-[#F4F7F6]">{f.title}</h3>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <a
+                              href={`${data.site.domain.replace(/\/$/, "")}${f.url}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-mono-code text-[12px] text-[#A8B5B3] hover:text-[#F0A868] hover:underline break-all"
                             >
-                              <Icon className="h-3 w-3" />
-                              <span>{st.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <span
-                        className={`px-3 py-1 rounded-full text-[12px] font-medium self-start shrink-0 ${
-                          f.status === "em_correcao"
-                            ? "bg-[#D77E36] text-[#141A1C]"
-                            : f.status === "resolvida"
-                              ? "bg-[#3E7788] text-[#F4F7F6]"
-                              : "bg-[#234048] text-[#F4F7F6] border border-[rgba(255,255,255,0.18)]"
-                        }`}
-                      >
-                        {f.status === "em_correcao"
-                          ? "Em correção"
-                          : f.status === "resolvida"
-                            ? "Resolvida"
-                            : "Aberta"}
-                      </span>
-                    )}
-                  </div>
+                              <span>{f.url}</span>
+                              <ExternalLink className="h-3 w-3 shrink-0" />
+                            </a>
+                            <span className="text-[11px] text-[#A8B5B3]">
+                              {f.source === "live_audit" ? "Auditoria ao vivo" : "Linha de base 08/12/2026"}
+                            </span>
+                          </div>
+                        </div>
 
-                  <p className="text-[14px] text-sec leading-relaxed">{f.details}</p>
-
-                  {f.recommendation && (
-                    <div className="glass-tile rounded-xl p-3.5 text-[13px] text-sec leading-relaxed">
-                      <strong className="font-medium text-[#F4F7F6]">Ação recomendada:</strong>{" "}
-                      {f.recommendation}
-                    </div>
-                  )}
-
-                  {f.claude_evaluation && (
-                    <div className="rounded-xl border border-[#3E7788]/60 bg-[#234048]/35 p-3.5 text-[13px] flex flex-col gap-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="inline-flex items-center gap-2">
-                          <MessageSquareQuote className="h-4 w-4 text-[#F0A868]" />
-                          <span className="font-medium text-[#F4F7F6]">
-                            Veredito do Claude:
-                          </span>
+                        {isAdmin ? (
+                          <div className="p-0.5 rounded-full bg-[#0B1417] border border-white/[.08] inline-flex items-center shrink-0 self-start">
+                            {(
+                              [
+                                { key: "aberta", label: "Aberta", icon: ShieldAlert },
+                                { key: "em_correcao", label: "Em correção", icon: Wrench },
+                                { key: "resolvida", label: "Resolvida", icon: CheckCircle2 },
+                              ] as const
+                            ).map((st) => {
+                              const Icon = st.icon;
+                              const active = f.status === st.key;
+                              return (
+                                <button
+                                  key={st.key}
+                                  type="button"
+                                  onClick={() => void updateStatus(f.id, st.key)}
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-medium cursor-pointer transition-colors duration-150 ${
+                                    active
+                                      ? st.key === "em_correcao"
+                                        ? "bg-[#D77E36] text-[#141A1C]"
+                                        : st.key === "resolvida"
+                                          ? "bg-[#3E7788] text-[#F4F7F6]"
+                                          : "bg-[#234048] text-[#F4F7F6]"
+                                      : "text-sec hover:text-[#F4F7F6]"
+                                  }`}
+                                >
+                                  <Icon className="h-3 w-3" />
+                                  <span>{st.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
-                              CLAUDE_VEREDITO_META[f.claude_evaluation.veredito].badgeClass
+                            className={`px-3 py-1 rounded-full text-[12px] font-medium self-start shrink-0 ${
+                              f.status === "em_correcao"
+                                ? "bg-[#D77E36] text-[#141A1C]"
+                                : f.status === "resolvida"
+                                  ? "bg-[#3E7788] text-[#F4F7F6]"
+                                  : "bg-[#234048] text-[#F4F7F6] border border-white/20"
                             }`}
                           >
-                            {CLAUDE_VEREDITO_META[f.claude_evaluation.veredito].label}
-                          </span>
-                        </div>
-                        {f.stable_id && (
-                          <span className="font-mono-code text-[11px] text-[#A8B5B3] break-all">
-                            {f.stable_id}
+                            {f.status === "em_correcao" ? "Em correção" : f.status === "resolvida" ? "Resolvida" : "Aberta"}
                           </span>
                         )}
                       </div>
-                      {f.claude_evaluation.nota && (
-                        <p className="text-sec leading-relaxed">
-                          {f.claude_evaluation.nota}
-                        </p>
+
+                      <p className="text-[14px] text-sec leading-relaxed">{f.details}</p>
+
+                      {f.recommendation && (
+                        <div className="rounded-xl bg-[#0B1417] border border-white/[.08] p-3.5 text-[13px] text-sec leading-relaxed">
+                          <strong className="font-medium text-[#F4F7F6]">Ação recomendada:</strong> {f.recommendation}
+                        </div>
                       )}
-                    </div>
-                  )}
-                </article>
-              ))
-            )}
+
+                      {f.claude_evaluation && (
+                        <div className="rounded-xl border border-[#3E7788]/60 bg-[#234048]/35 p-3.5 text-[13px] flex flex-col gap-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="inline-flex items-center gap-2">
+                              <MessageSquareQuote className="h-4 w-4 text-[#F0A868]" />
+                              <span className="font-medium text-[#F4F7F6]">Veredito do Claude:</span>
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                                  CLAUDE_VEREDITO_META[f.claude_evaluation.veredito].badgeClass
+                                }`}
+                              >
+                                {CLAUDE_VEREDITO_META[f.claude_evaluation.veredito].label}
+                              </span>
+                            </div>
+                            {f.stable_id && (
+                              <span className="font-mono-code text-[11px] text-[#A8B5B3] break-all">{f.stable_id}</span>
+                            )}
+                          </div>
+                          {f.claude_evaluation.nota && (
+                            <p className="text-sec leading-relaxed">{f.claude_evaluation.nota}</p>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+
+            <aside className="solid-deep lg:col-span-4 p-6 flex flex-col gap-5">
+              <div>
+                <h2 className="text-[22px] font-normal text-[#F4F7F6]">Resumo dos achados</h2>
+                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+              </div>
+
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-5 tabular-nums">
+                <div>
+                  <dt className="text-[12px] font-medium text-[#F6BA85]">Críticos abertos</dt>
+                  <dd className="text-[28px] leading-tight font-light text-[#D77E36]">{openCrit}</dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-medium text-[#F6BA85]">Altos abertos</dt>
+                  <dd className="text-[28px] leading-tight font-light text-[#F4F7F6]">{openHigh}</dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-medium text-sec">Médios abertos</dt>
+                  <dd className="text-[28px] leading-tight font-light text-[#F4F7F6]">{openMed}</dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] font-medium text-sec">Resolvidos</dt>
+                  <dd className="text-[28px] leading-tight font-light text-[#7FB8C9]">{resolvedCount}</dd>
+                </div>
+              </dl>
+
+              <div className="pt-4 border-t border-white/[.08] flex flex-col gap-1 text-[12px]">
+                <span className="text-[#F4F7F6] font-medium">Última execução</span>
+                <span className="text-sec">
+                  {latestRun
+                    ? `${latestRun.urls_scanned} alvos · ${formatRunDateTime(latestRun.created_at)}`
+                    : "Nenhuma auditoria ao vivo registrada ainda."}
+                </span>
+                <span className="text-[11px] text-[#A8B5B3] mt-1">
+                  Base 100 − achados ativos: Crítico −20 · Alto −10 · Médio −5 · Baixo −2
+                </span>
+              </div>
+
+              {isAdmin && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (targetUrl.trim()) void runAudit(targetUrl.trim());
+                  }}
+                  aria-label="Auditar URL específica"
+                  className="pt-4 border-t border-white/[.08] flex flex-col gap-2.5"
+                >
+                  <label htmlFor="audit-url" className="flex items-center gap-2 text-[12px] font-medium text-[#F4F7F6]">
+                    <Globe className="h-3.5 w-3.5 text-[#F0A868]" />
+                    <span>Auditar URL específica</span>
+                  </label>
+                  <input
+                    id="audit-url"
+                    type="text"
+                    value={targetUrl}
+                    onChange={(e) => setTargetUrl(e.target.value)}
+                    placeholder="/blog/slug/ ou URL completa"
+                    className="input-dark rounded-lg font-mono-code text-[12px] px-3.5 py-2.5"
+                  />
+                  <button
+                    type="submit"
+                    disabled={running || !targetUrl.trim()}
+                    className="btn-secondary h-9 px-4 text-[13px] cursor-pointer disabled:opacity-50"
+                  >
+                    Validar URL
+                  </button>
+                </form>
+              )}
+            </aside>
           </section>
         </>
       ) : (
-        /* TAB 2: INTEGRAÇÕES & COLETA (Productized Installation & Connection Wizard) */
+        /* ABA 2: INTEGRAÇÕES & COLETA */
         <IntegrationsPanel
           site={data.site}
           integrations={integrations}

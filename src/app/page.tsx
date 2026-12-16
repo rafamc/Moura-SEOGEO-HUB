@@ -276,6 +276,7 @@ export default function DashboardPage() {
   const [busyDemo, setBusyDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [oppRange, setOppRange] = useState<"8-20" | "4-15">("8-20");
+  const [pageTab, setPageTab] = useState<"ctr" | "movers" | "first">("ctr");
 
   const loadDashboard = useCallback(async () => {
     if (!activeSiteId) return;
@@ -1277,167 +1278,167 @@ export default function DashboardPage() {
             </section>
           </div>
 
-          {/* Row 3: Metric 5 (4 cols) + Metric 6 (4 cols) + Metric 7 (4 cols) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Metric 5: CTR em páginas com alta impressão */}
-            <section className="lg:col-span-4 solid-panel p-6 flex flex-col gap-4">
+          {/* Row 3: Métricas 5, 6 e 7 — abas de pasta presas a um box único */}
+          <section aria-label="Desempenho por página" className="flex flex-col">
+            <div role="tablist" aria-label="Desempenho por página" className="flex flex-wrap items-end gap-1 pl-3">
+              {(
+                [
+                  { id: "ctr", label: "5. CTR com alta impressão", count: data.metrics.highImpressionCtrPages.length },
+                  {
+                    id: "movers",
+                    label: "6. Altas e quedas",
+                    count: data.metrics.pageMovers.risers.length + data.metrics.pageMovers.fallers.length,
+                  },
+                  { id: "first", label: "7. Primeira impressão", count: data.metrics.firstImpressionPages.length },
+                ] as const
+              ).map((t) => {
+                const active = pageTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    id={`page-tab-${t.id}`}
+                    aria-selected={active}
+                    aria-controls="page-panel"
+                    onClick={() => setPageTab(t.id)}
+                    className={`relative -mb-px px-5 rounded-t-[12px] border text-[13px] font-medium inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+                      active
+                        ? "z-10 py-3 bg-[#0F1B1F] border-white/[.12] border-b-[#0F1B1F] text-[#F4F7F6]"
+                        : "py-2.5 bg-[#0B1417] border-white/[.06] text-sec hover:text-[#F4F7F6]"
+                    }`}
+                  >
+                    {active && <span className="absolute top-0 left-4 right-4 h-[2px] rounded-b bg-[#D77E36]" aria-hidden="true" />}
+                    <span>{t.label}</span>
+                    <span
+                      className={`px-1.5 rounded-full text-[11px] tabular-nums ${
+                        active ? "bg-[#234048] text-[#F4F7F6]" : "bg-white/[.06]"
+                      }`}
+                    >
+                      {t.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              role="tabpanel"
+              id="page-panel"
+              aria-labelledby={`page-tab-${pageTab}`}
+              className="bg-[#0F1B1F] border border-white/[.12] rounded-[14px] shadow-[0_12px_40px_rgba(0,0,0,.35)] p-6 flex flex-col gap-4"
+            >
               <div>
                 <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                  5. CTR em páginas com alta impressão
+                  {pageTab === "ctr"
+                    ? "CTR em páginas com alta impressão"
+                    : pageTab === "movers"
+                      ? "Maiores altas e quedas por página"
+                      : "Páginas com primeira impressão"}
                 </h2>
                 <p className="text-[13px] text-sec">
-                  Baixo CTR (&lt;2%) destacado em âmbar suave
+                  {pageTab === "ctr"
+                    ? "Baixo CTR (<2%) destacado em âmbar suave"
+                    : pageTab === "movers"
+                      ? "Variação de cliques vs período anterior"
+                      : "URLs recém-visíveis no Google"}
                 </p>
               </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[rgba(255,255,255,0.08)] text-[12px] font-medium text-sec">
-                      <th scope="col" className="py-2 pr-2">
-                        URL
-                      </th>
-                      <th scope="col" className="py-2 px-2 text-right">
-                        Impr.
-                      </th>
-                      <th scope="col" className="py-2 pl-2 text-right">
-                        CTR
-                      </th>
+                    <tr className="border-b border-white/[.08] text-[12px] font-medium text-sec whitespace-nowrap">
+                      <th scope="col" className="py-2 px-3">URL</th>
+                      {pageTab === "ctr" && (
+                        <>
+                          <th scope="col" className="py-2 px-3 text-right w-[120px]">Impressões</th>
+                          <th scope="col" className="py-2 px-3 text-right w-[90px]">CTR</th>
+                        </>
+                      )}
+                      {pageTab === "movers" && (
+                        <>
+                          <th scope="col" className="py-2 px-3 w-[120px]">Tendência</th>
+                          <th scope="col" className="py-2 px-3 text-right w-[120px]">Cliques (Δ)</th>
+                        </>
+                      )}
+                      {pageTab === "first" && (
+                        <>
+                          <th scope="col" className="py-2 px-3 w-[180px]">Silo</th>
+                          <th scope="col" className="py-2 px-3 text-right w-[90px]">Cliques</th>
+                          <th scope="col" className="py-2 px-3 text-right w-[120px]">Impressões</th>
+                        </>
+                      )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[rgba(255,255,255,0.06)] text-[13px] tabular-nums">
-                    {data.metrics.highImpressionCtrPages.map((p) => {
-                      const lowCtr = p.ctr < 0.02;
-                      return (
-                        <tr
-                          key={p.pagePath}
-                          className={`table-row-48 ${
-                            lowCtr ? "bg-[rgba(215,126,54,0.12)]" : ""
-                          }`}
-                        >
-                          <td className="py-2 px-2 max-w-[180px]" title={p.postTitle ?? p.pagePath}>
-                            <span className="font-mono-code text-[12px] text-[#F4F7F6] block truncate">
-                              {p.pagePath}
-                            </span>
-                            {p.postTitle && (
-                              <span className="text-[11px] text-sec block truncate">
-                                {p.postTitle}
-                              </span>
-                            )}
+                  <tbody className="divide-y divide-white/[.06] text-[13px] tabular-nums">
+                    {pageTab === "ctr" &&
+                      data.metrics.highImpressionCtrPages.map((p) => {
+                        const lowCtr = p.ctr < 0.02;
+                        return (
+                          <tr key={p.pagePath} className={`table-row-48 ${lowCtr ? "bg-[rgba(215,126,54,0.10)]" : ""}`}>
+                            <td className="py-2.5 px-3 max-w-0 w-full" title={p.postTitle ?? p.pagePath}>
+                              <span className="font-mono-code text-[12px] text-[#F4F7F6] block truncate">{p.pagePath}</span>
+                              {p.postTitle && <span className="text-[11px] text-sec block truncate">{p.postTitle}</span>}
+                            </td>
+                            <td className="py-2.5 px-3 text-right text-sec">{p.impressions.toLocaleString("pt-BR")}</td>
+                            <td className={`py-2.5 px-3 text-right font-medium ${lowCtr ? "text-[#F0A868]" : "text-[#F4F7F6]"}`}>
+                              {formatPct(p.ctr)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+
+                    {pageTab === "movers" &&
+                      [
+                        ...data.metrics.pageMovers.risers.map((r) => ({ ...r, up: true })),
+                        ...data.metrics.pageMovers.fallers.map((r) => ({ ...r, up: false })),
+                      ].map((r) => (
+                        <tr key={`${r.up ? "u" : "d"}-${r.pagePath}`} className="table-row-48">
+                          <td className="py-2.5 px-3 max-w-0 w-full" title={r.postTitle ?? r.pagePath}>
+                            <span className="font-mono-code text-[12px] text-[#F4F7F6] block truncate">{r.pagePath}</span>
+                            {r.postTitle && <span className="text-[11px] text-sec block truncate">{r.postTitle}</span>}
                           </td>
-                          <td className="py-2 px-2 text-right text-sec">
-                            {p.impressions.toLocaleString("pt-BR")}
+                          <td className={`py-2.5 px-3 text-[12px] font-medium ${r.up ? "text-[#7FB8C9]" : "text-[#F0A868]"}`}>
+                            {r.up ? "↑ Alta" : "↓ Queda"}
                           </td>
-                          <td
-                            className={`py-2 px-2 text-right font-medium ${
-                              lowCtr ? "text-[#F0A868]" : "text-[#F4F7F6]"
-                            }`}
-                          >
-                            {formatPct(p.ctr)}
+                          <td className={`py-2.5 px-3 text-right font-medium ${r.up ? "text-[#7FB8C9]" : "text-[#F0A868]"}`}>
+                            {r.up ? "+" : ""}
+                            {r.deltaClicks}
                           </td>
                         </tr>
-                      );
-                    })}
+                      ))}
+
+                    {pageTab === "first" &&
+                      data.metrics.firstImpressionPages.map((p) => (
+                        <tr key={p.pagePath} className="table-row-48">
+                          <td className="py-2.5 px-3 max-w-0 w-full" title={p.postTitle ?? p.pagePath}>
+                            <span className="font-mono-code text-[12px] text-[#F4F7F6] block truncate">{p.pagePath}</span>
+                            {p.postTitle && <span className="text-[11px] text-sec block truncate">{p.postTitle}</span>}
+                          </td>
+                          <td className="py-2.5 px-3 text-[12px] text-sec truncate">{p.siloName ?? "—"}</td>
+                          <td className="py-2.5 px-3 text-right font-medium text-[#F4F7F6]">{p.clicks}</td>
+                          <td className="py-2.5 px-3 text-right text-sec">{p.impressions.toLocaleString("pt-BR")}</td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
-              </div>
-            </section>
 
-            {/* Metric 6: Maiores altas e quedas por página */}
-            <section className="lg:col-span-4 solid-panel p-6 flex flex-col gap-4">
-              <div>
-                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                  6. Maiores altas e quedas por página
-                </h2>
-                <p className="text-[13px] text-sec">
-                  Comparação de cliques vs período anterior
-                </p>
+                {((pageTab === "ctr" && data.metrics.highImpressionCtrPages.length === 0) ||
+                  (pageTab === "movers" &&
+                    data.metrics.pageMovers.risers.length + data.metrics.pageMovers.fallers.length === 0) ||
+                  (pageTab === "first" && data.metrics.firstImpressionPages.length === 0)) && (
+                  <p className="text-[13px] text-sec py-8 text-center">
+                    {pageTab === "ctr"
+                      ? "Sem páginas com impressões suficientes no período."
+                      : pageTab === "movers"
+                        ? "Sem comparação com o período anterior."
+                        : "Nenhuma página estreante identificada nesta comparação de períodos."}
+                  </p>
+                )}
               </div>
-              <div className="grid grid-cols-2 gap-3 tabular-nums">
-                <div className="flex flex-col gap-2">
-                  <span className="text-[12px] font-medium text-[#7FB8C9]">Altas</span>
-                  {data.metrics.pageMovers.risers.length === 0 ? (
-                    <p className="text-[12px] text-sec">Sem comparação anterior.</p>
-                  ) : (
-                    data.metrics.pageMovers.risers.map((r) => (
-                      <div
-                        key={r.pagePath}
-                        className="p-3 rounded-lg glass-tile flex flex-col gap-0.5"
-                        title={r.postTitle ?? r.pagePath}
-                      >
-                        <span className="font-mono-code text-[12px] text-[#F4F7F6] truncate">
-                          {r.pagePath}
-                        </span>
-                        <span className="text-[12px] font-medium text-[#7FB8C9]">
-                          +{r.deltaClicks}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-                <div className="flex flex-col gap-2">
-                  <span className="text-[12px] font-medium text-[#F0A868]">Quedas</span>
-                  {data.metrics.pageMovers.fallers.length === 0 ? (
-                    <p className="text-[12px] text-sec">Sem quedas relevantes.</p>
-                  ) : (
-                    data.metrics.pageMovers.fallers.map((f) => (
-                      <div
-                        key={f.pagePath}
-                        className="p-3 rounded-lg glass-tile flex flex-col gap-0.5"
-                        title={f.postTitle ?? f.pagePath}
-                      >
-                        <span className="font-mono-code text-[12px] text-[#F4F7F6] truncate">
-                          {f.pagePath}
-                        </span>
-                        <span className="text-[12px] font-medium text-[#F0A868]">
-                          {f.deltaClicks}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {/* Metric 7: Páginas com primeira impressão */}
-            <section className="lg:col-span-4 solid-panel p-6 flex flex-col gap-4">
-              <div>
-                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                  7. Páginas com primeira impressão
-                </h2>
-                <p className="text-[13px] text-sec">URLs recém-visíveis no Google</p>
-              </div>
-              {data.metrics.firstImpressionPages.length === 0 ? (
-                <p className="text-[13px] text-sec py-6 text-center glass-tile rounded-xl">
-                  Nenhuma página estreante identificada nesta comparação de períodos.
-                </p>
-              ) : (
-                <ul className="divide-y divide-[rgba(255,255,255,0.06)] tabular-nums text-[13px]">
-                  {data.metrics.firstImpressionPages.map((p) => (
-                    <li
-                      key={p.pagePath}
-                      className="py-3 flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <span
-                          className="font-mono-code text-[12px] text-[#F4F7F6] block truncate"
-                          title={p.postTitle ?? p.pagePath}
-                        >
-                          {p.pagePath}
-                        </span>
-                        {p.siloName && (
-                          <span className="text-[11px] text-sec">{p.siloName}</span>
-                        )}
-                      </div>
-                      <span className="text-sec shrink-0 text-[12px]">
-                        <strong className="font-medium text-[#F4F7F6]">{p.clicks}</strong> cl ·{" "}
-                        {p.impressions.toLocaleString("pt-BR")} imp
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
+            </div>
+          </section>
 
           {/* Row 4: Metric 8 (5 cols) + Metric 9 (7 cols) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

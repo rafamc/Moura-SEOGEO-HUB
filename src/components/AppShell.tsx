@@ -108,16 +108,24 @@ type NavItem = (typeof ADMIN_NAV_ITEMS)[number];
  * Nome da tela atual, usado no breadcrumb "Hub / <tela>".
  * Regra do Stitch: o último item do breadcrumb é SEMPRE o nome da tela atual.
  *
- * TODO (Rafael): decidir o que aparece quando a rota NÃO está no menu,
- * ex.: /login, /auth/..., uma URL digitada errada (404) ou futuras subpáginas
- * como /conteudo/editar. Hoje cai em "Painel Principal" — esse é o bug antigo
- * do breadcrumb (mostra "Painel Principal" numa tela que não é o painel).
+ * Ordem (decisão do Rafael, caminho 3):
+ * 1. Rotas conhecidas que não estão no menu (PAGE_LABEL_OVERRIDES).
+ * 2. Menu atual (admin ou cliente) e, se não achar, o menu completo do admin —
+ *    assim uma tela real nunca fica sem nome só porque o cliente não a vê no menu.
+ * 3. Texto neutro para o resto (URL errada / 404): nunca mais "Painel Principal".
  */
+const PAGE_LABEL_OVERRIDES: Record<string, string> = {
+  "/login": "Entrar",
+};
+
 function getPageLabel(pathname: string, navItems: NavItem[]): string {
-  const match = navItems.find((item) =>
-    item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
-  );
-  return match?.label ?? "Painel Principal";
+  const override = Object.entries(PAGE_LABEL_OVERRIDES).find(([path]) => pathname.startsWith(path));
+  if (override) return override[1];
+
+  const matches = (item: NavItem) =>
+    item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+  const match = navItems.find(matches) ?? ADMIN_NAV_ITEMS.find(matches);
+  return match?.label ?? "Página não encontrada";
 }
 
 function SiteInitial({ name, size = 24 }: { name?: string; size?: number }) {
