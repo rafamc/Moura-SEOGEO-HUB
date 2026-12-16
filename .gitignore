@@ -9,3 +9,6 @@ data/*.json
 .env*.local
 *.log
 tsconfig.tsbuildinfo
+
+# cópias compactadas do build (geradas de novo com npm run build)
+.next.zip
