@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import ConnectorHealthBadges from "@/components/ConnectorHealthBadges";
+import { getConnectorHealth } from "@/lib/connector-health";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
@@ -508,6 +510,14 @@ export function IntegrationsPanel({
   };
   const intPendingTotal = intSummary.open + intSummary.inProgress;
   const ga4LooksLikeMeasurementId = /^G-/i.test(ga4PropertyId.trim());
+  const connectorHealth = useMemo(
+    () =>
+      getConnectorHealth(googleOAuth, {
+        ga4PropertyId: ga4PropertyId.trim() || null,
+        gscSiteUrl: gscSiteUrl.trim() || null,
+      }),
+    [googleOAuth, ga4PropertyId, gscSiteUrl]
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -546,6 +556,22 @@ export function IntegrationsPanel({
             </span>
           </span>
         </div>
+
+        {!loadingCreds && (
+          <div className="glass-tile rounded-xl p-3.5 flex flex-col gap-2">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[#A8B5B3]">
+              Saúde dos conectores
+            </span>
+            <ConnectorHealthBadges health={connectorHealth} />
+            {connectorHealth
+              .filter((h) => h.status === "caido" && h.lastError)
+              .map((h) => (
+                <span key={h.connector} className="text-[11px] text-[#F4B3AA]">
+                  {h.label}: {h.lastError}
+                </span>
+              ))}
+          </div>
+        )}
 
         {credBanner && (
           <div

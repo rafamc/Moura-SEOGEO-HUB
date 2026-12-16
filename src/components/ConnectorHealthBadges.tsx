@@ -1,0 +1,109 @@
+"use client";
+
+import Link from "next/link";
+import type React from "react";
+import { AlertTriangle, PlugZap } from "lucide-react";
+import {
+  STALE_AFTER_HOURS,
+  formatDayMonth,
+  type ConnectorHealth,
+  type ConnectorHealthStatus,
+} from "@/lib/connector-health";
+
+const STYLE: Record<ConnectorHealthStatus, { dot: string; chip: string; text: string }> = {
+  ok: {
+    dot: "bg-[#7FB8C9]",
+    chip: "border-[#3E7788] bg-[#3E7788]/25 text-[#F4F7F6]",
+    text: "OK",
+  },
+  atencao: {
+    dot: "bg-[#F0A868]",
+    chip: "border-[#F0A868]/60 bg-[#F0A868]/12 text-[#F6BA85]",
+    text: "Atenção",
+  },
+  caido: {
+    dot: "bg-[#E06C5F] animate-pulse",
+    chip: "border-[#E06C5F]/70 bg-[#E06C5F]/15 text-[#F4B3AA]",
+    text: "Caído",
+  },
+  nao_conectado: {
+    dot: "bg-[#6B7A78]",
+    chip: "border-[rgba(255,255,255,0.14)] bg-[#0F1B1F]/60 text-[#A8B5B3]",
+    text: "Não conectado",
+  },
+};
+
+function detail(h: ConnectorHealth): string {
+  if (h.status === "ok") return `Sync ${formatDayMonth(h.lastOkAt)}`;
+  if (h.status === "atencao") return `Sem sync há +${STALE_AFTER_HOURS}h (último ${formatDayMonth(h.lastOkAt)})`;
+  if (h.status === "caido") return `Desatualizado desde ${formatDayMonth(h.lastOkAt)}`;
+  return "Configure no onboarding";
+}
+
+/** Selos de saúde por conector (Dark Glass). `compact` = só os chips, para o Painel. */
+/** Substitui um número de KPI quando o conector caiu: nunca mostrar zero/velho como real. */
+export function StaleKpi({
+  health,
+  children,
+  className = "",
+}: {
+  health: ConnectorHealth | undefined;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  if (health?.status !== "caido") return <>{children}</>;
+  return (
+    <span
+      title={health.lastError ?? undefined}
+      className={`inline-flex items-center gap-2 rounded-xl border border-[#E06C5F]/60 bg-[#E06C5F]/12 px-3 py-2 text-[14px] font-medium text-[#F4B3AA] backdrop-blur-md ${className}`}
+    >
+      <AlertTriangle className="h-4 w-4 shrink-0" />
+      {health.lastOkAt
+        ? `Dado desatualizado desde ${formatDayMonth(health.lastOkAt)}`
+        : `${health.label} fora do ar: sem dado confiável`}
+    </span>
+  );
+}
+
+export default function ConnectorHealthBadges({
+  health,
+  compact = false,
+  showReconnect = true,
+}: {
+  health: ConnectorHealth[];
+  compact?: boolean;
+  showReconnect?: boolean;
+}) {
+  const needsReconnect =
+    showReconnect && health.some((h) => h.status === "caido" || h.status === "nao_conectado");
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {health.map((h) => {
+        const s = STYLE[h.status];
+        return (
+          <span
+            key={h.connector}
+            title={h.lastError ?? undefined}
+            className={`px-3 py-1 rounded-full border text-[12px] font-medium inline-flex items-center gap-1.5 backdrop-blur-md ${s.chip}`}
+          >
+            <span className={`h-2 w-2 rounded-full ${s.dot}`} />
+            <span>
+              {h.label}: {s.text}
+            </span>
+            {!compact && <span className="text-[11px] opacity-75">· {detail(h)}</span>}
+          </span>
+        );
+      })}
+      {needsReconnect && (
+        <Link
+          href="/onboarding"
+          className="h-7 px-3 rounded-full border border-[#D77E36]/60 text-[12px] text-[#F6BA85] hover:bg-[#D77E36]/15 inline-flex items-center gap-1.5"
+        >
+          <PlugZap className="h-3.5 w-3.5" />
+          Reconectar
+        </Link>
+      )}
+    </div>
+  );
+}

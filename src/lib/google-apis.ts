@@ -5,6 +5,7 @@ import { getSupabaseServiceRoleKey } from "./supabase/config";
 import type {
   DiscoveredGa4Property,
   DiscoveredGscProperty,
+  GoogleApiCheckStatus,
   GoogleOAuthConnectionStatus,
   GooglePropertiesDiscoveryResult,
   GoogleTestResult,
@@ -460,6 +461,13 @@ export async function getGoogleConnectionStatus(
         ? data.status
         : null;
 
+    // Colunas da migração 0004 lidas à parte: se ainda não existirem, o resto segue funcionando.
+    const { data: health } = await admin
+      .from("google_oauth_connections")
+      .select("ga4_last_ok_at, ga4_last_error, gsc_last_ok_at, gsc_last_error")
+      .eq("site_id", siteId)
+      .maybeSingle();
+
     return {
       connected: status === "connected",
       googleEmail: data.google_email || null,
@@ -468,6 +476,10 @@ export async function getGoogleConnectionStatus(
       lastSyncedAt: data.last_synced_at || null,
       scopes: Array.isArray(data.scopes) ? (data.scopes as string[]) : [],
       oauthConfigured,
+      ga4LastOkAt: health?.ga4_last_ok_at ?? null,
+      ga4LastError: health?.ga4_last_error ?? null,
+      gscLastOkAt: health?.gsc_last_ok_at ?? null,
+      gscLastError: health?.gsc_last_error ?? null,
     };
   } catch {
     return {
@@ -1385,6 +1397,32 @@ export async function testAndSyncGoogleApis(
         .eq("site_id", siteId);
     } catch {
       // non-fatal
+    }
+  }
+
+  // Saúde por conector (migração 0004): grava sucesso e falha de GA4 e GSC separadamente.
+  if (getSupabaseServiceRoleKey()) {
+    const healthPatch: Record<string, string | null> = {};
+    const stamp = (prefix: "ga4" | "gsc", r: GoogleApiCheckStatus) => {
+      if (!r.tested) return; // conector não configurado: nada a registrar
+      if (r.ok && syncData) {
+        healthPatch[`${prefix}_last_ok_at`] = testedAt;
+        healthPatch[`${prefix}_last_error`] = null;
+      } else if (!r.ok) {
+        healthPatch[`${prefix}_last_error`] = r.message.slice(0, 300);
+      }
+    };
+    stamp("ga4", ga4Result);
+    stamp("gsc", gscResult);
+    if (Object.keys(healthPatch).length > 0) {
+      try {
+        await createSupabaseAdminClient()
+          .from("google_oauth_connections")
+          .update(healthPatch)
+          .eq("site_id", siteId);
+      } catch {
+        // non-fatal (ex.: migração 0004 ainda não aplicada)
+      }
     }
   }
 

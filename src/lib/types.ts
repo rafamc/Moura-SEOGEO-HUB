@@ -23,6 +23,11 @@ export interface GoogleOAuthConnectionStatus {
   lastSyncedAt: string | null;
   scopes: string[];
   oauthConfigured: boolean;
+  /** Saúde por conector (null = migração 0004 ainda não aplicada ou nunca sincronizou). */
+  ga4LastOkAt?: string | null;
+  ga4LastError?: string | null;
+  gscLastOkAt?: string | null;
+  gscLastError?: string | null;
 }
 
 export interface DiscoveredGa4Property {
@@ -491,6 +496,8 @@ export interface ControlledTaxonomyRecord {
 }
 
 export interface DashboardPayload {
+  /** Saúde de GA4/GSC (null = não foi possível calcular). */
+  connectorHealth?: import("./connector-health").ConnectorHealth[] | null;
   site: SiteRecord;
   sites: SiteRecord[];
   ga4Checklist: Ga4ChecklistItem[];

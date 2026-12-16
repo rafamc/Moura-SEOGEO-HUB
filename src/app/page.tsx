@@ -34,6 +34,7 @@ import {
 } from "recharts";
 import { useAppContext } from "@/components/AppProvider";
 import LightBox from "@/components/LightBox";
+import ConnectorHealthBadges, { StaleKpi } from "@/components/ConnectorHealthBadges";
 import type { DashboardPayload, SiteAnnotationRecord } from "@/lib/types";
 
 function formatDateBr(iso: string | null): string {
@@ -357,7 +358,14 @@ export default function DashboardPage() {
     data.ga4Checklist.length > 0 && ga4CheckedCount === data.ga4Checklist.length;
   const noiseAnnotations = data.annotations.filter((a) => a.category === "coleta");
 
+  const connectorHealth = data.connectorHealth ?? [];
+  const ga4Health = connectorHealth.find((h) => h.connector === "ga4");
+  const gscHealth = connectorHealth.find((h) => h.connector === "gsc");
+  const gscDown = gscHealth?.status === "caido";
+  const ga4Down = ga4Health?.status === "caido";
+
   const clicksDelta =
+    !gscDown &&
     data.metrics.previousOrganicClicks !== null && data.metrics.previousOrganicClicks > 0
       ? Math.round(
           ((data.metrics.totalOrganicClicks - data.metrics.previousOrganicClicks) /
@@ -434,6 +442,15 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {connectorHealth.length > 0 && (
+        <div className="glass-2 rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[#A8B5B3]">
+            Fontes de dados
+          </span>
+          <ConnectorHealthBadges health={connectorHealth} compact={isClientView} showReconnect={isAdmin} />
+        </div>
+      )}
+
       {/* FAIXA 1 (Strategic): Box de Luz 7 cols + 2 KPIs Vidro 2.0 5 cols */}
       {!isClientView && data.hasMetrics && (
         <section
@@ -450,10 +467,12 @@ export default function DashboardPage() {
               <p className="rf-label text-[#F4F7F6]/85">Cliques vindos do Google</p>
               <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
               <div className="mt-5 flex flex-wrap items-baseline gap-3">
-                <span className="rf-kpi text-[#F4F7F6]">
-                  {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
-                </span>
-                <span className="text-[13px] text-[#F4F7F6]/80">cliques orgânicos</span>
+                <StaleKpi health={gscHealth}>
+                  <span className="rf-kpi text-[#F4F7F6]">
+                    {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
+                  </span>
+                  <span className="text-[13px] text-[#F4F7F6]/80">cliques orgânicos</span>
+                </StaleKpi>
                 {clicksDelta !== null && (
                   <span
                     className={`inline-flex items-center rounded-full bg-[#0F1B1F]/70 border border-white/15 px-2.5 py-0.5 text-[13px] font-medium tabular-nums whitespace-nowrap ${
@@ -465,7 +484,7 @@ export default function DashboardPage() {
                   </span>
                 )}
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-2.5 tabular-nums">
+              <div className={`mt-4 flex flex-wrap items-center gap-2.5 tabular-nums ${gscDown ? "hidden" : ""}`}>
                 <span className="inline-flex items-center rounded-full bg-[#0F1B1F]/55 border border-white/15 px-3.5 py-1 text-[13px] text-[#F4F7F6] whitespace-nowrap">
                   Sem marca {data.metrics.brandSplit.nonBrandPct}%
                 </span>
@@ -500,13 +519,15 @@ export default function DashboardPage() {
                 </div>
                 <div className="h-px w-12 bg-[#D77E36] mt-2" />
                 <div className="mt-4 flex items-baseline gap-2.5">
-                  <span className="rf-kpi text-[#F4F7F6]">
-                    {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
-                  </span>
-                  <span className="text-[13px] text-[#F4F7F6]/80">contatos no período</span>
+                  <StaleKpi health={ga4Health}>
+                    <span className="rf-kpi text-[#F4F7F6]">
+                      {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
+                    </span>
+                    <span className="text-[13px] text-[#F4F7F6]/80">contatos no período</span>
+                  </StaleKpi>
                 </div>
               </div>
-              <div className="mt-5 grid grid-cols-3 gap-3 pt-4 border-t border-white/10 tabular-nums">
+              <div className={`mt-5 grid grid-cols-3 gap-3 pt-4 border-t border-white/10 tabular-nums ${ga4Down ? "hidden" : ""}`}>
                 <div>
                   <div className="text-[13px] text-[#F4F7F6]/75">WhatsApp</div>
                   <div className="text-[20px] text-[#F4F7F6] mt-0.5">{whatsappCount}</div>
@@ -536,12 +557,14 @@ export default function DashboardPage() {
                 <div className="h-px w-12 bg-[#D77E36] mt-2" />
               </div>
               <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
-                <span className="rf-kpi text-[#F4F7F6]">
-                  {data.metrics.aiSessions.totalSessions.toLocaleString("pt-BR")}
-                </span>
-                <span className="text-[13px] text-[#F4F7F6]/80">sessões de ChatGPT, Gemini & cia.</span>
+                <StaleKpi health={ga4Health}>
+                  <span className="rf-kpi text-[#F4F7F6]">
+                    {data.metrics.aiSessions.totalSessions.toLocaleString("pt-BR")}
+                  </span>
+                  <span className="text-[13px] text-[#F4F7F6]/80">sessões de ChatGPT, Gemini & cia.</span>
+                </StaleKpi>
               </div>
-              <div className="mt-3 flex items-center justify-between text-[13px] text-[#F4F7F6]/80 tabular-nums">
+              <div className={`mt-3 flex items-center justify-between text-[13px] text-[#F4F7F6]/80 tabular-nums ${ga4Down ? "hidden" : ""}`}>
                 <span>{data.metrics.aiSessions.bySource.length} fontes de IA identificadas</span>
                 <span className="text-[#F0A868] whitespace-nowrap">
                   {data.metrics.aiSessions.totalContacts} contatos
@@ -794,9 +817,11 @@ export default function DashboardPage() {
             </div>
             <div className="flex items-end justify-between gap-4">
               <div className="tabular-nums">
-                <p className="text-[42px] sm:text-[44px] leading-[48px] font-medium text-[#F4F7F6]">
-                  {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
-                </p>
+                <StaleKpi health={gscHealth}>
+                  <p className="text-[42px] sm:text-[44px] leading-[48px] font-medium text-[#F4F7F6]">
+                    {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
+                  </p>
+                </StaleKpi>
                 {clicksDelta !== null ? (
                   <span
                     className={`text-[13px] font-medium mt-1.5 inline-flex items-center gap-1 ${
@@ -831,6 +856,7 @@ export default function DashboardPage() {
               <p className="text-[13px] text-sec mt-1">
                 Variação de visitas vindas do Google
               </p>
+              {gscDown && <StaleKpi health={gscHealth} className="mt-3">{null}</StaleKpi>}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 tabular-nums">
               <div className="flex flex-col gap-2">
@@ -889,6 +915,7 @@ export default function DashboardPage() {
               <p className="text-[13px] text-sec mt-1">
                 Conteúdos que começaram a aparecer nas buscas
               </p>
+              {gscDown && <StaleKpi health={gscHealth} className="mt-3">{null}</StaleKpi>}
             </div>
             {data.metrics.firstImpressionPages.length === 0 ? (
               <p className="text-[13px] text-sec">
@@ -927,10 +954,12 @@ export default function DashboardPage() {
             </div>
             <div className="flex items-end justify-between gap-4">
               <div className="tabular-nums">
-                <p className="text-[42px] sm:text-[44px] leading-[48px] font-medium text-[#F0A868]">
-                  {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
-                </p>
-                <span className="text-[13px] text-sec mt-1.5 block">
+                <StaleKpi health={ga4Health}>
+                  <p className="text-[42px] sm:text-[44px] leading-[48px] font-medium text-[#F0A868]">
+                    {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
+                  </p>
+                </StaleKpi>
+                <span className={`text-[13px] text-sec mt-1.5 block ${ga4Down ? "hidden" : ""}`}>
                   {whatsappCount} WhatsApp · {Math.max(0, formCount)} formulários
                 </span>
                 {!ga4FullyTrusted && (
