@@ -11,7 +11,34 @@ export type HubPhoto =
   | "monitor-auditoria"
   | "notebook-conexoes"
   | "notebook-grafico"
-  | "reuniao-diagnostico";
+  | "reuniao-diagnostico"
+  | "cliente-resultados"
+  | "mesa-inicio"
+  | "planejamento-pautas"
+  | "parede-dados"
+  | "arquivo-marcos"
+  | "novo-projeto";
+
+/**
+ * Mapa único "tela → foto". Ordem da navegação lateral:
+ * Painel → Onboarding → Outbound → Silos → Auditoria → BI → Dados.
+ * Regra: abas vizinhas e as três faces do Painel (estratégica/cliente/vazio)
+ * não repetem foto. O modal "Novo site" abre por cima de qualquer tela.
+ */
+export const PHOTO_BY_SCREEN = {
+  painelEstrategica: "notebook-grafico",
+  painelCliente: "cliente-resultados",
+  painelVazio: "mesa-inicio",
+  onboarding: "notebook-conexoes",
+  outbound: "reuniao-diagnostico",
+  silos: "planejamento-pautas",
+  auditoria: "monitor-auditoria",
+  bi: "parede-dados",
+  dados: "arquivo-marcos",
+  login: "escritorio-entardecer",
+  notFound: "escritorio-entardecer",
+  novoSite: "novo-projeto",
+} as const satisfies Record<string, HubPhoto>;
 
 type LightBoxProps = {
   photo: HubPhoto;

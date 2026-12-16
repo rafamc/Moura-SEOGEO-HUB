@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, ArrowRight, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
-import LightBox from "@/components/LightBox";
+import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 function LoginFormInner() {
@@ -99,7 +99,7 @@ function LoginFormInner() {
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Esquerda: Box de Luz */}
           <LightBox
-            photo="notebook-conexoes"
+            photo={PHOTO_BY_SCREEN.login}
             alt="Notebook com conexões de dados em tons teal e âmbar"
             priority
             className="lg:col-span-7 min-h-[420px] lg:min-h-[640px]"

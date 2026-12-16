@@ -10,7 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
-import LightBox from "@/components/LightBox";
+import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import { ClaudeBridgePanel } from "@/components/ClaudeBridgePanel";
 import { SiteMembersPanel } from "@/components/SiteMembersPanel";
 import type {
@@ -359,7 +359,7 @@ export default function DadosPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <LightBox
-                photo="notebook-conexoes"
+                photo={PHOTO_BY_SCREEN.dados}
                 alt="Notebook conectado a fontes de dados do Search Console"
                 priority
                 className={`lg:col-span-6 min-h-[200px] ${sourceType === bigA.value ? "ring-2 ring-[#D77E36]" : ""}`}

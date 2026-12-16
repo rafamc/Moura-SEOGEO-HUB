@@ -13,7 +13,7 @@ import {
   Save,
 } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
-import LightBox from "@/components/LightBox";
+import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import type { DashboardPayload } from "@/lib/types";
 
 function formatDateBr(iso: string): string {
@@ -127,7 +127,7 @@ export default function LookerPage() {
       {/* FAIXA 1 — 5 (Box de Luz) + 7 (3 KPIs sólidos) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <LightBox
-          photo="notebook-grafico"
+          photo={PHOTO_BY_SCREEN.bi}
           alt="Notebook com gráfico de desempenho orgânico"
           priority
           className="lg:col-span-5 min-h-[220px]"

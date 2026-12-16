@@ -33,7 +33,7 @@ import {
   YAxis,
 } from "recharts";
 import { useAppContext } from "@/components/AppProvider";
-import LightBox from "@/components/LightBox";
+import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import ConnectorHealthBadges, { StaleKpi } from "@/components/ConnectorHealthBadges";
 import type { DashboardPayload, SiteAnnotationRecord } from "@/lib/types";
 
@@ -443,7 +443,7 @@ export default function DashboardPage() {
       </div>
 
       {connectorHealth.length > 0 && (
-        <div className="glass-2 rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3">
+        <div className="glass-surface rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3">
           <span className="text-[11px] font-medium uppercase tracking-wider text-[#A8B5B3]">
             Fontes de dados
           </span>
@@ -458,7 +458,7 @@ export default function DashboardPage() {
           className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
         >
           <LightBox
-            photo="escritorio-entardecer"
+            photo={PHOTO_BY_SCREEN.painelEstrategica}
             alt="Mesa de trabalho ao entardecer com notebook e gráficos de busca"
             priority
             className="lg:col-span-7 min-h-[340px]"
@@ -754,7 +754,7 @@ export default function DashboardPage() {
           className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
         >
           <LightBox
-            photo="notebook-conexoes"
+            photo={PHOTO_BY_SCREEN.painelVazio}
             alt="Notebook aguardando a conexão das fontes de dados"
             priority
             className="lg:col-span-7 min-h-[340px]"
@@ -855,7 +855,7 @@ export default function DashboardPage() {
             className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
           >
             <LightBox
-              photo="reuniao-diagnostico"
+              photo={PHOTO_BY_SCREEN.painelCliente}
               alt="Reunião de apresentação de resultados com o cliente"
               priority
               className="lg:col-span-7 min-h-[300px]"

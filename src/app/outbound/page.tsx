@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
-import LightBox from "@/components/LightBox";
+import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import type {
   BusinessVertical,
@@ -389,7 +389,7 @@ export default function OutboundPage() {
       {/* FAIXA 1 — Box de Luz (6) + 2 KPIs Vidro 2.0 (3 + 3) */}
       <section aria-label="Indicadores de prospecção" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch tabular-nums">
         <LightBox
-          photo="reuniao-diagnostico"
+          photo={PHOTO_BY_SCREEN.outbound}
           alt="Reunião de apresentação de diagnóstico de site"
           priority
           className="lg:col-span-6 min-h-[240px]"

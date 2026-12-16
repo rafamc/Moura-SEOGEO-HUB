@@ -32,7 +32,7 @@ import type {
 } from "@/lib/types";
 import { useAppContext } from "./AppProvider";
 import { HelpTooltip } from "./HelpTooltip";
-import LightBox from "./LightBox";
+import LightBox, { PHOTO_BY_SCREEN } from "./LightBox";
 
 /** Mostra só a inicial e o domínio do e-mail (ex.: r•••@gmail.com). */
 function maskEmail(email: string): string {
@@ -926,7 +926,7 @@ export function ApiOnboardingWizard({ site, initialNotice }: ApiOnboardingWizard
       {/* FAIXA 1 — Box de Luz: autorização OAuth (7) + Saúde das integrações (Vidro 2.0, 5) */}
       <section aria-label="Conexão Google" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <LightBox
-          photo="escritorio-entardecer"
+          photo={PHOTO_BY_SCREEN.onboarding}
           alt="Escritório ao entardecer com estação de trabalho conectada"
           priority
           className="lg:col-span-7 min-h-[260px]"

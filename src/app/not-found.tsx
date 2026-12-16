@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, BarChart3, Flag, PlugZap, Radar, ShieldAlert } from "lucide-react";
-import LightBox from "@/components/LightBox";
+import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import { useAppContext } from "@/components/AppProvider";
 
 /**
@@ -31,7 +31,7 @@ export default function NotFound() {
     <div className="w-full max-w-[1280px] mx-auto py-6 lg:py-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         <LightBox
-          photo="notebook-conexoes"
+          photo={PHOTO_BY_SCREEN.notFound}
           alt="Mesa de trabalho com notebook em luz calma de fim de tarde"
           priority
           className="lg:col-span-8 min-h-[420px]"

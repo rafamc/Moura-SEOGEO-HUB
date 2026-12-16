@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
-import LightBox from "@/components/LightBox";
+import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import { MultichannelGenerator } from "@/components/MultichannelGenerator";
 import type {
   ClaudeActionRecord,
@@ -466,7 +466,7 @@ function ConteudoPageInner() {
         </article>
 
         <LightBox
-          photo="notebook-grafico"
+          photo={PHOTO_BY_SCREEN.silos}
           alt="Notebook com gráfico de publicações editoriais"
           priority
           scrim="t"

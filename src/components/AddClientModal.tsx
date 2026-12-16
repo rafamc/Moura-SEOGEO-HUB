@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useAppContext } from "./AppProvider";
-import LightBox from "./LightBox";
+import LightBox, { PHOTO_BY_SCREEN } from "./LightBox";
 import type { BusinessVertical, OnboardResponse } from "@/lib/types";
 import { getVerticalDefinition, VERTICAL_LIST } from "@/lib/verticals/registry";
 
@@ -219,7 +219,7 @@ export function AddClientModal({
       <div className="w-full max-w-[1180px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6 text-[#F4F7F6]">
         {/* FAIXA 1 — Box de Luz com o cabeçalho da tela */}
         <LightBox
-          photo="reuniao-diagnostico"
+          photo={PHOTO_BY_SCREEN.novoSite}
           alt="Reunião de diagnóstico com o cliente"
           className="min-h-[200px]"
           priority

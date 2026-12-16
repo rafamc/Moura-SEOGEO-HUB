@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { IntegrationsPanel } from "@/components/IntegrationsPanel";
-import LightBox from "@/components/LightBox";
+import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import type {
   AuditFindingRecord,
   AuditRunRecord,
@@ -609,7 +609,7 @@ function AuditoriaContent() {
             className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch tabular-nums"
           >
             <LightBox
-              photo="monitor-auditoria"
+              photo={PHOTO_BY_SCREEN.auditoria}
               alt="Monitor com marcação HTML e telemetria de auditoria SEO"
               priority
               className={`lg:col-span-6 min-h-[260px] ${areaFilter === "seo" ? "ring-2 ring-[#D77E36]" : ""}`}
