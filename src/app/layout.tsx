@@ -6,7 +6,7 @@ import "./globals.css";
 
 const geist = Geist({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  // fonte variável: um arquivo cobre todos os pesos (300 do Stitch incluso)
   variable: "--font-geist",
   display: "swap",
 });
@@ -32,8 +32,6 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" suppressHydrationWarning className={`dark ${geist.variable} ${geistMono.variable}`}>
       <body suppressHydrationWarning className="min-h-screen antialiased text-[#F4F7F6]">
-        <div className="orb-teal" aria-hidden="true" />
-        <div className="orb-amber" aria-hidden="true" />
         <div className="relative z-10 min-h-screen">
           <AppProvider>
             <AppShell>{children}</AppShell>

@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
   CheckSquare,
   Database,
-  ExternalLink,
+  ChevronDown,
   LayoutDashboard,
   LogOut,
   PlugZap,
@@ -57,8 +57,8 @@ const ADMIN_NAV_ITEMS = [
   },
   {
     href: "/looker",
-    label: "Looker Studio",
-    shortLabel: "Looker",
+    label: "Painéis BI",
+    shortLabel: "BI",
     icon: TrendingUp,
     help: "Relatório visual do Looker Studio embutido lado a lado com marcos históricos e alertas de qualidade de dados.",
   },
@@ -95,27 +95,48 @@ const CLIENT_NAV_ITEMS = [
   },
   {
     href: "/looker",
-    label: "Looker Studio",
-    shortLabel: "Looker",
+    label: "Painéis BI",
+    shortLabel: "BI",
     icon: TrendingUp,
     help: "Relatório executivo do Looker Studio incorporado ao lado dos marcos do projeto.",
   },
 ];
 
-function getPageLabel(
-  pathname: string,
-  navItems: typeof ADMIN_NAV_ITEMS
-): string {
+type NavItem = (typeof ADMIN_NAV_ITEMS)[number];
+
+/**
+ * Nome da tela atual, usado no breadcrumb "Hub / <tela>".
+ * Regra do Stitch: o último item do breadcrumb é SEMPRE o nome da tela atual.
+ *
+ * TODO (Rafael): decidir o que aparece quando a rota NÃO está no menu,
+ * ex.: /login, /auth/..., uma URL digitada errada (404) ou futuras subpáginas
+ * como /conteudo/editar. Hoje cai em "Painel Principal" — esse é o bug antigo
+ * do breadcrumb (mostra "Painel Principal" numa tela que não é o painel).
+ */
+function getPageLabel(pathname: string, navItems: NavItem[]): string {
   const match = navItems.find((item) =>
     item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
   );
   return match?.label ?? "Painel Principal";
 }
 
+function SiteInitial({ name, size = 24 }: { name?: string; size?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.45) }}
+      className="rounded-full bg-[#234048] border border-[#3E7788]/50 flex items-center justify-center text-[#F4F7F6] shrink-0 uppercase"
+    >
+      {(name ?? "?").charAt(0)}
+    </span>
+  );
+}
+
+const LABEL = "text-[12px] font-medium uppercase tracking-[0.08em] text-[#A8B5B3]";
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const {
-    profile,
     role,
     sites,
     activeSiteId,
@@ -126,315 +147,254 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     signOut,
   } = useAppContext();
   const [addClientOpen, setAddClientOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
-  // Login screen renders full-bleed without sidebar/topbar
+  // Topbar transparente no topo; ganha vidro ao rolar (classe rf-head.solid)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Login renderiza em tela cheia, sem casca
   if (pathname === "/login") {
     return <>{children}</>;
   }
 
   const isAdmin = role === "admin";
-  const navItems = isAdmin ? ADMIN_NAV_ITEMS : CLIENT_NAV_ITEMS;
+  const navItems: NavItem[] = isAdmin ? ADMIN_NAV_ITEMS : CLIENT_NAV_ITEMS;
   const pageLabel = getPageLabel(pathname, navItems);
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+
+  const siteSelect = (
+    <label className="relative inline-flex items-center gap-2 rounded-full bg-[#111E23]/80 border border-white/15 pl-1.5 pr-3 py-1 text-[13px] text-[#F4F7F6] whitespace-nowrap hover:border-white/30 transition-colors">
+      <SiteInitial name={activeSite?.slug} size={20} />
+      <span className="sr-only">Site ativo</span>
+      <select
+        value={activeSiteId}
+        onChange={(e) => setActiveSiteId(e.target.value)}
+        disabled={sites.length <= 1}
+        className="appearance-none bg-transparent pr-5 max-w-[170px] truncate cursor-pointer focus-visible:outline-none disabled:cursor-default"
+      >
+        {sites.length === 0 ? (
+          <option value="" className="bg-[#0F1B1F]">Carregando...</option>
+        ) : (
+          sites.map((s) => (
+            <option key={s.id} value={s.id} className="bg-[#0F1B1F] text-[#F4F7F6]">
+              {s.slug}
+            </option>
+          ))
+        )}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#A8B5B3]" aria-hidden="true" />
+    </label>
+  );
+
+  const viewToggle = isAdmin ? (
+    <div role="tablist" aria-label="Alternar visão" className="inline-flex items-center rounded-full bg-[#0B1417] border border-white/10 p-1">
+      {(
+        [
+          ["estrategica", "Visão Estratégica (10)"],
+          ["cliente", "Visão Cliente (4)"],
+        ] as const
+      ).map(([mode, label]) => (
+        <button
+          key={mode}
+          type="button"
+          role="tab"
+          aria-selected={viewMode === mode}
+          onClick={() => setViewMode(mode)}
+          className={`rounded-full px-3.5 py-1 text-[13px] font-medium whitespace-nowrap transition-colors duration-300 cursor-pointer ${
+            viewMode === mode ? "bg-[#234048] text-[#F4F7F6]" : "text-[#A8B5B3] hover:text-[#F4F7F6]"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  ) : (
+    <span className="rounded-full bg-[#234048] text-[#F4F7F6] px-3.5 py-1 text-[13px] font-medium whitespace-nowrap">
+      Visão Cliente (4)
+    </span>
+  );
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row text-[#F4F7F6]">
-      {/* Fixed 248px Glass Sidebar (Desktop) */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 glass-surface p-5 gap-6 border-r border-[rgba(255,255,255,0.14)] z-30">
-        {/* Brand */}
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg glass-tile shrink-0 flex items-center justify-center text-[#F0A868] text-[15px] font-medium">
-            M
-          </div>
-          <div className="min-w-0">
-            <p className="text-[15px] leading-snug heading-tight text-[#F4F7F6] truncate">
-              Moura Content Hub
-            </p>
-            <p className="text-[12px] leading-tight text-sec truncate">
-              {isAdmin ? "Ficha SITE · SEO & GEO" : "Portal do Cliente"}
-            </p>
-          </div>
-        </div>
-
-        {/* Site Selector */}
-        <div className="flex flex-col gap-2.5">
-          <div className="flex items-center justify-between gap-1.5">
-            <label htmlFor="sidebar-site-select" className="text-[12px] text-sec font-medium">
-              Projeto ativo
-            </label>
-            <HelpTooltip
-              align="right"
-              title="Sites autorizados"
-              text={
-                isAdmin
-                  ? "Alterne aqui entre o seu domínio e clientes ativos. Todas as telas mostram os dados do site selecionado."
-                  : "Site vinculado à sua conta no Moura Content Hub."
-              }
-            />
-          </div>
-          <select
-            id="sidebar-site-select"
-            value={activeSiteId}
-            onChange={(e) => setActiveSiteId(e.target.value)}
-            disabled={sites.length <= 1}
-            className="h-[44px] w-full rounded-xl glass-tile px-3 text-[13px] text-[#F4F7F6] font-mono-code focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3E7788] cursor-pointer disabled:opacity-80"
-          >
-            {sites.length === 0 ? (
-              <option value="" className="bg-[#0F1B1F] text-[#F4F7F6]">
-                Carregando...
-              </option>
-            ) : (
-              sites.map((s) => (
-                <option key={s.id} value={s.id} className="bg-[#0F1B1F] text-[#F4F7F6]">
-                  {s.slug}
-                </option>
-              ))
-            )}
-          </select>
-
-          {isAdmin && (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setAddClientOpen(true)}
-                className="btn-secondary flex-1 h-10 px-3 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Plus className="h-4 w-4" strokeWidth={1.5} />
-                <span>Adicionar Cliente</span>
-              </button>
-              <HelpTooltip
-                align="right"
-                title="Onboarding de novo site"
-                text="Cadastre um novo domínio para monitoramento contínuo (vertical de negócio, silos, WordPress REST e auditoria SEO/GEO)."
-              />
+      {/* MENU LATERAL FIXO 248px (desktop) */}
+      <aside className="hidden lg:flex lg:flex-col lg:justify-between lg:w-[248px] lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-[#0F1B1F]/60 backdrop-blur-[20px] border-r border-white/[.08] overflow-x-hidden">
+        <div className="p-6 min-h-0 flex flex-col">
+          {/* Wordmark */}
+          <Link href="/" className="mb-5 block">
+            <div className="rf-grad text-[20px] leading-7 font-light uppercase tracking-[0.12em] whitespace-nowrap">
+              MOURA HUB
             </div>
-          )}
-        </div>
+            <div className={`mt-1 whitespace-nowrap ${LABEL}`}>SEO · GEO · CONTEÚDO</div>
+          </Link>
 
-        {/* Nav Items */}
-        <nav aria-label="Navegação principal" className="flex-1 flex flex-col gap-1.5 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-            return (
-              <div key={item.href} className="relative flex items-center">
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  title={item.help}
-                  className={`relative flex-1 h-[44px] pl-3 pr-8 rounded-xl flex items-center gap-3 text-[13px] font-medium transition-colors duration-150 ${
-                    active
-                      ? "glass-tile text-[#F4F7F6]"
-                      : "text-sec hover:text-[#F4F7F6] hover:bg-white/[0.04]"
-                  }`}
+          {/* Escopo ativo */}
+          <div className="rounded-[14px] bg-white/[.04] border border-white/[.08] p-3.5 mb-6">
+            <div className={`mb-2 ${LABEL}`}>Escopo ativo</div>
+            <div className="flex items-center gap-2.5 mb-2.5 min-w-0">
+              <SiteInitial name={activeSite?.slug} />
+              {activeSite ? (
+                <a
+                  href={activeSite.domain}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Abrir o site em nova aba"
+                  className="rf-lnk text-[14px] text-[#F4F7F6] truncate"
                 >
-                  {active && (
-                    <span
-                      className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-full bg-[#D77E36]"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <Icon
-                    className="h-[18px] w-[18px] shrink-0"
-                    strokeWidth={1.5}
-                    color={active ? "#D77E36" : "currentColor"}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-                <span className="absolute right-2">
-                  <HelpTooltip align="left" title={item.label} text={item.help} />
-                </span>
-              </div>
-            );
-          })}
-        </nav>
-
-        {/* Bottom Footer: Active scope, site link, user email + Sign out */}
-        <div className="pt-4 border-t border-[rgba(255,255,255,0.10)] text-[12px] text-sec flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[#A8B5B3]">Escopo ativo</span>
-            <span className="text-[#F4F7F6] font-medium tabular-nums">
-              {viewMode === "estrategica" ? "10 métricas" : "4 métricas"}
+                  {activeSite.slug}
+                </a>
+              ) : (
+                <span className="text-[14px] text-[#A8B5B3]">Carregando...</span>
+              )}
+            </div>
+            <span className="inline-flex items-center rounded-full bg-[#1A2E36] border border-white/15 px-2.5 py-0.5 text-[12px] font-medium text-[#7FB8C9] whitespace-nowrap">
+              {sites.length} {sites.length === 1 ? "site autorizado" : "sites autorizados"}
             </span>
           </div>
-          {activeSite && (
-            <a
-              href={activeSite.domain}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-[#F0A868] hover:underline font-mono-code text-[12px] truncate"
-            >
-              <span className="truncate">{activeSite.slug}</span>
-              <ExternalLink className="h-3 w-3 shrink-0" />
-            </a>
-          )}
-          <div className="pt-2 mt-1 border-t border-[rgba(255,255,255,0.08)] flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[11px] text-[#F4F7F6] truncate" title={profile?.email || ""}>
-                {profile?.email || "Autenticado"}
-              </p>
-              <p className="text-[10px] uppercase tracking-wider text-[#A8B5B3]">
-                {isAdmin ? "Administrador" : "Cliente"}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              title="Sair da conta"
-              className="btn-secondary h-8 px-2.5 text-[11px] inline-flex items-center gap-1 shrink-0 cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5 text-[#F0A868]" />
-              <span>Sair</span>
-            </button>
-          </div>
+
+          {/* Navegação: ícone | rótulo | ajuda (coluna própria à direita) */}
+          <nav aria-label="Navegação principal" className="flex flex-col gap-1 overflow-y-auto overflow-x-hidden">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              return (
+                <div
+                  key={item.href}
+                  className={`grid grid-cols-[1fr_18px] items-center gap-1 rounded-full pr-3 transition-colors duration-300 ${
+                    active
+                      ? "bg-[#234048] border-l-2 border-[#D77E36]"
+                      : "border-l-2 border-transparent hover:bg-white/[.04]"
+                  }`}
+                >
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`min-w-0 flex items-center gap-2.5 pl-3 py-2 text-[13px] whitespace-nowrap ${
+                      active ? "text-[#F4F7F6] font-medium" : "text-[#A8B5B3] hover:text-[#F4F7F6]"
+                    }`}
+                  >
+                    <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                  <HelpTooltip align="left" title={item.label} text={item.help} />
+                </div>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Rodapé do menu */}
+        <div className="flex flex-col gap-2 p-6 pt-4 border-t border-white/[.08]">
+          <Link
+            href="/onboarding"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2 text-[13px] font-medium text-[#F4F7F6] whitespace-nowrap hover:bg-white/5 transition-colors"
+          >
+            <PlugZap className="h-4 w-4 text-[#7FB8C9]" aria-hidden="true" />
+            <span>Conectar Google</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-1.5 text-[13px] text-[#A8B5B3] hover:text-[#F4F7F6] whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Sair</span>
+          </button>
         </div>
       </aside>
 
-      {/* Main Column */}
+      {/* ÁREA PRINCIPAL */}
       <div className="flex-1 min-w-0 lg:pl-[248px] flex flex-col min-h-screen">
-        {/* Sticky 64px Glass Top Bar */}
-        <header className="sticky top-0 z-30 glass-surface border-b border-[rgba(255,255,255,0.14)]">
-          <div className="h-[64px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-            {/* Mobile brand + site selector */}
-            <div className="flex items-center gap-2 lg:hidden min-w-0">
-              <div className="w-8 h-8 rounded-lg glass-tile shrink-0 flex items-center justify-center text-[#F0A868] text-[13px] font-medium">
-                M
-              </div>
-              <select
-                aria-label="Projeto ativo"
-                value={activeSiteId}
-                onChange={(e) => setActiveSiteId(e.target.value)}
-                disabled={sites.length <= 1}
-                className="h-9 max-w-[155px] rounded-xl glass-tile px-2.5 text-[12px] text-[#F4F7F6] font-mono-code"
-              >
-                {sites.map((s) => (
-                  <option key={s.id} value={s.id} className="bg-[#0F1B1F] text-[#F4F7F6]">
-                    {s.slug}
-                  </option>
-                ))}
-              </select>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => setAddClientOpen(true)}
-                  aria-label="Adicionar Cliente"
-                  className="btn-secondary h-9 px-2.5 text-[12px] inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Cliente</span>
-                </button>
-              )}
-            </div>
+        {/* TOPBAR 64px: transparente no topo, vidro ao rolar */}
+        <header className={`rf-head sticky top-0 z-20 ${scrolled ? "solid" : ""}`}>
+          <div className="h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px] whitespace-nowrap min-w-0">
+              <Link href="/" className="lg:hidden rf-grad text-[15px] font-light uppercase tracking-[0.12em] mr-1">
+                MOURA HUB
+              </Link>
+              <span className="hidden lg:inline text-[#A8B5B3]">Hub</span>
+              <span className="hidden lg:inline text-[#A8B5B3]" aria-hidden="true">/</span>
+              <span className="hidden sm:inline text-[#F4F7F6] font-medium truncate">{pageLabel}</span>
+            </nav>
 
-            {/* Desktop Breadcrumb */}
-            <div className="hidden lg:flex items-center gap-2 text-[13px] min-w-0">
-              <span className="font-mono-code text-[#F4F7F6] truncate">
-                {activeSite?.slug ?? "Carregando..."}
-              </span>
-              <span className="text-sec" aria-hidden="true">
-                /
-              </span>
-              <span className="text-sec truncate">{pageLabel}</span>
-            </div>
-
-            {/* Global View Mode Switcher (Admin) or Client Badge */}
-            <div className="flex items-center gap-2 shrink-0">
-              {isAdmin ? (
-                <>
-                  <div
-                    role="tablist"
-                    aria-label="Modo de visualização"
-                    className="p-1 rounded-full glass-tile inline-flex items-center gap-1"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={viewMode === "estrategica"}
-                      onClick={() => setViewMode("estrategica")}
-                      className={`px-3 sm:px-4 py-1.5 rounded-full text-[12px] sm:text-[13px] font-medium transition-all duration-150 cursor-pointer ${
-                        viewMode === "estrategica"
-                          ? "bg-[#234048] border border-[rgba(255,255,255,0.22)] text-[#F4F7F6]"
-                          : "border border-transparent text-sec hover:text-[#F4F7F6]"
-                      }`}
-                    >
-                      <span className="hidden sm:inline">Visão Estratégica (10)</span>
-                      <span className="sm:hidden">Estratégica (10)</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={viewMode === "cliente"}
-                      onClick={() => setViewMode("cliente")}
-                      className={`px-3 sm:px-4 py-1.5 rounded-full text-[12px] sm:text-[13px] font-medium transition-all duration-150 cursor-pointer ${
-                        viewMode === "cliente"
-                          ? "bg-[#D77E36] text-[#141A1C]"
-                          : "border border-transparent text-sec hover:text-[#F4F7F6]"
-                      }`}
-                    >
-                      <span className="hidden sm:inline">Visão Cliente (4)</span>
-                      <span className="sm:hidden">Cliente (4)</span>
-                    </button>
-                  </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="hidden sm:block">{siteSelect}</div>
+              <div className="hidden md:flex items-center gap-1.5">
+                {viewToggle}
+                {isAdmin && (
                   <HelpTooltip
                     align="right"
                     title="Estratégica vs. Cliente"
                     text="Visão Estratégica (10) mostra o painel técnico completo para você. Visão Cliente (4) exibe o resumo executivo em português simples para apresentar ao cliente."
                   />
-                </>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <span className="px-3.5 py-1.5 rounded-full bg-[#D77E36] text-[#141A1C] text-[12px] font-medium">
-                    Visão Cliente (4)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void signOut()}
-                    className="lg:hidden btn-secondary h-8 px-2.5 text-[12px] inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <LogOut className="h-3.5 w-3.5 text-[#F0A868]" />
-                    <span>Sair</span>
-                  </button>
-                </div>
+                )}
+              </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setAddClientOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#D77E36] text-[#141A1C] px-4 py-2 text-[13px] font-medium whitespace-nowrap hover:brightness-105 hover:-translate-y-0.5 transition-transform duration-300 cursor-pointer"
+                >
+                  <span className="hidden sm:inline">Adicionar cliente</span>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                </button>
               )}
             </div>
           </div>
 
-          {/* Mobile Nav Strip */}
-          <div className="lg:hidden border-t border-[rgba(255,255,255,0.08)] px-3 py-2 overflow-x-auto">
-            <div className="flex items-center gap-1.5">
+          {/* Mobile: seletor, alternador e navegação em faixa horizontal */}
+          <div className="lg:hidden border-t border-white/[.08] px-3 py-2 flex flex-col gap-2">
+            <div className="flex items-center gap-2 overflow-x-auto">
+              <div className="sm:hidden">{siteSelect}</div>
+              <div className="md:hidden">{viewToggle}</div>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                const active = isActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     className={`px-3 py-1.5 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap ${
-                      active
-                        ? "bg-[#234048] border border-[rgba(255,255,255,0.22)] text-[#F4F7F6]"
-                        : "text-sec hover:text-[#F4F7F6]"
+                      active ? "bg-[#234048] text-[#F4F7F6]" : "text-[#A8B5B3] hover:text-[#F4F7F6]"
                     }`}
                   >
-                    <Icon
-                      className="h-3.5 w-3.5"
-                      color={active ? "#D77E36" : "currentColor"}
-                    />
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{item.shortLabel}</span>
                   </Link>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="px-3 py-1.5 rounded-full text-[12px] text-[#A8B5B3] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sair</span>
+              </button>
             </div>
           </div>
         </header>
 
-        {/* Content Container max-w-[1200px] */}
-        <main className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-7 flex-1 flex flex-col gap-6">
+        {/* CONTEÚDO (max 1280px) */}
+        <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12 flex flex-col gap-8">
           {children}
         </main>
+
+        {/* RODAPÉ DISCRETO E CENTRALIZADO */}
+        <footer className="py-8 px-6 text-center border-t border-white/[.06]">
+          <div className="rf-grad text-[13px] font-light uppercase tracking-[0.12em]">MOURA HUB</div>
+          <div className="mt-1 text-[13px] text-[#A8B5B3]">© 2026 · Moura Digital</div>
+        </footer>
       </div>
 
-      {isAdmin && (
-        <AddClientModal open={addClientOpen} onClose={() => setAddClientOpen(false)} />
-      )}
+      {isAdmin && <AddClientModal open={addClientOpen} onClose={() => setAddClientOpen(false)} />}
     </div>
   );
 }
