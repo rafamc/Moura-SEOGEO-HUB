@@ -1,22 +1,23 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Briefcase,
   Check,
   Copy,
   ExternalLink,
   FileText,
-  Info,
   Layers,
   Pencil,
+  PlugZap,
   Plus,
   Save,
   Trash2,
   X,
 } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
-import { ApiOnboardingWizard } from "@/components/ApiOnboardingWizard";
+import LightBox from "@/components/LightBox";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import type {
   BusinessVertical,
@@ -51,14 +52,6 @@ const STATUS_BADGE: Record<OutboundStatus, string> = {
   Pausado: "bg-[#0F1B1F] text-[#A8B5B3] border-[rgba(255,255,255,0.12)]",
 };
 
-const COUNTER_TONE: Record<OutboundStatus, { label: string; value: string }> = {
-  Mapeado: { label: "text-sec", value: "text-[#F4F7F6]" },
-  "Diagnóstico Enviado": { label: "text-sec", value: "text-[#F4F7F6]" },
-  "Em Negociação": { label: "text-[#F0A868]", value: "text-[#F0A868]" },
-  Fechado: { label: "text-[#7FB8C9]", value: "text-[#F4F7F6]" },
-  Pausado: { label: "text-sec", value: "text-sec" },
-};
-
 function formatDateBr(iso: string | null): string {
   if (!iso) return "—";
   const parts = iso.slice(0, 10).split("-");
@@ -71,7 +64,7 @@ export default function OutboundPage() {
   const isAdmin = role === "admin";
   const [data, setData] = useState<OutboundResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"leads" | "apis">("leads");
+  const [showForm, setShowForm] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   // New lead form (supports editing an existing lead when editingLeadId !== null)
@@ -176,7 +169,10 @@ export default function OutboundPage() {
     setNextStep(lead.next_step || "");
     setNextDate(lead.next_step_date || "");
     setDiagMd(lead.diagnostic_markdown || "");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setShowForm(true);
+    requestAnimationFrame(() =>
+      document.getElementById("registrar-lead")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    );
   }
 
   // Modal state for full diagnostic markdown
@@ -249,6 +245,7 @@ export default function OutboundPage() {
       });
       if (res.ok) {
         resetForm();
+        setShowForm(false);
         await loadOutbound();
       }
     } finally {
@@ -302,12 +299,10 @@ export default function OutboundPage() {
     return (
       <div className="space-y-6 animate-pulse">
         <div className="h-10 w-64 glass-tile rounded-xl" />
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-6">
-          <div className="h-24 glass-tile rounded-[20px]" />
-          <div className="h-24 glass-tile rounded-[20px]" />
-          <div className="h-24 glass-tile rounded-[20px]" />
-          <div className="h-24 glass-tile rounded-[20px]" />
-          <div className="h-24 glass-tile rounded-[20px]" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-6 h-48 glass-tile rounded-[20px]" />
+          <div className="lg:col-span-3 h-48 glass-tile rounded-[20px]" />
+          <div className="lg:col-span-3 h-48 glass-tile rounded-[20px]" />
         </div>
         <div className="h-64 solid-panel" />
       </div>
@@ -315,140 +310,220 @@ export default function OutboundPage() {
   }
   if (!data) return null;
 
+  // Métricas reais do funil (nada fixo): enviados = já passaram por "Diagnóstico Enviado"
+  const leads = data.leads;
+  const countBy = (st: OutboundStatus) => leads.filter((l) => l.status === st).length;
+  const sentStatuses: OutboundStatus[] = ["Diagnóstico Enviado", "Em Negociação", "Fechado"];
+  const sentLeads = leads.filter((l) => sentStatuses.includes(l.status));
+  const sentWithLink = sentLeads.filter((l) => l.diagnostic_url).length;
+  const sentWithMd = sentLeads.filter((l) => l.diagnostic_markdown).length;
+  const now = new Date();
+  const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const touchedThisMonth = sentLeads.filter((l) => l.updated_at?.slice(0, 7) === curMonth).length;
+  const negotiating = countBy("Em Negociação");
+  const negotiatingScheduled = leads.filter((l) => l.status === "Em Negociação" && l.next_step_date).length;
+  const advanced = negotiating + countBy("Fechado");
+  const advanceRate = sentLeads.length > 0 ? Math.round((advanced / sentLeads.length) * 100) : null;
+  const FUNNEL: OutboundStatus[] = ["Mapeado", "Diagnóstico Enviado", "Em Negociação", "Fechado"];
+
+  function openLeadForm() {
+    setShowForm(true);
+    requestAnimationFrame(() =>
+      document.getElementById("registrar-lead")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    );
+  }
+
+  const tabClass = (active: boolean) =>
+    `rounded-full px-4 py-1 text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+      active ? "bg-[#234048] text-[#F4F7F6]" : "text-sec hover:text-[#F4F7F6]"
+    }`;
+  const thClass = "pb-3 pr-4 rf-label text-[#A8B5B3] whitespace-nowrap font-normal";
+
   return (
-    <div className="flex flex-col gap-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="flex flex-col gap-8">
+      {/* CABEÇALHO — rótulo + display (Stitch) */}
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <h1 className="text-[26px] sm:text-[28px] leading-tight heading-tight text-[#F4F7F6]">
-            Outbound &amp; Diagnósticos
-          </h1>
-          <p className="text-[14px] text-sec mt-1">
-            Prospecção ativa com links do{" "}
-            <span className="font-mono-code text-[12px] text-[#F4F7F6]">/analisador/</span> e
-            acesso rápido ao Onboarding de APIs (GA4 &amp; Search Console).
+          <p className="rf-label text-[#A8B5B3] mb-2">Prospecção · {data.site.slug}</p>
+          <h1 className="rf-display text-[#F4F7F6] mb-2">Outbound &amp; Diagnósticos</h1>
+          <p className="text-[14px] text-sec max-w-[640px]">
+            Leads comerciais, dores identificadas e diagnósticos enviados com o{" "}
+            <span className="font-mono-code text-[12px] text-[#F4F7F6]">/analisador/</span>. Para monitorar um site
+            cliente, use o seletor de projeto e “Adicionar cliente”.
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div
-            role="tablist"
-            aria-label="Abas de Outbound e APIs"
-            className="p-1 rounded-full glass-tile inline-flex items-center gap-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "leads"}
-              onClick={() => setActiveTab("leads")}
-              className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
-                activeTab === "leads"
-                  ? "bg-[#234048] border border-[rgba(255,255,255,0.22)] text-[#F4F7F6]"
-                  : "border border-transparent text-sec hover:text-[#F4F7F6]"
-              }`}
-            >
-              Registrar Lead &amp; Pipeline
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "apis"}
-              onClick={() => setActiveTab("apis")}
-              className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
-                activeTab === "apis"
-                  ? "bg-[#D77E36] text-[#141A1C]"
-                  : "border border-transparent text-sec hover:text-[#F4F7F6]"
-              }`}
-            >
-              Onboarding de APIs (GA4 / GSC)
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {data.site.site_type === "proprio" && (
             <a
               href={`${data.site.domain.replace(/\/$/, "")}/diagnostico-de-site-gratis/`}
               target="_blank"
               rel="noreferrer"
-              className="btn-secondary h-9 px-3.5 text-[12px] inline-flex items-center justify-center gap-1.5"
+              className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-1.5"
             >
-              <span className="font-mono-code">/diagnostico/</span>
-              <ExternalLink className="h-3.5 w-3.5" />
+              <span className="font-mono-code text-[12px]">/diagnostico/</span>
+              <ExternalLink className="h-3.5 w-3.5 text-[#F0A868]" />
             </a>
           )}
+          <Link
+            href="/onboarding"
+            className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-1.5"
+          >
+            <PlugZap className="h-3.5 w-3.5 text-[#F0A868]" />
+            <span>Onboarding de APIs</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              resetForm();
+              openLeadForm();
+            }}
+            className="btn-amber h-10 px-5 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Registrar lead</span>
+          </button>
         </div>
-      </div>
-
-      {activeTab === "apis" ? (
-        <ApiOnboardingWizard site={data.site} />
-      ) : (
-        <>
-
-      {/* 5 Glass Pipeline Counter Cards */}
-      <section
-        aria-label="Pipeline de Outbound"
-        className="grid grid-cols-2 sm:grid-cols-5 gap-4 lg:gap-6 tabular-nums"
-      >
-        {ALL_STATUSES.map((st) => {
-          const count = data.leads.filter((l) => l.status === st).length;
-          const active = statusFilter === st;
-          const tone = COUNTER_TONE[st];
-          return (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(active ? "all" : st)}
-              className={`glass-surface rounded-[20px] p-5 flex flex-col gap-1 text-left transition-all duration-150 cursor-pointer ${
-                active ? "ring-2 ring-[#D77E36]" : "hover:border-[rgba(255,255,255,0.24)]"
-              }`}
-            >
-              <span className={`text-[12px] font-medium ${tone.label}`}>{st}</span>
-              <span className={`text-[28px] leading-[34px] font-medium ${tone.value}`}>
-                {count}
-              </span>
-            </button>
-          );
-        })}
       </section>
 
-      {/* Context Clarification Banner */}
-      <div className="solid-panel p-4 border-l-[3px] border-l-[#3E7788] flex items-start gap-3">
-        <Info className="h-4 w-4 text-[#7FB8C9] shrink-0 mt-0.5" />
-        <div className="text-[13px] text-sec leading-relaxed">
-          <span className="font-medium text-[#F4F7F6]">Como esta tela funciona:</span>{" "}
-          use <strong className="font-medium text-[#F4F7F6]">Outbound &amp; Diagnósticos</strong> para
-          acompanhar <strong className="font-medium text-[#F4F7F6]">leads comerciais (prospecção ativa)</strong> e
-          links gerados no <span className="font-mono-code text-[12px] text-[#F4F7F6]">/analisador/</span>.
-          Para monitorar continuamente o seu próprio domínio (
-          <span className="font-mono-code text-[12px] text-[#F0A868]">{data.site.slug}</span>) ou
-          cadastrar um novo site cliente com GA4, Search Console e auditoria SEO/GEO, use o seletor{" "}
-          <strong className="font-medium text-[#F4F7F6]">Projeto ativo</strong> e o botão{" "}
-          <strong className="font-medium text-[#F4F7F6]">+ Adicionar Cliente</strong> na barra lateral.
-        </div>
-      </div>
-
-      {/* Inline Lead Creation Form on Solid Panel */}
-      <form onSubmit={handleAddLead} className="solid-panel p-6 flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Briefcase className="h-4 w-4 text-[#D77E36]" strokeWidth={1.5} />
-            <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
-              {editingLeadId !== null ? `Editando Lead #${editingLeadId}` : "Registrar Lead"}
-            </h2>
-            <HelpTooltip
-              align="left"
-              title="Cadastro de prospecção"
-              text="Cadastre aqui empresas ou contatos que você quer abordar com um diagnóstico de SEO/GEO. Você pode selecionar várias dores ao mesmo tempo e editar o registro quando quiser."
-            />
+      {/* FAIXA 1 — Box de Luz (6) + 2 KPIs Vidro 2.0 (3 + 3) */}
+      <section aria-label="Indicadores de prospecção" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch tabular-nums">
+        <LightBox
+          photo="reuniao-diagnostico"
+          alt="Reunião de apresentação de diagnóstico de site"
+          priority
+          className="lg:col-span-6 min-h-[240px]"
+        >
+          <div>
+            <p className="rf-label text-[#F4F7F6]/85">Diagnósticos enviados</p>
+            <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
           </div>
-          {editingLeadId !== null && (
+          <div>
+            <div className="flex flex-wrap items-baseline gap-3">
+              <span className="rf-kpi text-[#F4F7F6]">{sentLeads.length}</span>
+              <span className="text-[13px] text-[#F4F7F6]/80">diagnósticos no funil</span>
+              {touchedThisMonth > 0 && (
+                <span className="text-[12px] text-[#7FB8C9]">
+                  {touchedThisMonth} movimentado(s) em {MONTHS[now.getMonth()]}
+                </span>
+              )}
+            </div>
+            <p className="mt-3 text-[13px] text-[#F4F7F6]/80">
+              {sentWithLink} com link do /analisador/ · {sentWithMd} com diagnóstico em Markdown
+            </p>
+          </div>
+        </LightBox>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === "Em Negociação" ? "all" : "Em Negociação")}
+          aria-pressed={statusFilter === "Em Negociação"}
+          className={`glass-2 rf-card lg:col-span-3 p-6 flex flex-col justify-between gap-4 text-left cursor-pointer ${
+            statusFilter === "Em Negociação" ? "ring-2 ring-[#D77E36]" : ""
+          }`}
+        >
+          <div>
+            <h2 className="text-[16px] font-medium text-[#F4F7F6]">Em negociação</h2>
+            <div className="h-px w-12 bg-[#D77E36] mt-2" />
+            <div className="mt-5 flex items-baseline gap-2.5">
+              <span className="rf-kpi text-[#F0A868]">{negotiating}</span>
+              <span className="text-[13px] text-[#F4F7F6]/80">lead(s)</span>
+            </div>
+          </div>
+          <p className="pt-4 border-t border-white/10 text-[12px] text-[#F4F7F6]/80">
+            {negotiatingScheduled} com próximo passo agendado
+          </p>
+        </button>
+
+        <article className="glass-2 rf-card lg:col-span-3 p-6 flex flex-col justify-between gap-4">
+          <div>
+            <h2 className="text-[16px] font-medium text-[#F4F7F6]">Taxa de avanço</h2>
+            <div className="h-px w-12 bg-[#D77E36] mt-2" />
+            <div className="mt-5 flex items-baseline gap-2">
+              <span className="rf-kpi text-[#F4F7F6]">{advanceRate === null ? "—" : `${advanceRate}%`}</span>
+              <span className="text-[13px] text-[#F4F7F6]/80">dos enviados</span>
+            </div>
+          </div>
+          <p className="pt-4 border-t border-white/10 text-[12px] text-[#F4F7F6]/80">
+            {advanced} de {sentLeads.length} diagnóstico(s) viraram negociação ou fechamento
+          </p>
+        </article>
+      </section>
+
+      {/* FAIXA 2 — Funil em pílulas conectadas por fio fino (filtra a tabela) */}
+      <section aria-label="Funil de prospecção" className="solid-deep p-4 sm:p-5">
+        <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-0">
+          {FUNNEL.map((st, i) => {
+            const active = statusFilter === st;
+            return (
+              <React.Fragment key={st}>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter(active ? "all" : st)}
+                  aria-pressed={active}
+                  className={`inline-flex items-center justify-between gap-3 rounded-full px-5 py-2.5 whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+                    active
+                      ? "bg-[#234048] border border-[#7FB8C9]/50 text-[#F4F7F6]"
+                      : "bg-[#0F1B1F] border border-white/10 text-[#F4F7F6]/90 hover:border-white/25"
+                  }`}
+                >
+                  <span className="text-[14px] font-medium">{st}</span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[12px] tabular-nums ${
+                      active ? "bg-[#0F1B1F]/60 text-[#F0A868]" : "bg-white/[.06] text-sec"
+                    }`}
+                  >
+                    {countBy(st)}
+                  </span>
+                </button>
+                {i < FUNNEL.length - 1 && <div className="hidden md:block flex-1 h-px bg-white/15 mx-2" aria-hidden="true" />}
+              </React.Fragment>
+            );
+          })}
+          <div className="hidden md:block w-px h-6 bg-white/10 mx-4" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => setStatusFilter(statusFilter === "Pausado" ? "all" : "Pausado")}
+            aria-pressed={statusFilter === "Pausado"}
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
+              statusFilter === "Pausado" ? "bg-[#234048] text-[#F4F7F6]" : "text-sec hover:text-[#F4F7F6]"
+            }`}
+          >
+            <span>Pausado</span>
+            <span className="tabular-nums">{countBy("Pausado")}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Registrar / editar lead (Painel Sólido Escuro, abre pelo botão do cabeçalho ou pelo lápis) */}
+      {(showForm || editingLeadId !== null) && (
+        <form id="registrar-lead" onSubmit={handleAddLead} className="solid-deep p-6 flex flex-col gap-5 scroll-mt-24">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-[22px] font-normal text-[#F4F7F6]">
+                  {editingLeadId !== null ? "Editar lead" : "Registrar lead"}
+                </h2>
+                <HelpTooltip
+                  align="left"
+                  title="Cadastro de prospecção"
+                  text="Cadastre aqui empresas ou contatos que você quer abordar com um diagnóstico de SEO/GEO. Você pode selecionar várias dores ao mesmo tempo e editar o registro quando quiser."
+                />
+              </div>
+              <div className="h-px w-12 bg-[#D77E36] mt-2" />
+            </div>
             <button
               type="button"
-              onClick={() => resetForm()}
-              className="btn-secondary px-3 py-1 text-[12px] cursor-pointer"
+              onClick={() => {
+                resetForm();
+                setShowForm(false);
+              }}
+              aria-label="Fechar formulário"
+              className="text-[#A8B5B3] hover:text-[#F4F7F6] cursor-pointer p-1"
             >
-              Cancelar edição
+              <X className="h-4 w-4" />
             </button>
-          )}
-        </div>
+          </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
           <div className="md:col-span-6">
@@ -512,7 +587,7 @@ export default function OutboundPage() {
                     className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
                       active
                         ? "bg-[#234048] border-[#D77E36] text-[#F4F7F6]"
-                        : "glass-tile border-[rgba(255,255,255,0.12)] text-sec hover:text-[#F4F7F6]"
+                        : "bg-[#0F1B1F] border-white/15 text-sec hover:text-[#F4F7F6]"
                     }`}
                   >
                     {v.label}
@@ -547,7 +622,7 @@ export default function OutboundPage() {
                     className={`px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                       active
                         ? "bg-[rgba(215,126,54,0.18)] border-[#D77E36] text-[#F4F7F6]"
-                        : "glass-tile border-[rgba(255,255,255,0.12)] text-sec hover:text-[#F4F7F6] hover:border-[rgba(255,255,255,0.26)]"
+                        : "bg-[#0F1B1F] border-white/15 text-sec hover:text-[#F4F7F6] hover:border-[rgba(255,255,255,0.26)]"
                     }`}
                   >
                     {active && <Check className="h-3 w-3 text-[#F0A868]" />}
@@ -561,7 +636,7 @@ export default function OutboundPage() {
                 className={`px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                   showCustomPain
                     ? "bg-[#234048] border-[#3E7788] text-[#F0A868]"
-                    : "glass-tile border-[rgba(255,255,255,0.12)] text-[#F0A868] hover:border-[#D77E36]"
+                    : "bg-[#0F1B1F] border-white/15 text-[#F0A868] hover:border-[#D77E36]"
                 }`}
               >
                 <Plus className="h-3 w-3" />
@@ -673,95 +748,68 @@ export default function OutboundPage() {
             />
           </div>
         </div>
-      </form>
+        </form>
+      )}
 
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setStatusFilter("all")}
-          className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
-            statusFilter === "all"
-              ? "bg-[#234048] border border-[rgba(255,255,255,0.22)] text-[#F4F7F6]"
-              : "glass-tile text-sec hover:text-[#F4F7F6]"
-          }`}
-        >
-          Todos ({data.leads.length})
-        </button>
-        {ALL_STATUSES.map((st) => (
-          <button
-            key={st}
-            type="button"
-            onClick={() => setStatusFilter(st)}
-            className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
-              statusFilter === st
-                ? "bg-[#234048] border border-[rgba(255,255,255,0.22)] text-[#F4F7F6]"
-                : "glass-tile text-sec hover:text-[#F4F7F6]"
-            }`}
-          >
-            {st}
-          </button>
-        ))}
-      </div>
+      {/* FAIXA 3 — Pipeline de prospecção (Painel Sólido, largura total) */}
+      <section aria-label="Pipeline de prospecção" className="solid-panel p-6 flex flex-col gap-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-[22px] font-normal text-[#F4F7F6]">Pipeline de prospecção</h2>
+            <div className="h-px w-12 bg-[#D77E36] mt-2" />
+          </div>
+          <div role="tablist" aria-label="Filtro do pipeline" className="inline-flex flex-wrap items-center rounded-full bg-[#0B1417] border border-white/[.08] p-1 self-start">
+            <button type="button" role="tab" aria-selected={statusFilter === "all"} onClick={() => setStatusFilter("all")} className={tabClass(statusFilter === "all")}>
+              Todos <span className="text-[11px] text-[#A8B5B3] tabular-nums">{leads.length}</span>
+            </button>
+            <button type="button" role="tab" aria-selected={statusFilter === "Diagnóstico Enviado"} onClick={() => setStatusFilter("Diagnóstico Enviado")} className={tabClass(statusFilter === "Diagnóstico Enviado")}>
+              Diagnóstico enviado
+            </button>
+            <button type="button" role="tab" aria-selected={statusFilter === "Em Negociação"} onClick={() => setStatusFilter("Em Negociação")} className={tabClass(statusFilter === "Em Negociação")}>
+              Em negociação
+            </button>
+          </div>
+        </div>
 
-      {/* Interactive Prospecting Table */}
-      <section aria-label="Tabela de prospecção" className="solid-panel overflow-hidden">
         {filteredLeads.length === 0 ? (
-          <div className="p-10 text-center flex flex-col items-center gap-2.5">
-            <div className="w-11 h-11 rounded-[14px] glass-tile flex items-center justify-center">
-              <Briefcase className="h-5 w-5 text-[#A8B5B3]" strokeWidth={1.5} />
-            </div>
+          <div className="py-10 text-center flex flex-col items-center gap-2.5 rounded-xl bg-[#0B1417]/50 border border-white/[.06]">
+            <Briefcase className="h-5 w-5 text-[#A8B5B3]" strokeWidth={1.5} />
             <p className="text-[14px] font-medium text-[#F4F7F6]">
-              {data.leads.length === 0
-                ? "Nenhum lead de prospecção cadastrado ainda."
-                : "Nenhum lead encontrado neste status."}
+              {leads.length === 0 ? "Nenhum lead de prospecção cadastrado ainda." : "Nenhum lead neste status."}
             </p>
             <p className="text-[13px] text-sec max-w-md">
-              Nenhum dado comercial é inventado. Cadastre no formulário acima suas empresas
-              prospectadas com o link do{" "}
-              <span className="font-mono-code text-[12px] text-[#F4F7F6]">/analisador/</span> e o
-              diagnóstico em Markdown.
+              Nenhum dado comercial é inventado. Use “Registrar lead” com o link do{" "}
+              <span className="font-mono-code text-[12px] text-[#F4F7F6]">/analisador/</span> e o diagnóstico em
+              Markdown.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto p-6">
+          <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[rgba(255,255,255,0.08)] text-[12px] font-medium text-sec">
-                  <th scope="col" className="py-2.5 pr-3">
-                    Empresa / Segmento
-                  </th>
-                  <th scope="col" className="py-2.5 px-3">
-                    Dor Identificada
-                  </th>
-                  <th scope="col" className="py-2.5 px-3">
-                    Diagnóstico
-                  </th>
-                  <th scope="col" className="py-2.5 px-3">
-                    Status
-                  </th>
-                  <th scope="col" className="py-2.5 px-3">
-                    Próximo Passo
-                  </th>
-                  <th scope="col" className="py-2.5 pl-3 text-right">
-                    Ações
-                  </th>
+                <tr className="border-b border-white/[.08]">
+                  <th scope="col" className={thClass}>Empresa / Segmento</th>
+                  <th scope="col" className={thClass}>Dor identificada</th>
+                  <th scope="col" className={thClass}>Diagnóstico</th>
+                  <th scope="col" className={thClass}>Status</th>
+                  <th scope="col" className={thClass}>Próximo passo</th>
+                  <th scope="col" className={`${thClass} text-right pr-0`}>Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[rgba(255,255,255,0.06)] text-[13px]">
+              <tbody className="divide-y divide-white/[.06] text-[13px]">
                 {filteredLeads.map((lead) => (
                   <tr
                     key={lead.id}
                     className="table-row-48 hover:bg-white/[0.03] transition-colors"
                   >
-                    <td className="py-3 pr-3">
+                    <td className="py-3 pr-4">
                       <span className="text-[#F4F7F6] font-medium block">
                         {lead.company_name}
                       </span>
                       <span className="text-[12px] text-sec">{lead.segment_channel}</span>
                     </td>
-                    <td className="py-3 px-3 text-sec max-w-xs">{lead.identified_pain}</td>
-                    <td className="py-3 px-3 whitespace-nowrap">
+                    <td className="py-3 pr-4 text-sec max-w-xs">{lead.identified_pain}</td>
+                    <td className="py-3 pr-4 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
                         {lead.diagnostic_url && (
                           <a
@@ -788,7 +836,7 @@ export default function OutboundPage() {
                         </button>
                       </div>
                     </td>
-                    <td className="py-3 px-3">
+                    <td className="py-3 pr-4">
                       <select
                         aria-label={`Status de ${lead.company_name}`}
                         value={lead.status}
@@ -806,7 +854,7 @@ export default function OutboundPage() {
                         ))}
                       </select>
                     </td>
-                    <td className="py-3 px-3">
+                    <td className="py-3 pr-4">
                       <div className="text-[#F4F7F6]">{lead.next_step || "—"}</div>
                       {lead.next_step_date && (
                         <div className="font-mono-code text-[12px] text-[#F0A868] tabular-nums">
@@ -814,7 +862,7 @@ export default function OutboundPage() {
                         </div>
                       )}
                     </td>
-                    <td className="py-3 pl-3 text-right whitespace-nowrap">
+                    <td className="py-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
@@ -852,7 +900,7 @@ export default function OutboundPage() {
           aria-modal="true"
           aria-label="Editor de Diagnóstico Markdown"
         >
-          <div className="glass-surface rounded-[20px] max-w-3xl w-full max-h-[85vh] flex flex-col p-6 gap-4">
+          <div className="solid-deep rounded-[20px] max-w-3xl w-full max-h-[85vh] flex flex-col p-6 gap-4">
             <div className="flex items-start justify-between gap-3 border-b border-[rgba(255,255,255,0.12)] pb-3.5">
               <div className="min-w-0">
                 <h2 className="text-[16px] heading-tight text-[#F4F7F6] truncate">
@@ -866,7 +914,7 @@ export default function OutboundPage() {
                 type="button"
                 aria-label="Fechar"
                 onClick={() => setModalLead(null)}
-                className="w-8 h-8 rounded-full glass-tile flex items-center justify-center text-[#F4F7F6] hover:border-[rgba(255,255,255,0.28)] cursor-pointer shrink-0 transition-colors"
+                className="w-8 h-8 rounded-full bg-[#0F1B1F] border border-white/15 flex items-center justify-center text-[#F4F7F6] hover:border-[rgba(255,255,255,0.28)] cursor-pointer shrink-0 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -927,8 +975,6 @@ export default function OutboundPage() {
             </div>
           </div>
         </div>
-      )}
-        </>
       )}
     </div>
   );

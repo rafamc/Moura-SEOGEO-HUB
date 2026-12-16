@@ -276,18 +276,15 @@ export function MultichannelGenerator({
   const wordCount = countWords(activeText);
 
   return (
-    <section id="motor-multicanal" aria-label="Motor Multicanal" className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <Sparkles className="h-5 w-5 text-[#D77E36] shrink-0" strokeWidth={1.5} />
-          <div>
-            <h2 className="text-[18px] leading-[24px] heading-tight text-[#F4F7F6]">
-              Motor Multicanal (SEO + GEO + Social)
-            </h2>
-            <p className="text-[13px] text-sec">
-              Transforme oportunidades do Search Console em estrutura pronta para Blog, LinkedIn Nativo e Carrossel respeitando regras de silo e schema.
-            </p>
-          </div>
+    <section id="motor-multicanal" aria-label="Gerador multicanal" className="space-y-5 scroll-mt-24">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <p className="rf-label text-[#A8B5B3] mb-1.5">SEO + GEO + Social</p>
+          <h2 className="text-[22px] font-normal text-[#F4F7F6]">Gerador multicanal</h2>
+          <div className="h-px w-12 bg-[#D77E36] mt-2" />
+          <p className="text-[13px] text-sec mt-2.5 max-w-[640px]">
+            Transforme oportunidades do Search Console em estrutura pronta para Blog, LinkedIn Nativo e Carrossel respeitando regras de silo e schema.
+          </p>
         </div>
         {initialTema && (
           <span className="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-medium bg-[rgba(215,126,54,0.18)] text-[#F0A868] border border-[#D77E36]/40 self-start sm:self-auto">
@@ -298,7 +295,7 @@ export function MultichannelGenerator({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left: Briefing Form on Solid Panel */}
-        <div className="lg:col-span-5 solid-panel p-6 flex flex-col gap-4">
+        <div className="lg:col-span-5 glass-2 p-6 flex flex-col gap-4">
           <h3 className="text-[15px] heading-tight text-[#F4F7F6]">
             Motor Multicanal — Briefing
           </h3>

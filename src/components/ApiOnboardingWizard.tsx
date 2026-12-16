@@ -32,6 +32,13 @@ import type {
 } from "@/lib/types";
 import { useAppContext } from "./AppProvider";
 import { HelpTooltip } from "./HelpTooltip";
+import LightBox from "./LightBox";
+
+/** Mostra só a inicial e o domínio do e-mail (ex.: r•••@gmail.com). */
+function maskEmail(email: string): string {
+  const [user, domain] = email.split("@");
+  return domain ? `${user.slice(0, 1)}•••@${domain}` : email;
+}
 
 interface ApiOnboardingWizardProps {
   site: SiteRecord;
@@ -589,7 +596,7 @@ export function ApiOnboardingWizard({ site, initialNotice }: ApiOnboardingWizard
 
   function renderOAuthConnectionCard() {
     return (
-      <div className="solid-panel p-6 flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="h-10 w-10 rounded-xl glass-tile flex items-center justify-center shrink-0">
@@ -610,18 +617,18 @@ export function ApiOnboardingWizard({ site, initialNotice }: ApiOnboardingWizard
           <span
             className={`px-3 py-1 rounded-full text-[12px] font-medium self-start sm:self-auto inline-flex items-center gap-1.5 ${
               googleOAuth.connected
-                ? "bg-emerald-500/15 border border-emerald-400/40 text-emerald-200"
+                ? "bg-[#3E7788] text-[#F4F7F6]"
                 : "border border-[#D77E36]/60 bg-[#D77E36]/15 text-[#F6BA85]"
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                googleOAuth.connected ? "bg-emerald-400" : "bg-[#D77E36]"
+                googleOAuth.connected ? "bg-[#7FB8C9]" : "bg-[#D77E36]"
               }`}
             />
             <span>
               {googleOAuth.connected
-                ? `Conectado (${googleOAuth.googleEmail})`
+                ? `Conectado (${maskEmail(googleOAuth.googleEmail ?? "")})`
                 : googleOAuth.status === "revoked"
                   ? "Acesso revogado — reconectar"
                   : "Aguardando conexão OAuth"}
@@ -891,78 +898,130 @@ export function ApiOnboardingWizard({ site, initialNotice }: ApiOnboardingWizard
   ].filter(Boolean).length;
 
   const currentStepMeta = STEPS[step - 1];
+  const healthItems = [
+    {
+      name: "Google OAuth 2.0",
+      detail: googleOAuth.connected ? "analytics.readonly · webmasters.readonly" : "não autorizado",
+      ok: googleOAuth.connected,
+    },
+    {
+      name: "Google Analytics 4",
+      detail: siteConfig.ga4PropertyId ? `propriedade ${siteConfig.ga4PropertyId}` : "propriedade não definida",
+      ok: Boolean(siteConfig.ga4PropertyId && /^\d{6,12}$/.test(siteConfig.ga4PropertyId)),
+    },
+    {
+      name: "Search Console",
+      detail: siteConfig.gscSiteUrl || "propriedade não definida",
+      ok: Boolean(siteConfig.gscSiteUrl),
+    },
+    {
+      name: "WordPress REST",
+      detail: site.wp_rest_url || "endpoint não definido",
+      ok: Boolean(site.wp_rest_url),
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Top Progress Overview */}
-      <section className="glass-surface rounded-[20px] p-5 flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* FAIXA 1 — Box de Luz: autorização OAuth (7) + Saúde das integrações (Vidro 2.0, 5) */}
+      <section aria-label="Conexão Google" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <LightBox
+          photo="escritorio-entardecer"
+          alt="Escritório ao entardecer com estação de trabalho conectada"
+          priority
+          className="lg:col-span-7 min-h-[260px]"
+        >
           <div>
-            <div className="flex items-center gap-2">
-              <PlugZap className="h-4 w-4 text-[#D77E36]" strokeWidth={1.75} />
-              <h2 className="text-[16px] heading-tight text-[#F4F7F6]">
-                Assistente de Onboarding de APIs —{" "}
-                <span className="font-mono-code text-[#F0A868]">{site.slug}</span>
-              </h2>
-              <HelpTooltip
-                align="left"
-                title="Google OAuth 2.0 + Supabase"
-                text="Sem arquivos JSON em disco. Cada site conecta sua conta Google via OAuth 2.0 com descoberta automática de propriedades GA4/GSC e token criptografado em AES-256-GCM."
-              />
-            </div>
-            <p className="text-[13px] text-sec mt-1">
-              Conecte o Google OAuth 2.0, selecione GA4 e Search Console nos seletores automáticos e
-              sincronize as 10 métricas reais de{" "}
-              <strong className="font-medium text-[#F4F7F6]">{site.slug}</strong>.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 rounded-full glass-tile text-[12px] font-medium text-[#F4F7F6] tabular-nums">
-              {completedCore}/4 configuradas
-            </span>
-            <Link
-              href="/auditoria?tab=integracoes"
-              className="btn-secondary px-3.5 py-1.5 text-[12px] inline-flex items-center gap-1.5"
-            >
-              <span>Ver checklist completo</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-
-        {/* 5-Step Clickable Stepper */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-          {STEPS.map((s) => {
-            const active = step === s.num;
-            const done = stepDone[s.num];
-            return (
-              <button
-                key={s.num}
-                type="button"
-                onClick={() => {
-                  setStep(s.num);
-                  setFeedback(null);
-                }}
-                className={`rounded-[14px] px-3.5 py-3 text-left border transition-all duration-150 cursor-pointer flex items-center justify-between gap-2 ${
-                  active
-                    ? "bg-[#234048] border-[#D77E36] text-[#F4F7F6]"
-                    : "bg-[rgba(15,27,31,0.55)] border-[rgba(255,255,255,0.10)] text-sec hover:border-[rgba(255,255,255,0.24)] hover:text-[#F4F7F6]"
+            <p className="rf-label text-[#F4F7F6]/85">Autorização OAuth 2.0</p>
+            <div className="h-px w-12 bg-[#D77E36] mt-2.5 mb-4" />
+            <h2 className="text-[28px] font-normal text-[#F4F7F6] leading-tight">Conectar Conta Google</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-2.5">
+              {googleOAuth.connected && googleOAuth.googleEmail && (
+                <span className="px-3 py-1 rounded-full bg-[#0F1B1F]/70 border border-white/15 font-mono-code text-[12px] text-[#F4F7F6]">
+                  {maskEmail(googleOAuth.googleEmail)}
+                </span>
+              )}
+              <span
+                className={`px-3 py-1 rounded-full text-[12px] font-medium ${
+                  googleOAuth.connected
+                    ? "bg-[#3E7788] text-[#F4F7F6]"
+                    : "border border-[#D77E36]/60 bg-[#D77E36]/15 text-[#F6BA85]"
                 }`}
               >
-                <span className="text-[12px] font-medium truncate">{s.shortTitle}</span>
-                {done ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                {googleOAuth.connected
+                  ? "Sessão OAuth ativa"
+                  : googleOAuth.status === "revoked"
+                    ? "Acesso revogado — reconectar"
+                    : "Aguardando conexão"}
+              </span>
+            </div>
+            {!googleOAuth.oauthConfigured && (
+              <p className="mt-3 text-[12px] text-[#F6BA85] max-w-[520px]">
+                Credenciais OAuth ainda não configuradas no servidor (veja o passo 01).
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleConnectGoogle}
+              className="btn-amber h-10 px-5 text-[13px] inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span>{googleOAuth.connected ? "Reconectar Google" : "Conectar Google"}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+            {googleOAuth.connected && (
+              <button
+                type="button"
+                disabled={testingGoogle || syncingGoogle}
+                onClick={() => void runGoogleTest(true)}
+                className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {syncingGoogle ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <span
-                    className={`h-2 w-2 rounded-full shrink-0 ${
-                      active ? "bg-[#D77E36]" : "bg-[rgba(255,255,255,0.22)]"
-                    }`}
-                  />
+                  <RefreshCw className="h-4 w-4 text-[#F0A868]" />
                 )}
+                <span>Sincronizar dados reais</span>
               </button>
-            );
-          })}
-        </div>
+            )}
+          </div>
+        </LightBox>
+
+        <article className="glass-2 rf-card lg:col-span-5 p-6 flex flex-col justify-between gap-5">
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[22px] font-normal text-[#F4F7F6]">Saúde das integrações</h2>
+                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+              </div>
+              <span className="text-[12px] text-[#F4F7F6]/80 tabular-nums whitespace-nowrap mt-1.5">
+                {completedCore}/4 configuradas
+              </span>
+            </div>
+            <ul className="mt-4 divide-y divide-white/10">
+              {healthItems.map((item) => (
+                <li key={item.name} className="py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[14px] text-[#F4F7F6]">{item.name}</div>
+                    <div className="text-[12px] text-[#F4F7F6]/70 truncate font-mono-code">{item.detail}</div>
+                  </div>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
+                      item.ok ? "bg-[#3E7788] text-[#F4F7F6]" : "border border-[#D77E36]/60 text-[#F6BA85]"
+                    }`}
+                  >
+                    {item.ok ? "Ativa" : "Pendente"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Link href="/auditoria?tab=integracoes" className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#F0A868] hover:underline self-start">
+            <span>Ver checklist completo</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </article>
       </section>
 
       {/* Feedback Banner */}
@@ -990,12 +1049,62 @@ export function ApiOnboardingWizard({ site, initialNotice }: ApiOnboardingWizard
         </div>
       ) : (
         <section className="solid-panel p-6 flex flex-col gap-6">
-          <div className="border-b border-[rgba(255,255,255,0.08)] pb-4">
-            <span className="text-[11px] uppercase tracking-wider text-[#F0A868] font-medium">
-              Etapa {step} de 5
-            </span>
-            <h3 className="text-[20px] heading-tight text-[#F4F7F6] mt-0.5">
-              {currentStepMeta.title}
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-[22px] font-normal text-[#F4F7F6]">Assistente de configuração</h2>
+                <HelpTooltip
+                  align="left"
+                  title="Google OAuth 2.0 + Supabase"
+                  text="Sem arquivos JSON em disco. Cada site conecta sua conta Google via OAuth 2.0 com descoberta automática de propriedades GA4/GSC e token criptografado em AES-256-GCM."
+                />
+              </div>
+              <div className="h-px w-12 bg-[#D77E36] mt-2" />
+            </div>
+            <span className="font-mono-code text-[12px] text-[#F0A868] mt-1.5">{site.slug}</span>
+          </div>
+
+          {/* Linha do tempo 01–05 (clicável) */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 items-stretch">
+            {STEPS.map((s) => {
+              const active = step === s.num;
+              const done = stepDone[s.num];
+              return (
+                <button
+                  key={s.num}
+                  type="button"
+                  aria-current={active ? "step" : undefined}
+                  onClick={() => {
+                    setStep(s.num);
+                    setFeedback(null);
+                  }}
+                  className={`rounded-[14px] px-4 py-3 text-left border transition-colors duration-150 cursor-pointer flex flex-col gap-1.5 ${
+                    active
+                      ? "bg-[#234048] border-[#7FB8C9]/50"
+                      : "bg-[#0B1417] border-white/[.08] hover:border-white/25"
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className={`font-mono-code text-[13px] tabular-nums ${active ? "text-[#F0A868]" : "text-[#A8B5B3]"}`}>
+                      {String(s.num).padStart(2, "0")}
+                    </span>
+                    {done ? (
+                      <span className="text-[11px] text-[#F0A868] whitespace-nowrap">Concluído</span>
+                    ) : active ? (
+                      <span className="text-[11px] text-[#7FB8C9] whitespace-nowrap">Atual</span>
+                    ) : null}
+                  </span>
+                  <span className={`text-[13px] font-medium ${active ? "text-[#F4F7F6]" : "text-sec"}`}>
+                    {s.shortTitle.replace(/^\d+\.\s*/, "")}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pt-5 border-t border-white/[.08]">
+            <h3 className="text-[18px] font-medium text-[#F4F7F6]">
+              Passo {String(step).padStart(2, "0")} · {currentStepMeta.title}
             </h3>
             <p className="text-[13px] text-sec mt-1">{currentStepMeta.subtitle}</p>
           </div>

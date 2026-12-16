@@ -70,17 +70,17 @@ function OnboardingContent() {
   const isClient = role === "client";
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[26px] sm:text-[28px] leading-tight heading-tight text-[#F4F7F6]">
-          {isClient ? "Conectar Conta Google" : "Onboarding & APIs"}
-        </h1>
-        <p className="text-[14px] text-sec mt-1">
+    <div className="flex flex-col gap-8">
+      {/* CABEÇALHO — rótulo + display (Stitch) */}
+      <section className="flex flex-col gap-2">
+        <p className="rf-label text-[#A8B5B3]">Integrações · {activeSite.slug}</p>
+        <h1 className="rf-display text-[#F4F7F6]">{isClient ? "Conectar Conta Google" : "Onboarding & APIs"}</h1>
+        <p className="text-[14px] text-sec max-w-[680px]">
           {isClient
-            ? "Conecte sua conta do Google Analytics 4 e Google Search Console com acesso somente-leitura, selecione suas propriedades e sincronize os dados reais."
-            : "Conecte o Google OAuth 2.0 (GA4 + Search Console), descubra propriedades automaticamente, sincronize as 10 métricas reais e configure WordPress/Looker."}
+            ? "Conecte sua conta do Google Analytics 4 e do Search Console com acesso somente-leitura, selecione suas propriedades e sincronize os dados reais."
+            : "Conexão Google OAuth 2.0 (GA4 + Search Console), descoberta automática de propriedades, as 10 métricas reais e WordPress REST para o site ativo."}
         </p>
-      </div>
+      </section>
 
       <ApiOnboardingWizard site={activeSite} initialNotice={oauthNotice} />
 
