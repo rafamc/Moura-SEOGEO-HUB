@@ -273,12 +273,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`min-w-0 flex items-center gap-2.5 pl-3 py-2 text-[13px] whitespace-nowrap ${
+                    title={item.label}
+                    className={`min-w-0 flex items-center gap-2.5 pl-3 py-2 text-[13px] ${
                       active ? "text-[#F4F7F6] font-medium" : "text-[#A8B5B3] hover:text-[#F4F7F6]"
                     }`}
                   >
                     <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.5} aria-hidden="true" />
-                    <span className="truncate">{item.label}</span>
+                    {/* Quebra em até 2 linhas em vez de cortar com "…" (menu de 248px) */}
+                    <span className="line-clamp-2 leading-[1.25]">{item.label}</span>
                   </Link>
                   <HelpTooltip align="left" title={item.label} text={item.help} />
                 </div>

@@ -33,6 +33,7 @@ import {
   YAxis,
 } from "recharts";
 import { useAppContext } from "@/components/AppProvider";
+import LightBox from "@/components/LightBox";
 import type { DashboardPayload, SiteAnnotationRecord } from "@/lib/types";
 
 function formatDateBr(iso: string | null): string {
@@ -400,21 +401,24 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      {/* Page Header — rótulo + display 40/300 (Stitch) */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <h1 className="text-[26px] sm:text-[28px] leading-tight heading-tight text-[#F4F7F6]">
+          <p className="rf-label text-[#A8B5B3] mb-2">
+            {isClientView ? "Resumo de resultados do site" : `Visão estratégica · ${data.site.slug}`}
+          </p>
+          <h1 className="rf-display text-[#F4F7F6] mb-2">
             {isClientView ? "Resumo de Resultados do Site" : "Painel Principal"}
           </h1>
-          <p className="text-[14px] text-sec mt-1">
+          <p className="text-[14px] text-sec">
             {isClientView
               ? `Leitura direta dos últimos 30 dias em ${data.site.slug} em comparação com o período anterior.`
-              : "Monitoramento de busca orgânica, conversões GA4, visibilidade em IAs e marcos editoriais."}
+              : "Busca orgânica, conversões GA4, visibilidade em IAs e marcos editoriais — últimos 30 dias."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="px-3 py-1.5 rounded-full glass-tile text-[12px] font-medium text-sec tabular-nums">
+          <span className="px-3 py-1.5 rounded-full bg-[#1A2E36] border border-white/15 text-[12px] font-medium text-sec tabular-nums">
             Janela: 30 dias
           </span>
           {!isClientView && (
@@ -429,16 +433,134 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Top Operational Strip: 3 Glass Cards (Strategic View Only) */}
+      {/* FAIXA 1 (Strategic): Box de Luz 7 cols + 2 KPIs Vidro 2.0 5 cols */}
+      {!isClientView && data.hasMetrics && (
+        <section
+          aria-label="Indicadores principais"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+        >
+          <LightBox
+            photo="escritorio-entardecer"
+            alt="Mesa de trabalho ao entardecer com notebook e gráficos de busca"
+            priority
+            className="lg:col-span-7 min-h-[340px]"
+          >
+            <div>
+              <p className="rf-label text-[#F4F7F6]/85">Cliques vindos do Google</p>
+              <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
+              <div className="mt-5 flex flex-wrap items-baseline gap-3">
+                <span className="rf-kpi text-[#F4F7F6]">
+                  {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
+                </span>
+                <span className="text-[13px] text-[#F4F7F6]/80">cliques orgânicos</span>
+                {clicksDelta !== null && (
+                  <span
+                    className={`inline-flex items-center rounded-full bg-[#0F1B1F]/70 border border-white/15 px-2.5 py-0.5 text-[13px] font-medium tabular-nums whitespace-nowrap ${
+                      clicksDelta >= 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"
+                    }`}
+                  >
+                    {clicksDelta >= 0 ? "↑ +" : "↓ "}
+                    {clicksDelta.toFixed(1).replace(".", ",")}%
+                  </span>
+                )}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2.5 tabular-nums">
+                <span className="inline-flex items-center rounded-full bg-[#0F1B1F]/55 border border-white/15 px-3.5 py-1 text-[13px] text-[#F4F7F6] whitespace-nowrap">
+                  Sem marca {data.metrics.brandSplit.nonBrandPct}%
+                </span>
+                <span className="inline-flex items-center rounded-full bg-[#0F1B1F]/55 border border-white/15 px-3.5 py-1 text-[13px] text-[#F4F7F6] whitespace-nowrap">
+                  Com marca {data.metrics.brandSplit.brandPct}%
+                </span>
+              </div>
+            </div>
+            <div className="flex items-end justify-between gap-4">
+              <p className="text-[12px] text-[#F4F7F6]/75 max-w-[220px]">
+                Tendência dos últimos 14 dias · série completa com marcos no painel 1 abaixo.
+              </p>
+              <ClientSparkline values={sparklineClicks} id="lightboxSparkClicks" accent="#E8924A" />
+            </div>
+          </LightBox>
+
+          <div className="lg:col-span-5 flex flex-col gap-6">
+            {/* Vidro 2.0 #1: Contatos */}
+            <article className="glass-2 rf-card flex-1 p-6 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[16px] font-medium text-[#F4F7F6]">Contatos gerados pelo site</h2>
+                  <Link
+                    href="/dados#checklist-ga4"
+                    title="Checklist de Confiabilidade GA4"
+                    className={`text-[12px] font-medium tabular-nums whitespace-nowrap ${
+                      ga4FullyTrusted ? "text-[#7FB8C9]" : "text-[#F0A868]"
+                    }`}
+                  >
+                    GA4 {ga4CheckedCount}/{data.ga4Checklist.length}
+                  </Link>
+                </div>
+                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                <div className="mt-4 flex items-baseline gap-2.5">
+                  <span className="rf-kpi text-[#F4F7F6]">
+                    {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
+                  </span>
+                  <span className="text-[13px] text-[#F4F7F6]/80">contatos no período</span>
+                </div>
+              </div>
+              <div className="mt-5 grid grid-cols-3 gap-3 pt-4 border-t border-white/10 tabular-nums">
+                <div>
+                  <div className="text-[13px] text-[#F4F7F6]/75">WhatsApp</div>
+                  <div className="text-[20px] text-[#F4F7F6] mt-0.5">{whatsappCount}</div>
+                </div>
+                <div>
+                  <div className="text-[13px] text-[#F4F7F6]/75">Formulário</div>
+                  <div className="text-[20px] text-[#F4F7F6] mt-0.5">{formCount}</div>
+                </div>
+                <div>
+                  <div className="text-[13px] text-[#F4F7F6]/75">Total</div>
+                  <div className="text-[20px] text-[#F0A868] mt-0.5">
+                    {data.metrics.contactEvents.total}
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            {/* Vidro 2.0 #2: Sessões de IAs (GEO) */}
+            <article className="glass-2 rf-card flex-1 p-6 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[16px] font-medium text-[#F4F7F6]">Sessões vindas de IAs</h2>
+                  <span className="inline-flex items-center rounded-full bg-[#1A2E36] border border-[#7FB8C9]/40 px-2.5 py-0.5 text-[12px] font-medium text-[#7FB8C9]">
+                    GEO
+                  </span>
+                </div>
+                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+              </div>
+              <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
+                <span className="rf-kpi text-[#F4F7F6]">
+                  {data.metrics.aiSessions.totalSessions.toLocaleString("pt-BR")}
+                </span>
+                <span className="text-[13px] text-[#F4F7F6]/80">sessões de ChatGPT, Gemini & cia.</span>
+              </div>
+              <div className="mt-3 flex items-center justify-between text-[13px] text-[#F4F7F6]/80 tabular-nums">
+                <span>{data.metrics.aiSessions.bySource.length} fontes de IA identificadas</span>
+                <span className="text-[#F0A868] whitespace-nowrap">
+                  {data.metrics.aiSessions.totalContacts} contatos
+                </span>
+              </div>
+            </article>
+          </div>
+        </section>
+      )}
+
+      {/* FAIXA 2 (Strategic): operação em painéis sólidos, pesos 5 / 4 / 3 */}
       {!isClientView && (
         <section
           aria-label="Resumo operacional"
-          className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 items-stretch"
         >
-          {/* Glass Card #1: Cadência Editorial */}
-          <article className="md:col-span-4 glass-surface rounded-[20px] p-5 flex flex-col justify-between gap-3">
+          {/* Cadência Editorial */}
+          <article className="lg:col-span-5 solid-panel rf-card p-6 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+              <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                 Cadência Editorial ({data.cadence.cadenceLabel})
               </h2>
               <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6] tabular-nums">
@@ -485,10 +607,10 @@ export default function DashboardPage() {
             </Link>
           </article>
 
-          {/* Glass Card #2: Red Flags SEO/GEO */}
-          <article className="md:col-span-4 glass-surface rounded-[20px] p-5 flex flex-col justify-between gap-3">
+          {/* Red Flags SEO/GEO — painel sólido mais escuro */}
+          <article className="lg:col-span-4 solid-deep rf-card p-6 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] heading-tight text-[#F4F7F6] flex items-center gap-2">
+              <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6] flex items-center gap-2">
                 <ShieldAlert className="h-4 w-4 text-[#D77E36]" />
                 <span>Red Flags SEO/GEO</span>
               </h2>
@@ -545,10 +667,10 @@ export default function DashboardPage() {
             </Link>
           </article>
 
-          {/* Glass Card #3: Marcos Históricos */}
-          <article className="md:col-span-4 glass-surface rounded-[20px] p-5 flex flex-col justify-between gap-3">
+          {/* Marcos Históricos */}
+          <article className="md:col-span-2 lg:col-span-3 solid-panel rf-card p-6 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] heading-tight text-[#F4F7F6] flex items-center gap-2">
+              <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6] flex items-center gap-2">
                 <Info className="h-4 w-4 text-[#3E7788]" />
                 <span>Marcos Históricos ({data.annotations.length})</span>
               </h2>
@@ -834,7 +956,7 @@ export default function DashboardPage() {
             <section className="lg:col-span-7 solid-panel p-6 flex flex-col gap-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                     1. Cliques orgânicos
                   </h2>
                   <p className="text-[13px] text-sec">
@@ -899,7 +1021,7 @@ export default function DashboardPage() {
             {/* Metric 2: Cliques sem marca vs. com marca */}
             <section className="lg:col-span-5 solid-panel p-6 flex flex-col justify-between gap-4">
               <div>
-                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                   2. Cliques sem marca vs. com marca
                 </h2>
                 <p className="text-[13px] text-sec">
@@ -962,7 +1084,7 @@ export default function DashboardPage() {
             <section className="lg:col-span-7 solid-panel p-6 flex flex-col gap-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                     3. Consultas em posição {oppRange === "8-20" ? "8 a 20" : "4 a 15"}
                   </h2>
                   <p className="text-[13px] text-sec">
@@ -1072,7 +1194,7 @@ export default function DashboardPage() {
             <section className="lg:col-span-5 solid-panel p-6 flex flex-col gap-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                     4. Posição das consultas-alvo
                   </h2>
                   <p className="text-[13px] text-sec">
@@ -1160,7 +1282,7 @@ export default function DashboardPage() {
             {/* Metric 5: CTR em páginas com alta impressão */}
             <section className="lg:col-span-4 solid-panel p-6 flex flex-col gap-4">
               <div>
-                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                   5. CTR em páginas com alta impressão
                 </h2>
                 <p className="text-[13px] text-sec">
@@ -1223,7 +1345,7 @@ export default function DashboardPage() {
             {/* Metric 6: Maiores altas e quedas por página */}
             <section className="lg:col-span-4 solid-panel p-6 flex flex-col gap-4">
               <div>
-                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                   6. Maiores altas e quedas por página
                 </h2>
                 <p className="text-[13px] text-sec">
@@ -1279,7 +1401,7 @@ export default function DashboardPage() {
             {/* Metric 7: Páginas com primeira impressão */}
             <section className="lg:col-span-4 solid-panel p-6 flex flex-col gap-4">
               <div>
-                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                   7. Páginas com primeira impressão
                 </h2>
                 <p className="text-[13px] text-sec">URLs recém-visíveis no Google</p>
@@ -1323,7 +1445,7 @@ export default function DashboardPage() {
             <section className="lg:col-span-5 solid-panel p-6 flex flex-col gap-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                     8. Eventos de contato (GA4)
                   </h2>
                   <p className="text-[13px] text-sec">Conversões registradas no período</p>
@@ -1361,7 +1483,7 @@ export default function DashboardPage() {
                 {data.metrics.contactEvents.byEvent.map((ev) => (
                   <div
                     key={ev.eventName}
-                    className="glass-surface rounded-[16px] p-3.5 flex flex-col gap-1"
+                    className="glass-tile rounded-[14px] p-3.5 flex flex-col gap-1"
                   >
                     <span
                       className="font-mono-code text-[11px] text-sec truncate"
@@ -1379,7 +1501,7 @@ export default function DashboardPage() {
             {/* Metric 9: Contato por página de entrada */}
             <section className="lg:col-span-7 solid-panel p-6 flex flex-col gap-4">
               <div>
-                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                   9. Contato por página de entrada
                 </h2>
                 <p className="text-[13px] text-sec">
@@ -1441,7 +1563,7 @@ export default function DashboardPage() {
           <section className="solid-panel p-6 flex flex-col gap-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-[15px] heading-tight text-[#F4F7F6]">
+                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
                   10. Sessões vindas de IAs (GEO)
                 </h2>
                 <p className="text-[13px] text-sec">
