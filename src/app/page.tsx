@@ -747,25 +747,31 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* EMPTY STATE — Screen 8 (Strictly zero invented numbers) */}
+      {/* EMPTY STATE — Screen 8: faixa 7/5 (Box de Luz + sólido). Zero números inventados */}
       {!data.hasMetrics ? (
-        <div className="py-6 sm:py-10 flex items-center justify-center">
-          <section
-            aria-label="Estado vazio"
-            className="glass-surface rounded-[20px] p-8 sm:p-10 max-w-xl w-full flex flex-col items-center text-center gap-5"
+        <section
+          aria-label="Estado vazio"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+        >
+          <LightBox
+            photo="notebook-conexoes"
+            alt="Notebook aguardando a conexão das fontes de dados"
+            priority
+            className="lg:col-span-7 min-h-[340px]"
           >
-            <div className="w-12 h-12 rounded-[14px] glass-tile flex items-center justify-center">
-              <Upload className="h-6 w-6 text-[#F4F7F6]" strokeWidth={1.5} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <h2 className="text-[22px] leading-[28px] heading-tight text-[#F4F7F6]">
+            <div>
+              <p className="rf-label text-[#F4F7F6]/85">Site sem dados de tráfego</p>
+              <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
+              <h2 className="mt-5 text-[22px] leading-[28px] heading-tight text-[#F4F7F6] max-w-[460px]">
                 Aguardando conexão das APIs (GA4 / Search Console) ou CSVs
               </h2>
-              <p className="text-[14px] text-sec leading-relaxed">
-                Nenhum número de tráfego ou conversão é inventado. Os artigos reais, silos, marcos históricos e achados de auditoria já estão carregados — conecte suas APIs gratuitas no Onboarding guiado, importe CSVs manuais ou carregue o conjunto de demonstração sinalizado.
+              <p className="mt-3 text-[14px] text-[#F4F7F6]/80 leading-relaxed max-w-[460px]">
+                Nenhum número de tráfego ou conversão é inventado. Conecte as APIs gratuitas no
+                Onboarding guiado, importe CSVs manuais ou carregue o conjunto de demonstração
+                sinalizado.
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/onboarding"
                 className="btn-amber h-10 px-5 text-[13px] inline-flex items-center justify-center gap-2"
@@ -779,6 +785,7 @@ export default function DashboardPage() {
                     href="/dados"
                     className="btn-secondary h-10 px-5 text-[13px] inline-flex items-center justify-center gap-2"
                   >
+                    <Upload className="h-4 w-4" />
                     <span>Importar CSVs manuais</span>
                   </Link>
                   <button
@@ -788,43 +795,90 @@ export default function DashboardPage() {
                     className="btn-secondary h-10 px-5 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     <FlaskConical className="h-4 w-4 text-[#F0A868]" />
-                    <span>
-                      {busyDemo
-                        ? "Carregando..."
-                        : "Carregar dataset de demonstração (fictício)"}
-                    </span>
+                    <span>{busyDemo ? "Carregando..." : "Carregar demo (fictício)"}</span>
                   </button>
                 </>
               )}
             </div>
-          </section>
-        </div>
-      ) : isClientView ? (
-        /* VISÃO CLIENTE — Screen 2: 2x2 Executive Glass Grid */
-        <section
-          aria-label="Indicadores executivos"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
-        >
-          {/* Client Card 1: Cliques vindos do Google */}
-          <article className="lg:col-span-6 glass-surface rounded-[20px] p-7 sm:p-8 flex flex-col justify-between gap-6">
+          </LightBox>
+
+          {/* Sólido profundo: o que já existe de verdade neste site */}
+          <article className="solid-deep lg:col-span-5 rounded-[20px] p-6 sm:p-7 flex flex-col gap-5">
             <div>
-              <h2 className="text-[18px] heading-tight text-[#F4F7F6]">
-                Cliques vindos do Google
-              </h2>
-              <p className="text-[13px] text-sec mt-1">
-                Visitas orgânicas recebidas nos últimos 30 dias
+              <p className="rf-label text-[#A8B5B3]">Já disponível neste site</p>
+              <p className="text-[13px] text-sec mt-2">
+                Dados editoriais e de auditoria que não dependem do GA4 nem do Search Console.
               </p>
             </div>
-            <div className="flex items-end justify-between gap-4">
-              <div className="tabular-nums">
-                <StaleKpi health={gscHealth}>
-                  <p className="text-[42px] sm:text-[44px] leading-[48px] font-medium text-[#F4F7F6]">
-                    {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
-                  </p>
-                </StaleKpi>
+            <ul className="flex flex-col divide-y divide-white/10 text-[14px] text-[#F4F7F6] tabular-nums">
+              {[
+                { label: "Marcos históricos", value: data.annotations.length, href: "/dados" },
+                { label: "Achados de auditoria abertos", value: data.auditSummary.totalOpen, href: "/auditoria" },
+                { label: "Posts publicados (30 dias)", value: data.cadence.postsLast30Days, href: "/conteudo" },
+                {
+                  label: "Pautas agendadas · ideias",
+                  value: `${data.cadence.upcomingPlanned.length} · ${data.cadence.ideasCount}`,
+                  href: "/conteudo",
+                },
+                {
+                  label: "Checklist de coleta GA4",
+                  value: `${ga4CheckedCount}/${data.ga4Checklist.length}`,
+                  href: "/dados#checklist-ga4",
+                },
+              ].map((item) => (
+                <li key={item.label} className="py-2.5 first:pt-0 last:pb-0">
+                  {isAdmin ? (
+                    <Link
+                      href={item.href}
+                      className="flex items-baseline justify-between gap-3 hover:text-[#F0A868] transition-colors"
+                    >
+                      <span>{item.label}</span>
+                      <span className="text-[#F4F7F6] font-medium shrink-0">{item.value} →</span>
+                    </Link>
+                  ) : (
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span>{item.label}</span>
+                      <span className="font-medium shrink-0">{item.value}</span>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </article>
+        </section>
+      ) : isClientView ? (
+        /* VISÃO CLIENTE — Screen 2: faixas 7/5 + 5/7 (LightBox + Vidro 2.0 + sólidos) */
+        <div className="flex flex-col gap-6">
+          {/* FAIXA 1: Box de Luz (cliques) 7 cols + Vidro 2.0 (contatos) 5 cols */}
+          <section
+            aria-label="Indicadores executivos"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+          >
+            <LightBox
+              photo="reuniao-diagnostico"
+              alt="Reunião de apresentação de resultados com o cliente"
+              priority
+              className="lg:col-span-7 min-h-[300px]"
+            >
+              <div>
+                <p className="rf-label text-[#F4F7F6]/85">Cliques vindos do Google</p>
+                <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
+                <p className="text-[13px] text-[#F4F7F6]/80 mt-3">
+                  Visitas orgânicas recebidas nos últimos 30 dias
+                </p>
+                <div className="mt-4 flex flex-wrap items-baseline gap-3 tabular-nums">
+                  <StaleKpi health={gscHealth}>
+                    <span className="rf-kpi text-[#F4F7F6]">
+                      {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
+                    </span>
+                    <span className="text-[13px] text-[#F4F7F6]/80">visitas</span>
+                  </StaleKpi>
+                </div>
+              </div>
+              <div className="flex items-end justify-between gap-4">
                 {clicksDelta !== null ? (
                   <span
-                    className={`text-[13px] font-medium mt-1.5 inline-flex items-center gap-1 ${
+                    className={`inline-flex items-center gap-1 rounded-full bg-[#0F1B1F]/70 border border-white/15 px-3 py-1 text-[13px] font-medium tabular-nums ${
                       clicksDelta >= 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"
                     }`}
                   >
@@ -838,145 +892,150 @@ export default function DashboardPage() {
                       : `${clicksDelta.toFixed(1).replace(".", ",")}% vs período anterior`}
                   </span>
                 ) : (
-                  <span className="text-[13px] text-sec mt-1.5 block">
-                    Total de cliques registrados no Google
+                  <span className="text-[12px] text-[#F4F7F6]/75">
+                    Sem período anterior para comparar.
                   </span>
                 )}
+                <ClientSparkline values={sparklineClicks} id="clientSparkClicks" accent="#E8924A" />
               </div>
-              <ClientSparkline values={sparklineClicks} id="clientSparkClicks" accent="#3E7788" />
-            </div>
-          </article>
+            </LightBox>
 
-          {/* Client Card 2: Páginas que mais cresceram e caíram */}
-          <article className="lg:col-span-6 glass-surface rounded-[20px] p-7 sm:p-8 flex flex-col justify-between gap-6">
-            <div>
-              <h2 className="text-[18px] heading-tight text-[#F4F7F6]">
-                Páginas que mais cresceram e caíram
-              </h2>
-              <p className="text-[13px] text-sec mt-1">
-                Variação de visitas vindas do Google
-              </p>
-              {gscDown && <StaleKpi health={gscHealth} className="mt-3">{null}</StaleKpi>}
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 tabular-nums">
-              <div className="flex flex-col gap-2">
-                <span className="text-[12px] font-medium text-[#7FB8C9] flex items-center gap-1.5">
-                  <TrendingUp className="h-3.5 w-3.5" />
-                  Em alta
-                </span>
-                {data.metrics.pageMovers.risers.length === 0 ? (
-                  <p className="text-[13px] text-sec">Sem comparação anterior.</p>
-                ) : (
-                  data.metrics.pageMovers.risers.slice(0, 3).map((r) => (
-                    <p
-                      key={r.pagePath}
-                      className="text-[13px] text-[#F4F7F6] flex items-baseline justify-between gap-2"
-                      title={r.pagePath}
-                    >
-                      <span className="truncate">{r.postTitle ?? r.pagePath}</span>
-                      <span className="text-[#7FB8C9] font-medium shrink-0">
-                        +{r.deltaClicks}
-                      </span>
-                    </p>
-                  ))
+            {/* Vidro 2.0: Contatos (só dados reais do GA4 — sem série inventada) */}
+            <article className="glass-2 rf-card lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-6">
+              <div>
+                <h2 className="text-[16px] font-medium text-[#F4F7F6]">Contatos gerados pelo site</h2>
+                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                <p className="text-[13px] text-sec mt-3">Cliques no WhatsApp e envios de formulário</p>
+                <div className="mt-4 flex items-baseline gap-2.5 tabular-nums">
+                  <StaleKpi health={ga4Health}>
+                    <span className="rf-kpi text-[#F0A868]">
+                      {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
+                    </span>
+                    <span className="text-[13px] text-[#F4F7F6]/80">contatos</span>
+                  </StaleKpi>
+                </div>
+              </div>
+              <div className={`flex flex-col gap-3 pt-4 border-t border-white/10 tabular-nums ${ga4Down ? "hidden" : ""}`}>
+                {data.metrics.contactEvents.total > 0 && (
+                  <div
+                    className="h-2 w-full rounded-full bg-white/10 overflow-hidden flex"
+                    role="img"
+                    aria-label={`${whatsappCount} pelo WhatsApp e ${Math.max(0, formCount)} por formulário`}
+                  >
+                    <div
+                      className="h-full bg-[#3E7788]"
+                      style={{ width: `${(whatsappCount / data.metrics.contactEvents.total) * 100}%` }}
+                    />
+                    <div className="h-full bg-[#D77E36] flex-1" />
+                  </div>
                 )}
-              </div>
-              <div className="flex flex-col gap-2">
-                <span className="text-[12px] font-medium text-[#F0A868] flex items-center gap-1.5">
-                  <ArrowDownRight className="h-3.5 w-3.5" />
-                  Em queda
-                </span>
-                {data.metrics.pageMovers.fallers.length === 0 ? (
-                  <p className="text-[13px] text-sec">Sem quedas relevantes.</p>
-                ) : (
-                  data.metrics.pageMovers.fallers.slice(0, 3).map((f) => (
-                    <p
-                      key={f.pagePath}
-                      className="text-[13px] text-[#F4F7F6] flex items-baseline justify-between gap-2"
-                      title={f.pagePath}
-                    >
-                      <span className="truncate">{f.postTitle ?? f.pagePath}</span>
-                      <span className="text-[#F0A868] font-medium shrink-0">
-                        {f.deltaClicks}
-                      </span>
-                    </p>
-                  ))
-                )}
-              </div>
-            </div>
-          </article>
-
-          {/* Client Card 3: Páginas novas no Google */}
-          <article className="lg:col-span-6 glass-surface rounded-[20px] p-7 sm:p-8 flex flex-col justify-between gap-6">
-            <div>
-              <h2 className="text-[18px] heading-tight text-[#F4F7F6]">
-                Páginas novas no Google
-              </h2>
-              <p className="text-[13px] text-sec mt-1">
-                Conteúdos que começaram a aparecer nas buscas
-              </p>
-              {gscDown && <StaleKpi health={gscHealth} className="mt-3">{null}</StaleKpi>}
-            </div>
-            {data.metrics.firstImpressionPages.length === 0 ? (
-              <p className="text-[13px] text-sec">
-                Nenhuma página estreante identificada nesta comparação de períodos.
-              </p>
-            ) : (
-              <div className="flex items-end justify-between gap-4">
-                <ul className="flex flex-col gap-2.5 text-[14px] text-[#F4F7F6] tabular-nums min-w-0 flex-1">
-                  {data.metrics.firstImpressionPages.slice(0, 4).map((p, i) => (
-                    <li
-                      key={p.pagePath}
-                      className="flex items-baseline justify-between gap-2"
-                    >
-                      <span className="truncate">
-                        {i + 1}. {p.postTitle ?? p.pagePath}
-                      </span>
-                      <span className="text-[12px] text-sec shrink-0">
-                        {p.clicks} visitas
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </article>
-
-          {/* Client Card 4: Contatos gerados pelo site */}
-          <article className="lg:col-span-6 glass-surface rounded-[20px] p-7 sm:p-8 flex flex-col justify-between gap-6">
-            <div>
-              <h2 className="text-[18px] heading-tight text-[#F4F7F6]">
-                Contatos gerados pelo site
-              </h2>
-              <p className="text-[13px] text-sec mt-1">
-                Cliques no WhatsApp e envios de formulário
-              </p>
-            </div>
-            <div className="flex items-end justify-between gap-4">
-              <div className="tabular-nums">
-                <StaleKpi health={ga4Health}>
-                  <p className="text-[42px] sm:text-[44px] leading-[48px] font-medium text-[#F0A868]">
-                    {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
-                  </p>
-                </StaleKpi>
-                <span className={`text-[13px] text-sec mt-1.5 block ${ga4Down ? "hidden" : ""}`}>
-                  {whatsappCount} WhatsApp · {Math.max(0, formCount)} formulários
-                </span>
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="inline-flex items-center gap-1.5 text-[#F4F7F6]">
+                    <span className="h-2 w-2 rounded-full bg-[#3E7788]" aria-hidden="true" />
+                    WhatsApp {whatsappCount}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[#F4F7F6]">
+                    <span className="h-2 w-2 rounded-full bg-[#D77E36]" aria-hidden="true" />
+                    Formulários {Math.max(0, formCount)}
+                  </span>
+                </div>
                 {!ga4FullyTrusted && (
-                  <span className="text-[12px] text-[#F0A868] mt-2 inline-flex items-center gap-1.5">
+                  <span className="text-[12px] text-[#F0A868] inline-flex items-center gap-1.5">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                     Coleta GA4 em validação ({ga4CheckedCount}/{data.ga4Checklist.length})
                   </span>
                 )}
               </div>
-              <ClientSparkline
-                values={sparklineClicks.map((v) => Math.max(1, Math.round(v * 0.12)))}
-                id="clientSparkContacts"
-                accent="#D77E36"
-              />
-            </div>
-          </article>
-        </section>
+            </article>
+          </section>
+
+          {/* FAIXA 2: Sólido profundo (páginas novas) 5 cols + Sólido (variação) 7 cols */}
+          <section
+            aria-label="Páginas em destaque"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+          >
+            <article className="solid-deep lg:col-span-5 rounded-[20px] p-6 sm:p-7 flex flex-col gap-5">
+              <div>
+                <p className="rf-label text-[#A8B5B3]">Páginas novas no Google</p>
+                <p className="text-[13px] text-sec mt-2">
+                  Conteúdos que começaram a aparecer nas buscas
+                </p>
+                {gscDown && <StaleKpi health={gscHealth} className="mt-3">{null}</StaleKpi>}
+              </div>
+              {data.metrics.firstImpressionPages.length === 0 ? (
+                <p className="text-[13px] text-sec">
+                  Nenhuma página estreante identificada nesta comparação de períodos.
+                </p>
+              ) : (
+                <ol className="flex flex-col divide-y divide-white/10 text-[14px] text-[#F4F7F6] tabular-nums">
+                  {data.metrics.firstImpressionPages.slice(0, 4).map((p, i) => (
+                    <li
+                      key={p.pagePath}
+                      className="py-2.5 first:pt-0 flex items-baseline justify-between gap-3"
+                      title={p.pagePath}
+                    >
+                      <span className="truncate">
+                        <span className="text-[#A8B5B3] mr-2">{String(i + 1).padStart(2, "0")}</span>
+                        {p.postTitle ?? p.pagePath}
+                      </span>
+                      <span className="text-[12px] text-sec shrink-0">{p.clicks} visitas</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </article>
+
+            <article className="solid-panel lg:col-span-7 p-6 sm:p-7 flex flex-col gap-5">
+              <div>
+                <p className="rf-label text-[#A8B5B3]">Páginas que mais cresceram e caíram</p>
+                <p className="text-[13px] text-sec mt-2">Variação de visitas vindas do Google</p>
+                {gscDown && <StaleKpi health={gscHealth} className="mt-3">{null}</StaleKpi>}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 tabular-nums">
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-[12px] font-medium text-[#7FB8C9] flex items-center gap-1.5">
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    Em alta
+                  </span>
+                  {data.metrics.pageMovers.risers.length === 0 ? (
+                    <p className="text-[13px] text-sec">Sem comparação anterior.</p>
+                  ) : (
+                    data.metrics.pageMovers.risers.slice(0, 3).map((r) => (
+                      <p
+                        key={r.pagePath}
+                        className="text-[13px] text-[#F4F7F6] flex items-baseline justify-between gap-2"
+                        title={r.pagePath}
+                      >
+                        <span className="truncate">{r.postTitle ?? r.pagePath}</span>
+                        <span className="text-[#7FB8C9] font-medium shrink-0">+{r.deltaClicks}</span>
+                      </p>
+                    ))
+                  )}
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-[12px] font-medium text-[#F0A868] flex items-center gap-1.5">
+                    <ArrowDownRight className="h-3.5 w-3.5" />
+                    Em queda
+                  </span>
+                  {data.metrics.pageMovers.fallers.length === 0 ? (
+                    <p className="text-[13px] text-sec">Sem quedas relevantes.</p>
+                  ) : (
+                    data.metrics.pageMovers.fallers.slice(0, 3).map((f) => (
+                      <p
+                        key={f.pagePath}
+                        className="text-[13px] text-[#F4F7F6] flex items-baseline justify-between gap-2"
+                        title={f.pagePath}
+                      >
+                        <span className="truncate">{f.postTitle ?? f.pagePath}</span>
+                        <span className="text-[#F0A868] font-medium shrink-0">{f.deltaClicks}</span>
+                      </p>
+                    ))
+                  )}
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
       ) : (
         /* VISÃO ESTRATÉGICA — Screen 1: All 10 Metrics on Solid Panels */
         <div className="flex flex-col gap-6">
