@@ -11,9 +11,14 @@ export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest) {
   try {
     const ctx = await requireAuth({ adminOnly: true });
-    const body = (await request.json().catch(() => ({}))) as { siteId?: string };
+    const body = (await request.json().catch(() => ({}))) as {
+      siteId?: string;
+      reassignSilos?: boolean;
+    };
     const siteId = await resolveAuthorizedSiteId(ctx, body.siteId ?? null);
-    const result = await syncWordPressSite(ctx.supabase, siteId);
+    const result = await syncWordPressSite(ctx.supabase, siteId, {
+      reassignSilos: body.reassignSilos === true,
+    });
     return NextResponse.json({ ok: true, ...result });
   } catch (err) {
     return authErrorResponse(err);

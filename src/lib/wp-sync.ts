@@ -28,6 +28,8 @@ export interface WpSyncResult {
   outOfVocabCategories: string[];
   /** true quando o site não tem silos/vocabulário: a auditoria de categorias foi pulada. */
   vocabularyEmpty: boolean;
+  /** Posts que já existiam no Hub e mudaram de silo nesta sincronização. */
+  siloChanges: number;
 }
 
 function decodeHtmlEntities(str: string): string {
@@ -77,20 +79,50 @@ async function fetchAllPaginated<T>(baseUrl: string): Promise<T[]> {
   return results;
 }
 
-function inferSiloId(
-  catNames: string[],
-  silos: Array<{ id: string; name: string; slug: string }>
-): string | null {
+export interface SiloRow {
+  id: string;
+  name: string;
+  slug: string;
+  /** 'trafego' | 'autoridade' (CHECK da tabela silos). */
+  role: string;
+}
+
+/**
+ * Desempate quando o post tem várias categorias que batem com silos do site.
+ * Retorna um número: QUANTO MENOR, MAIS PRIORIDADE. O silo de menor número vence.
+ *
+ * Dados disponíveis em `silo`: name, slug, role ('trafego' | 'autoridade').
+ * Exemplo Calibratec: Força/Pressão/Dimensional são role 'trafego';
+ * Assistência Técnica e Manutenção Preventiva também são 'trafego', mas genéricos;
+ * Calibração RBC, Acreditações SP etc. são 'autoridade'.
+ */
+export function siloPriority(silo: SiloRow): number {
+  // Genéricos: servem a qualquer instrumento, então só vencem quando não há nada melhor.
+  // Manutenção Preventiva fica à frente de Assistência Técnica por ser um pouco mais específica.
+  const GENERICOS: Record<string, number> = {
+    "manutencao-preventiva": 2,
+    "assistencia-tecnica": 3,
+  };
+  if (silo.slug in GENERICOS) return GENERICOS[silo.slug];
+  if (silo.role === "trafego") return 0; // grandeza específica: Força, Pressão, Dimensional...
+  return 1; // autoridade: Calibração RBC, Acreditações SP, Treinamentos...
+}
+
+export function inferSiloId(catNames: string[], silos: SiloRow[]): string | null {
   const norm = (s: string) =>
     s
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
 
-  for (const c of catNames) {
-    const nc = norm(c);
-    const exact = silos.find((s) => norm(s.name) === nc || norm(s.slug) === nc);
-    if (exact) return exact.id;
+  // Junta TODOS os silos que batem exatamente com alguma categoria do post
+  // e escolhe pelo siloPriority (antes vencia a 1ª categoria, que o WP manda em ordem alfabética).
+  const matches = silos.filter((s) =>
+    catNames.some((c) => norm(s.name) === norm(c) || norm(s.slug) === norm(c))
+  );
+  if (matches.length > 0) {
+    // sort estável: em empate, mantém a ordem dos silos vinda do banco
+    return [...matches].sort((a, b) => siloPriority(a) - siloPriority(b))[0].id;
   }
 
   const joined = norm(catNames.join(" "));
@@ -122,7 +154,8 @@ function inferSiloId(
 
 export async function syncWordPressSite(
   supabase: SupabaseClient,
-  siteId: string
+  siteId: string,
+  options: { reassignSilos?: boolean } = {}
 ): Promise<WpSyncResult> {
   const { data: site, error: siteErr } = await supabase
     .from("sites")
@@ -145,7 +178,7 @@ export async function syncWordPressSite(
   const tagMap = new Map(wpTags.map((t) => [t.id, decodeHtmlEntities(t.name)]));
 
   const [silosRes, controlledRes, existingPostsRes] = await Promise.all([
-    supabase.from("silos").select("id, name, slug").eq("site_id", siteId),
+    supabase.from("silos").select("id, name, slug, role").eq("site_id", siteId),
     supabase
       .from("controlled_taxonomy")
       .select("name, slug")
@@ -154,7 +187,7 @@ export async function syncWordPressSite(
     supabase.from("posts").select("slug, silo_id").eq("site_id", siteId),
   ]);
 
-  const silos = (silosRes.data || []) as Array<{ id: string; name: string; slug: string }>;
+  const silos = (silosRes.data || []) as SiloRow[];
   const controlledRows = (controlledRes.data || []) as Array<{ name: string; slug: string }>;
   const existingSiloBySlug = new Map<string, string | null>(
     ((existingPostsRes.data || []) as Array<{ slug: string; silo_id: string | null }>).map((p) => [
@@ -163,8 +196,8 @@ export async function syncWordPressSite(
     ])
   );
 
-  // Vocabul\u00e1rio controlado = silos do PR\u00d3PRIO site (nome e slug) + linhas extras de
-  // controlled_taxonomy desse site. Nunca usa o vocabul\u00e1rio de outro site.
+  // Vocabulário controlado = silos do PRÓPRIO site (nome e slug) + linhas extras de
+  // controlled_taxonomy desse site. Nunca usa o vocabulário de outro site.
   const controlledSet = new Set(
     [
       ...silos.flatMap((s) => [s.name, s.slug]),
@@ -178,7 +211,7 @@ export async function syncWordPressSite(
           .replace(/[\u0300-\u036f]/g, "")
       )
   );
-  // Site sem silo cadastrado: n\u00e3o h\u00e1 r\u00e9gua para comparar, ent\u00e3o nada \u00e9 marcado "fora do vocabul\u00e1rio".
+  // Site sem silo cadastrado: não há régua para comparar, então nada é marcado "fora do vocabulário".
   const vocabularyEmpty = controlledSet.size === 0;
   // Categoria padrão do WordPress (id 1): é resíduo do editor, não decisão editorial,
   // então nunca conta como "fora do vocabulário". Ela continua salva em wp_categories.
@@ -186,6 +219,7 @@ export async function syncWordPressSite(
 
   const outOfVocabCats = new Set<string>();
   let outOfVocabPosts = 0;
+  let siloChanges = 0;
   const nowIso = new Date().toISOString();
 
   const upsertRows: Array<Record<string, unknown>> = [];
@@ -220,7 +254,13 @@ export async function syncWordPressSite(
     if (isOutOfVocab) outOfVocabPosts++;
 
     const inferredSilo = inferSiloId(cats, silos);
-    const preservedSilo = existingSiloBySlug.get(normalizedSlug) ?? inferredSilo;
+    // Padrão: preserva o silo já gravado (pode ter sido ajustado à mão no Hub).
+    // Com reassignSilos, a regra de categorias manda — mas só se ela achar um silo.
+    const currentSilo = existingSiloBySlug.get(normalizedSlug) ?? null;
+    const preservedSilo = options.reassignSilos
+      ? inferredSilo ?? currentSilo
+      : currentSilo ?? inferredSilo;
+    if (preservedSilo !== currentSilo && existingSiloBySlug.has(normalizedSlug)) siloChanges++;
 
     upsertRows.push({
       site_id: siteId,
@@ -256,5 +296,6 @@ export async function syncWordPressSite(
     outOfVocabPosts,
     outOfVocabCategories: Array.from(outOfVocabCats).sort(),
     vocabularyEmpty,
+    siloChanges,
   };
 }
