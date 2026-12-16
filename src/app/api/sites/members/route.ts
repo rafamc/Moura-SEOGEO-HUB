@@ -31,6 +31,26 @@ export interface SiteAccessOverviewItem {
   member_count: number;
 }
 
+/**
+ * Gera um Magic Link que aponta direto para /auth/callback com token_hash.
+ * O action_link padrão do Supabase devolve a sessão no #hash da URL, que o
+ * servidor não enxerga; por isso montamos o link nós mesmos.
+ */
+async function buildMagicLink(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  email: string,
+  origin: string
+): Promise<string | null> {
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: "magiclink",
+    email,
+  });
+  const tokenHash = data?.properties?.hashed_token;
+  if (error || !tokenHash) return null;
+  const params = new URLSearchParams({ token_hash: tokenHash, type: "magiclink" });
+  return `${origin}/auth/callback?${params.toString()}`;
+}
+
 function isValidEmail(raw: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim());
 }
@@ -224,12 +244,7 @@ export async function POST(request: NextRequest) {
         deliveryNote = `Usuário ${email} já existia: senha atualizada e acesso vinculado ao site.`;
       } else {
         // Generate an instant Magic Link that Rafael can send on WhatsApp if desired
-        const { data: linkData } = await admin.auth.admin.generateLink({
-          type: "magiclink",
-          email,
-          options: { redirectTo },
-        });
-        magicLinkUrl = linkData?.properties?.action_link ?? null;
+        magicLinkUrl = await buildMagicLink(admin, email, origin);
         deliveryNote = `Usuário ${email} já existia e foi vinculado ao site. Você pode enviar o Magic Link abaixo ou pedir para entrar em ${origin}/login.`;
       }
     } else if (mode === "password") {
@@ -262,12 +277,7 @@ export async function POST(request: NextRequest) {
         userId = invited.user.id;
         createdNewUser = true;
         // Also generate a direct link in case the email lands in spam
-        const { data: linkData } = await admin.auth.admin.generateLink({
-          type: "magiclink",
-          email,
-          options: { redirectTo },
-        });
-        magicLinkUrl = linkData?.properties?.action_link ?? null;
+        magicLinkUrl = await buildMagicLink(admin, email, origin);
         deliveryNote = `Convite enviado para ${email} por e-mail! Se preferir, copie o Magic Link direto abaixo para enviar pelo WhatsApp.`;
       } else {
         // Fallback: create confirmed user and return direct Magic Link
@@ -289,12 +299,7 @@ export async function POST(request: NextRequest) {
         }
         userId = created.user.id;
         createdNewUser = true;
-        const { data: linkData } = await admin.auth.admin.generateLink({
-          type: "magiclink",
-          email,
-          options: { redirectTo },
-        });
-        magicLinkUrl = linkData?.properties?.action_link ?? null;
+        magicLinkUrl = await buildMagicLink(admin, email, origin);
         deliveryNote = `Conta criada para ${email} (envio automático de e-mail indisponível: ${
           inviteErr?.message || "SMTP"
         }). Copie o Magic Link abaixo para enviar pelo WhatsApp.`;
