@@ -12,11 +12,11 @@ export const clinicaEspecialistaContent: VerticalContentTemplate = {
       'Responda "{tema}" logo no primeiro parágrafo, em linguagem simples e acolhedora. Diga quais sinais merecem atenção, o que costuma ajudar e quando vale buscar acompanhamento profissional — sem diagnóstico à distância e sem promessa de resultado.',
     pontos: [
       "Como isso aparece no dia a dia:** descreva sinais concretos que a pessoa reconhece em si (sono, rotina, relações, trabalho).",
-      "O que costuma piorar o quadro:** mostre hábitos e crenças comuns que mantêm o sofrimento, sem culpar quem lê.",
+      "O que costuma piorar o quadro:** mostre hábitos e crenças comuns que mantêm o sofrimento e provoque com uma pergunta direta de reflexão (ex.: \"E você, onde se reconhece aqui?\") — responsabilidade, nunca culpa.",
       "Quando procurar ajuda:** dê critérios claros para a pessoa decidir se é hora de conversar com um profissional.",
     ],
     comparativo: [
-      { cenario: "Tentar resolver sozinho(a)", funciona: "Dá autonomia e primeiros passos de autocuidado", quebra: "Padrões antigos tendem a se repetir sem um olhar de fora" },
+      { cenario: "Tentar resolver por conta própria", funciona: "Dá autonomia e primeiros passos de autocuidado", quebra: "Padrões antigos tendem a se repetir sem um olhar de fora" },
       { cenario: "Acompanhamento com profissional", funciona: "Espaço seguro e método para entender a raiz da questão", quebra: "Pede constância e tempo — não é solução instantânea" },
     ],
     checklist: [
@@ -31,14 +31,14 @@ export const clinicaEspecialistaContent: VerticalContentTemplate = {
       "Feche com acolhimento: lembre que buscar ajuda é um gesto de cuidado, não de fraqueza, e convide para o próximo passo sem urgência artificial.",
   },
   linkedin: {
-    gancho: 'Muita gente pesquisa "{tema}" e acha que precisa "dar conta sozinho(a)".',
+    gancho: 'Muita gente pesquisa "{tema}" achando que precisa dar conta de tudo sem ajuda. Mas por quê?',
     diagnostico: "No consultório, percebo que o sofrimento costuma ganhar força em três pontos:",
     problemas: [
       "Os sinais aparecem no corpo e na rotina muito antes de terem um nome.",
       "A pessoa se cobra para melhorar rápido e se culpa quando não consegue.",
       "Pedir ajuda fica para depois — até o cansaço falar mais alto.",
     ],
-    regra: "Cuidar da saúde emocional não é luxo nem fraqueza: é parte de viver com mais leveza.",
+    regra: "Cuidar da saúde emocional não é luxo: é uma escolha de quem decide se escutar.",
     convite: "Se fizer sentido para você, estou por aqui:",
   },
   carrossel: {
@@ -57,7 +57,7 @@ export const clinicaEspecialistaContent: VerticalContentTemplate = {
         texto: "Em vez de \"por que eu sou assim?\", experimente \"o que isso está tentando me dizer?\".",
       },
       {
-        titulo: "Você não precisa passar por isso sozinho(a)",
+        titulo: "Você não precisa atravessar isso sem apoio",
         texto: "Um espaço seguro de escuta ajuda a entender a raiz e a criar novos caminhos.",
       },
     ],

@@ -180,6 +180,9 @@ export async function syncWordPressSite(
   );
   // Site sem silo cadastrado: n\u00e3o h\u00e1 r\u00e9gua para comparar, ent\u00e3o nada \u00e9 marcado "fora do vocabul\u00e1rio".
   const vocabularyEmpty = controlledSet.size === 0;
+  // Categoria padrão do WordPress (id 1): é resíduo do editor, não decisão editorial,
+  // então nunca conta como "fora do vocabulário". Ela continua salva em wp_categories.
+  const WP_DEFAULT_CATEGORIES = new Set(["sem categoria", "uncategorized", "sin categoria"]);
 
   const outOfVocabCats = new Set<string>();
   let outOfVocabPosts = 0;
@@ -208,6 +211,7 @@ export async function syncWordPressSite(
         .toLowerCase()
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "");
+      if (WP_DEFAULT_CATEGORIES.has(nc)) continue;
       if (!controlledSet.has(nc)) {
         isOutOfVocab = true;
         outOfVocabCats.add(c);
