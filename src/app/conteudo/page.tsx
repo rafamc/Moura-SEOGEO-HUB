@@ -45,6 +45,9 @@ interface SyncBanner {
   outOfVocabPosts: number;
   outOfVocabCategories: string[];
   vocabularyEmpty?: boolean;
+  siloChanges?: number;
+  /** Eco local: se esta sincronização foi pedida com reatribuição de silos. */
+  reassigned?: boolean;
 }
 
 interface BridgeStateLite {
@@ -83,6 +86,7 @@ function ConteudoPageInner() {
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncBanner | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [reassignSilos, setReassignSilos] = useState(false);
   const [bridge, setBridge] = useState<BridgeStateLite | null>(null);
 
   // Quadro (abas) + filtros do inventário
@@ -143,11 +147,13 @@ function ConteudoPageInner() {
       const res = await fetch("/api/wp/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ siteId: activeSiteId }),
+        body: JSON.stringify({ siteId: activeSiteId, reassignSilos }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Falha na sincronização com o WordPress.");
-      setSyncResult(json as SyncBanner);
+      setSyncResult({ ...(json as SyncBanner), reassigned: reassignSilos });
+      // Opção perigosa não fica "armada" para a próxima sincronização.
+      setReassignSilos(false);
       await loadContent();
     } catch (err) {
       setSyncError(err instanceof Error ? err.message : "Erro ao sincronizar.");
@@ -327,6 +333,19 @@ function ConteudoPageInner() {
             <RefreshCw className={`h-4 w-4 text-[#F0A868] ${syncing ? "animate-spin" : ""}`} strokeWidth={1.75} />
             <span>{syncing ? "Sincronizando WordPress..." : "Sincronizar WordPress"}</span>
           </button>
+          <label
+            className="inline-flex items-center gap-2 h-10 px-3 text-[12px] text-sec cursor-pointer select-none"
+            title="Recalcula o silo de todos os posts pelas categorias do WordPress (régua de prioridade). Sobrescreve silos ajustados à mão no Hub."
+          >
+            <input
+              type="checkbox"
+              checked={reassignSilos}
+              disabled={syncing}
+              onChange={(e) => setReassignSilos(e.target.checked)}
+              className="h-4 w-4 accent-[#F0A868] cursor-pointer"
+            />
+            <span>Reatribuir silos</span>
+          </label>
           <button
             type="button"
             onClick={openNewPauta}
@@ -337,6 +356,20 @@ function ConteudoPageInner() {
           </button>
         </div>
       </section>
+
+      {reassignSilos && (
+        <div
+          role="alert"
+          className="solid-panel border-l-[3px] border-l-[#D77E36] px-5 py-3 text-[13px] text-[#F0A868] flex items-center gap-2.5"
+        >
+          <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+          <span>
+            Reatribuir silos recalcula o silo de cada post pelas categorias do WordPress e{" "}
+            <strong className="font-medium">sobrescreve os ajustes manuais de silo</strong> feitos no Hub. Posts sem
+            categoria reconhecida mantêm o silo atual.
+          </span>
+        </div>
+      )}
 
       {/* Retorno da sincronização WP */}
       {syncResult && (
@@ -358,6 +391,13 @@ function ConteudoPageInner() {
             </strong>
             .
           </p>
+          {syncResult.reassigned && (
+            <p className="text-[12px] text-[#F4F7F6] tabular-nums">
+              {syncResult.siloChanges === 1
+                ? "1 post mudou de silo."
+                : `${syncResult.siloChanges ?? 0} posts mudaram de silo.`}
+            </p>
+          )}
           {syncResult.outOfVocabCategories.length > 0 && (
             <p className="text-[12px] text-[#F0A868]">
               Categorias fora do padrão detectadas: {syncResult.outOfVocabCategories.join(", ")}
