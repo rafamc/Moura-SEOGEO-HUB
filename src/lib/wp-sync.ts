@@ -26,6 +26,8 @@ export interface WpSyncResult {
   tagsFound: number;
   outOfVocabPosts: number;
   outOfVocabCategories: string[];
+  /** true quando o site não tem silos/vocabulário: a auditoria de categorias foi pulada. */
+  vocabularyEmpty: boolean;
 }
 
 function decodeHtmlEntities(str: string): string {
@@ -146,14 +148,14 @@ export async function syncWordPressSite(
     supabase.from("silos").select("id, name, slug").eq("site_id", siteId),
     supabase
       .from("controlled_taxonomy")
-      .select("name")
+      .select("name, slug")
       .eq("site_id", siteId)
       .eq("type", "category"),
     supabase.from("posts").select("slug, silo_id").eq("site_id", siteId),
   ]);
 
   const silos = (silosRes.data || []) as Array<{ id: string; name: string; slug: string }>;
-  const controlledRows = (controlledRes.data || []) as Array<{ name: string }>;
+  const controlledRows = (controlledRes.data || []) as Array<{ name: string; slug: string }>;
   const existingSiloBySlug = new Map<string, string | null>(
     ((existingPostsRes.data || []) as Array<{ slug: string; silo_id: string | null }>).map((p) => [
       p.slug,
@@ -161,15 +163,23 @@ export async function syncWordPressSite(
     ])
   );
 
+  // Vocabul\u00e1rio controlado = silos do PR\u00d3PRIO site (nome e slug) + linhas extras de
+  // controlled_taxonomy desse site. Nunca usa o vocabul\u00e1rio de outro site.
   const controlledSet = new Set(
-    (controlledRows.length > 0 ? controlledRows.map((r) => r.name) : silos.map((s) => s.name)).map(
-      (n) =>
+    [
+      ...silos.flatMap((s) => [s.name, s.slug]),
+      ...controlledRows.flatMap((r) => [r.name, r.slug]),
+    ]
+      .filter(Boolean)
+      .map((n) =>
         n
           .toLowerCase()
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
-    )
+      )
   );
+  // Site sem silo cadastrado: n\u00e3o h\u00e1 r\u00e9gua para comparar, ent\u00e3o nada \u00e9 marcado "fora do vocabul\u00e1rio".
+  const vocabularyEmpty = controlledSet.size === 0;
 
   const outOfVocabCats = new Set<string>();
   let outOfVocabPosts = 0;
@@ -193,7 +203,7 @@ export async function syncWordPressSite(
       .filter((v): v is string => Boolean(v));
 
     let isOutOfVocab = false;
-    for (const c of cats) {
+    for (const c of vocabularyEmpty ? [] : cats) {
       const nc = c
         .toLowerCase()
         .normalize("NFD")
@@ -241,5 +251,6 @@ export async function syncWordPressSite(
     tagsFound: wpTags.length,
     outOfVocabPosts,
     outOfVocabCategories: Array.from(outOfVocabCats).sort(),
+    vocabularyEmpty,
   };
 }

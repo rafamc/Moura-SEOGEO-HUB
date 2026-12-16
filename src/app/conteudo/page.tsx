@@ -17,6 +17,9 @@ import {
 import { useAppContext } from "@/components/AppProvider";
 import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import { MultichannelGenerator } from "@/components/MultichannelGenerator";
+import { EditorialSetup } from "@/components/EditorialSetup";
+import { readSiteCtas } from "@/lib/site-ctas";
+import { getVerticalDefinition } from "@/lib/verticals/registry";
 import type {
   ClaudeActionRecord,
   ClaudeActionStatus,
@@ -40,6 +43,7 @@ interface SyncBanner {
   tagsFound: number;
   outOfVocabPosts: number;
   outOfVocabCategories: string[];
+  vocabularyEmpty?: boolean;
 }
 
 interface BridgeStateLite {
@@ -268,6 +272,7 @@ function ConteudoPageInner() {
   }
   if (!data) return null;
 
+  const siteCtas = readSiteCtas(data.site.vertical_config);
   const trafficSilos = data.silos.filter((s) => s.role === "trafego");
   const authoritySilos = data.silos.filter((s) => s.role === "autoridade");
   const plannedTasks = data.pautas
@@ -345,7 +350,9 @@ function ConteudoPageInner() {
             {syncResult.postsFetched} posts lidos · {syncResult.categoriesFound} categorias · {syncResult.tagsFound}{" "}
             tags ·{" "}
             <strong className="font-medium text-[#F4F7F6]">
-              {syncResult.outOfVocabPosts} artigos com categorias fora do vocabulário controlado
+              {syncResult.vocabularyEmpty
+                ? "auditoria de categorias pulada: este site ainda não tem silos (crie os silos abaixo)"
+                : `${syncResult.outOfVocabPosts} artigos com categorias fora do vocabulário controlado`}
             </strong>
             .
           </p>
@@ -493,6 +500,17 @@ function ConteudoPageInner() {
           </div>
         </LightBox>
       </section>
+
+      {/* Configuração editorial do site ativo: silos + CTAs (Etapa 9) */}
+      <EditorialSetup
+        key={`setup-${data.site.id}`}
+        siteId={data.site.id}
+        siteSlug={data.site.slug}
+        verticalLabel={getVerticalDefinition(data.site.business_vertical ?? null).label}
+        silos={data.silos}
+        ctas={siteCtas}
+        onChanged={loadContent}
+      />
 
       {/* FAIXA 2 — Quadro de pautas (Painel Sólido, 8) + Ponte com o Claude (Sólido Escuro, 4) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -913,7 +931,9 @@ function ConteudoPageInner() {
 
       {/* FAIXA 3 — Motor multicanal (briefing Vidro 2.0, 5 + resultado Painel Sólido, 7) */}
       <MultichannelGenerator
+        key={`gerador-${data.site.id}`}
         silos={data.silos}
+        ctas={siteCtas}
         initialTema={initialTema}
         initialUrl={initialUrl}
         onSaveAsPauta={async (payload) => {

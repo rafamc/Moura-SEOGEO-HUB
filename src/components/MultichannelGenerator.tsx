@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   Check,
   Copy,
   FileText,
@@ -11,28 +12,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { SiloRecord } from "@/lib/types";
+import { siloAllowsFaq, type SiteCta } from "@/lib/site-ctas";
 
 type ChannelTab = "blog" | "linkedin" | "carrossel";
-type CtaOption = "whatsapp" | "orcamento" | "diagnostico";
-
-const CTA_META: Record<CtaOption, { label: string; url: string; copy: string }> = {
-  whatsapp: {
-    label: "WhatsApp direto (+55 35 99118-7710)",
-    url: "https://wa.me/5535991187710",
-    copy: "Se você quiser olhar o seu site comigo em 30 minutos para identificar o que está travando resultado, me chama no WhatsApp.",
-  },
-  orcamento: {
-    label: "Formulário de Orçamento (/contato/orcamento/)",
-    url: "https://rafaelmoura.net/contato/orcamento/",
-    copy: "Quer um orçamento direto ao ponto, com escopo claro e sem surpresa? Preencha o formulário em rafaelmoura.net/contato/orcamento/.",
-  },
-  diagnostico: {
-    label: "Diagnóstico de Site Grátis (/diagnostico-de-site-gratis/)",
-    url: "https://rafaelmoura.net/diagnostico-de-site-gratis/",
-    copy: "Antes de investir em layout ou tráfego, rode seu domínio no Diagnóstico de Site Grátis em rafaelmoura.net/diagnostico-de-site-gratis/ (sem pedir e-mail).",
-  },
-};
-
 function countWords(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
@@ -43,15 +25,21 @@ function buildTemplates(params: {
   tema: string;
   url: string;
   silo: SiloRecord | null;
-  cta: CtaOption;
+  cta: SiteCta | null;
 }): Record<ChannelTab, string> {
   const tema = params.tema.trim() || "Como estruturar um site profissional que gera contatos reais";
   const url = params.url.trim() || "/blog/";
-  const siloName = params.silo?.name || "Criação de Sites";
-  const siloSlug = params.silo?.slug || "criacao-de-sites";
-  const hubUrl = params.silo?.hub_url || "/como-posso-te-ajudar/";
-  const allowFaqSchema = siloSlug === "preco";
-  const ctaInfo = CTA_META[params.cta];
+  // Sem silo/CTA do site ativo: marcadores neutros (nunca dados de outro site).
+  const siloName = params.silo?.name || "[selecione um silo]";
+  const hubUrl = params.silo?.hub_url || "[hub do silo]";
+  const allowFaqSchema = siloAllowsFaq(params.silo?.schema_rule);
+  const ctaInfo = params.cta
+    ? { label: params.cta.label, url: params.cta.url, copy: params.cta.copy || params.cta.label }
+    : {
+        label: "[sem CTA — cadastre um CTA para este site]",
+        url: "[link do CTA]",
+        copy: "[Cadastre um CTA para este site em Silos e CTAs deste site.]",
+      };
 
   const slugSuggestion = tema
     .toLowerCase()
@@ -67,7 +55,7 @@ function buildTemplates(params: {
 > - URL de referência / atualização: \`${url}\`
 > - Slug sugerido (se artigo novo): \`/blog/${slugSuggestion}/\`
 > - Link interno obrigatório para o hub do silo: \`${hubUrl}\`
-> - Regra de Schema: **${allowFaqSchema ? "BlogPosting + FAQPage separado em 2 tags <script type='application/ld+json'> válidas (silo Preço)" : "Apenas BlogPosting válido (sem FAQPage neste silo)"}**
+> - Regra de Schema: **${allowFaqSchema ? "BlogPosting + FAQPage separado em 2 tags <script type='application/ld+json'> válidas (silo permite FAQPage)" : "Apenas BlogPosting válido (sem FAQPage neste silo)"}**
 > - CTA principal: ${ctaInfo.label}
 
 ## Resposta direta (AEO / GEO — primeiros 60 a 90 palavras)
@@ -96,7 +84,7 @@ Escreva aqui a resposta objetiva para "${tema}" logo no primeiro parágrafo, sem
 
 ${
   allowFaqSchema
-    ? `## Perguntas frequentes (Elegível para FAQPage — Silo Preço)
+    ? `## Perguntas frequentes (Elegível para FAQPage — ${siloName})
 
 ### 1. O que mais altera o investimento em relação a "${tema}"?
 Responda de forma direta com faixas transparentes e variáveis reais de escopo (páginas, integrações, conteúdo e manutenção).
@@ -174,11 +162,13 @@ ${ctaInfo.url}`;
 
 export function MultichannelGenerator({
   silos,
+  ctas,
   initialTema,
   initialUrl,
   onSaveAsPauta,
 }: {
   silos: SiloRecord[];
+  ctas: SiteCta[];
   initialTema: string;
   initialUrl: string;
   onSaveAsPauta: (payload: {
@@ -191,10 +181,12 @@ export function MultichannelGenerator({
   const [tema, setTema] = useState(initialTema);
   const [refUrl, setRefUrl] = useState(initialUrl);
   const [siloId, setSiloId] = useState<string>("");
-  const [cta, setCta] = useState<CtaOption>("diagnostico");
+  const [ctaId, setCtaId] = useState<string>(ctas[0]?.id ?? "");
+  // Sem escolha válida (ex.: CTA cadastrado depois de abrir a tela) → primeiro CTA do site.
+  const selectedCta = useMemo(() => ctas.find((c) => c.id === ctaId) ?? ctas[0] ?? null, [ctas, ctaId]);
   const [activeTab, setActiveTab] = useState<ChannelTab>("blog");
   const [drafts, setDrafts] = useState<Record<ChannelTab, string>>(() =>
-    buildTemplates({ tema: initialTema, url: initialUrl, silo: null, cta: "diagnostico" })
+    buildTemplates({ tema: initialTema, url: initialUrl, silo: null, cta: ctas[0] ?? null })
   );
   const [copied, setCopied] = useState(false);
   const [savingPauta, setSavingPauta] = useState(false);
@@ -217,7 +209,8 @@ export function MultichannelGenerator({
         matched = silos.find((s) => s.slug === "local");
       else if (/ux|microcopy|formulario|usabilidade|arquitetura/.test(hay))
         matched = silos.find((s) => s.slug === "negocios-e-ux");
-      else matched = silos.find((s) => s.slug === "criacao-de-sites") ?? silos[0];
+      else matched = silos.find((s) => s.slug === "criacao-de-sites");
+      matched = matched ?? silos[0];
 
       if (matched) {
         setSiloId(String(matched.id));
@@ -226,7 +219,7 @@ export function MultichannelGenerator({
             tema: initialTema || tema,
             url: initialUrl || refUrl,
             silo: matched,
-            cta,
+            cta: selectedCta,
           })
         );
       }
@@ -240,7 +233,7 @@ export function MultichannelGenerator({
   );
 
   function handleRegenerate() {
-    setDrafts(buildTemplates({ tema, url: refUrl, silo: selectedSilo, cta }));
+    setDrafts(buildTemplates({ tema, url: refUrl, silo: selectedSilo, cta: selectedCta }));
   }
 
   async function handleCopy() {
@@ -263,7 +256,7 @@ export function MultichannelGenerator({
         title: tema.trim(),
         silo_id: selectedSilo?.id ?? null,
         target_query: tema.trim(),
-        notes: `Gerado a partir do Motor Multicanal · Ref: ${refUrl || "nova pauta"} · CTA: ${CTA_META[cta].label}`,
+        notes: `Gerado a partir do Motor Multicanal · Ref: ${refUrl || "nova pauta"} · CTA: ${selectedCta?.label ?? "sem CTA cadastrado"}`,
       });
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 3000);
@@ -361,7 +354,7 @@ export function MultichannelGenerator({
                 Regra de schema:{" "}
                 <strong
                   className={
-                    selectedSilo.slug === "preco"
+                    siloAllowsFaq(selectedSilo.schema_rule)
                       ? "font-medium text-[#F0A868]"
                       : "font-medium text-[#F4F7F6]"
                   }
@@ -383,22 +376,29 @@ export function MultichannelGenerator({
             >
               CTA Principal
             </label>
-            <select
-              id="brief-cta"
-              value={cta}
-              onChange={(e) => setCta(e.target.value as CtaOption)}
-              className="input-dark w-full px-3 py-2 text-[13px] cursor-pointer"
-            >
-              <option value="diagnostico" className="bg-[#0F1B1F] text-[#F4F7F6]">
-                /diagnostico-de-site-gratis/ (Isca meio de funil)
-              </option>
-              <option value="whatsapp" className="bg-[#0F1B1F] text-[#F4F7F6]">
-                WhatsApp direto (+55 35 99118-7710)
-              </option>
-              <option value="orcamento" className="bg-[#0F1B1F] text-[#F4F7F6]">
-                Formulário de Orçamento (/contato/orcamento/)
-              </option>
-            </select>
+{ctas.length === 0 ? (
+              <p
+                id="brief-cta"
+                role="alert"
+                className="rounded-xl border border-[#D77E36]/40 bg-[#D77E36]/10 px-3 py-2 text-[12px] text-[#F0A868] flex items-center gap-2"
+              >
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span>Cadastre um CTA para este site (em “Silos e CTAs deste site”, acima).</span>
+              </p>
+            ) : (
+              <select
+                id="brief-cta"
+                value={selectedCta?.id ?? ""}
+                onChange={(e) => setCtaId(e.target.value)}
+                className="input-dark w-full px-3 py-2 text-[13px] cursor-pointer"
+              >
+                {ctas.map((c) => (
+                  <option key={c.id} value={c.id} className="bg-[#0F1B1F] text-[#F4F7F6]">
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2 mt-auto">
