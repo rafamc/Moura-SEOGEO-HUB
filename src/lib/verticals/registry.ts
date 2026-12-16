@@ -4,6 +4,11 @@ import { clinicaEspecialistaVertical } from "./clinica-especialista";
 import { genericFallbackVertical } from "./fallback";
 import { portfolioSeniorVertical } from "./portfolio-senior";
 import type { VerticalDefinition, VerticalSiloTemplate } from "./types";
+import type { VerticalContentTemplate } from "./content-template";
+import { portfolioSeniorContent } from "./content/portfolio-senior";
+import { clinicaEspecialistaContent } from "./content/clinica-especialista";
+import { b2bServicosProdutosContent } from "./content/b2b-servicos-produtos";
+import { genericFallbackContent } from "./content/fallback";
 
 export const VERTICAL_REGISTRY: Record<BusinessVertical, VerticalDefinition> = {
   portfolio_senior: portfolioSeniorVertical,
@@ -36,6 +41,18 @@ export function getDefaultSilosForVertical(vertical?: string | null): VerticalSi
 
 export function getOutboundPainsForVertical(vertical?: string | null): string[] {
   return getVerticalDefinition(vertical).outboundPains;
+}
+
+/** Textos do Gerador multicanal: um template por vertical. */
+const CONTENT_REGISTRY: Record<BusinessVertical, VerticalContentTemplate> = {
+  portfolio_senior: portfolioSeniorContent,
+  clinica_especialista: clinicaEspecialistaContent,
+  b2b_servicos_produtos: b2bServicosProdutosContent,
+};
+
+export function getContentTemplateForVertical(vertical?: string | null): VerticalContentTemplate {
+  if (vertical && isValidBusinessVertical(vertical)) return CONTENT_REGISTRY[vertical];
+  return genericFallbackContent;
 }
 
 export * from "./types";

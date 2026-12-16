@@ -4,6 +4,13 @@ import React, { useState } from "react";
 import { AlertTriangle, ChevronDown, Megaphone, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import type { SiloRecord } from "@/lib/types";
 import { MAX_SITE_CTAS, type SiteCta } from "@/lib/site-ctas";
+import { isValidPaletteHex, type SitePalette } from "@/lib/verticals/content-template";
+
+const PALETTE_FIELDS: Array<{ key: "primary" | "accent" | "dark"; label: string; hint: string }> = [
+  { key: "primary", label: "Cor base", hint: "capa e fechamento" },
+  { key: "accent", label: "Destaque", hint: "títulos de atenção e botão" },
+  { key: "dark", label: "Fundo escuro", hint: "slides do miolo" },
+];
 
 /**
  * Configuração editorial do site ativo: silos (com vocabulário controlado) e CTAs.
@@ -49,6 +56,7 @@ export function EditorialSetup({
   verticalLabel,
   silos,
   ctas,
+  palette,
   onChanged,
 }: {
   siteId: string;
@@ -56,6 +64,7 @@ export function EditorialSetup({
   verticalLabel: string;
   silos: SiloRecord[];
   ctas: SiteCta[];
+  palette: SitePalette | null;
   onChanged: () => Promise<void> | void;
 }) {
   const needsSetup = silos.length === 0 || ctas.length === 0;
@@ -65,6 +74,13 @@ export function EditorialSetup({
   const [notice, setNotice] = useState<string | null>(null);
   const [siloDraft, setSiloDraft] = useState<SiloDraft | null>(null);
   const [ctaDraft, setCtaDraft] = useState<SiteCta | null>(null);
+  const [palDraft, setPalDraft] = useState({
+    primary: palette?.primary ?? "",
+    accent: palette?.accent ?? "",
+    dark: palette?.dark ?? "",
+    font: palette?.font ?? "",
+  });
+  const palValid = PALETTE_FIELDS.every((f) => isValidPaletteHex(palDraft[f.key]));
 
   async function call(url: string, init: RequestInit, okMsg: string) {
     setBusy(true);
@@ -136,6 +152,14 @@ export function EditorialSetup({
     );
   }
 
+  async function savePalette() {
+    await call(
+      "/api/sites/palette",
+      { method: "PUT", body: JSON.stringify({ siteId, palette: { ...palDraft, font: palDraft.font.trim() || undefined } }) },
+      "Paleta salva. O carrossel do Gerador já usa estas cores."
+    );
+  }
+
   const label = "block text-[12px] font-medium text-sec mb-1.5";
   const input = "input-dark w-full px-3 py-2 text-[13px]";
 
@@ -152,7 +176,7 @@ export function EditorialSetup({
           <h2 className="text-[22px] font-normal text-[#F4F7F6]">Silos e CTAs deste site</h2>
           <div className="h-px w-12 bg-[#D77E36] mt-2" />
           <p className="text-[13px] text-sec mt-2.5">
-            {silos.length} silo(s) · {ctas.length} CTA(s). Os silos viram o vocabulário controlado do Sincronizar
+            {silos.length} silo(s) · {ctas.length} CTA(s) · {palette ? "paleta definida" : "sem paleta"}. Os silos viram o vocabulário controlado do Sincronizar
             WordPress; os CTAs fecham os textos do Gerador multicanal.
           </p>
         </div>
@@ -392,6 +416,56 @@ export function EditorialSetup({
               )}
             </div>
           </div>
+
+          {/* PALETA */}
+          <form
+            className="glass-2 p-5 flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void savePalette();
+            }}
+          >
+            <div>
+              <h3 className="text-[15px] heading-tight text-[#F4F7F6]">Paleta do site</h3>
+              <p className="text-[12px] text-sec mt-1">
+                Cores da marca deste site, usadas nas instruções do carrossel. Sem paleta, o Gerador mostra marcadores neutros.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-end">
+              {PALETTE_FIELDS.map((f) => (
+                <div key={f.key}>
+                  <label htmlFor={`pal-${f.key}`} className={label}>
+                    {f.label} <span className="font-normal opacity-70">· {f.hint}</span>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      aria-label={`${f.label} (seletor)`}
+                      value={isValidPaletteHex(palDraft[f.key]) ? palDraft[f.key] : "#000000"}
+                      onChange={(e) => setPalDraft({ ...palDraft, [f.key]: e.target.value.toUpperCase() })}
+                      className="h-9 w-10 rounded-lg border border-white/[.12] bg-transparent cursor-pointer shrink-0"
+                    />
+                    <input
+                      id={`pal-${f.key}`}
+                      placeholder="#RRGGBB"
+                      value={palDraft[f.key]}
+                      onChange={(e) => setPalDraft({ ...palDraft, [f.key]: e.target.value.trim() })}
+                      className={`${input} font-mono-code text-[12px]`}
+                    />
+                  </div>
+                </div>
+              ))}
+              <div>
+                <label htmlFor="pal-font" className={label}>Fonte dos títulos <span className="font-normal opacity-70">· opcional</span></label>
+                <input id="pal-font" placeholder="Ex.: Geist 500" value={palDraft.font} onChange={(e) => setPalDraft({ ...palDraft, font: e.target.value })} className={input} />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <button type="submit" disabled={busy || !palValid} className="btn-amber h-9 px-4 text-[12px] cursor-pointer disabled:opacity-50">
+                {busy ? "Salvando..." : "Salvar paleta"}
+              </button>
+            </div>
+          </form>
         </>
       )}
     </section>

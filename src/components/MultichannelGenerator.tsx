@@ -13,162 +13,35 @@ import {
 } from "lucide-react";
 import type { SiloRecord } from "@/lib/types";
 import { siloAllowsFaq, type SiteCta } from "@/lib/site-ctas";
+import {
+  buildChannelDrafts,
+  guessSiloFromText,
+  type ChannelTab,
+  type SitePalette,
+  type VerticalContentTemplate,
+} from "@/lib/verticals/content-template";
 
-type ChannelTab = "blog" | "linkedin" | "carrossel";
 function countWords(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
   return trimmed.split(/\s+/).length;
 }
 
-function buildTemplates(params: {
-  tema: string;
-  url: string;
-  silo: SiloRecord | null;
-  cta: SiteCta | null;
-}): Record<ChannelTab, string> {
-  const tema = params.tema.trim() || "Como estruturar um site profissional que gera contatos reais";
-  const url = params.url.trim() || "/blog/";
-  // Sem silo/CTA do site ativo: marcadores neutros (nunca dados de outro site).
-  const siloName = params.silo?.name || "[selecione um silo]";
-  const hubUrl = params.silo?.hub_url || "[hub do silo]";
-  const allowFaqSchema = siloAllowsFaq(params.silo?.schema_rule);
-  const ctaInfo = params.cta
-    ? { label: params.cta.label, url: params.cta.url, copy: params.cta.copy || params.cta.label }
-    : {
-        label: "[sem CTA — cadastre um CTA para este site]",
-        url: "[link do CTA]",
-        copy: "[Cadastre um CTA para este site em Silos e CTAs deste site.]",
-      };
-
-  const slugSuggestion = tema
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-  const blog = `# ${tema}
-
-> **Metadados editoriais (uso interno — NÃO colar em JSON-LD):**
-> - Silo: **${siloName}** (${params.silo?.role === "autoridade" ? "Autoridade" : "Tráfego"})
-> - URL de referência / atualização: \`${url}\`
-> - Slug sugerido (se artigo novo): \`/blog/${slugSuggestion}/\`
-> - Link interno obrigatório para o hub do silo: \`${hubUrl}\`
-> - Regra de Schema: **${allowFaqSchema ? "BlogPosting + FAQPage separado em 2 tags <script type='application/ld+json'> válidas (silo permite FAQPage)" : "Apenas BlogPosting válido (sem FAQPage neste silo)"}**
-> - CTA principal: ${ctaInfo.label}
-
-## Resposta direta (AEO / GEO — primeiros 60 a 90 palavras)
-
-Escreva aqui a resposta objetiva para "${tema}" logo no primeiro parágrafo, sem rodeios. Diga o critério prático, o que realmente muda o resultado na ponta e qual erro mais comum faz empresas perderem tempo ou orçamento.
-
-## O que quase ninguém olha antes de decidir
-
-- **Ponto 1 — Contexto técnico real:** explique o que você vê na prática em auditorias de sites WordPress e projetos B2B.
-- **Ponto 2 — Custo oculto ou gargalo de conversão:** mostre onde o visitante trava (velocidade, clareza da oferta, formulário, ausência de prova).
-- **Ponto 3 — Critério de decisão sênior:** dê uma régua clara para o leitor avaliar fornecedores ou o próprio site.
-
-## Comparativo objetivo
-
-| Cenário | O que funciona bem | Onde costuma quebrar |
-| :--- | :--- | :--- |
-| Operação improvisada | Coloca algo no ar rápido | Falta base técnica, SEO e manutenção contínua |
-| Projeto sob medida com diagnóstico | Arquitetura alinhada ao funil real | Exige briefing bem entregue antes do layout |
-
-## Checklist prático antes de agir
-
-- [ ] Conferir se a página principal responde o que a empresa faz em menos de 5 segundos.
-- [ ] Validar se o botão de WhatsApp e os formulários disparam eventos reais no GA4.
-- [ ] Revisar se há link interno claro ligando este conteúdo a \`${hubUrl}\`.
-- [ ] Garantir \`mainEntityOfPage\` com o prefixo \`/blog/\` e zero texto solto dentro de \`application/ld+json\`.
-
-${
-  allowFaqSchema
-    ? `## Perguntas frequentes (Elegível para FAQPage — ${siloName})
-
-### 1. O que mais altera o investimento em relação a "${tema}"?
-Responda de forma direta com faixas transparentes e variáveis reais de escopo (páginas, integrações, conteúdo e manutenção).
-
-### 2. Vale começar menor e evoluir por fases?
-Explique quando faz sentido lançar enxuto mantendo base sólida em WordPress para escalar sem retrabalho.
-`
-    : `## Erros práticos para evitar (sem bloco FAQPage neste silo)
-
-Feche conectando o tema à experiência real de campo (25 anos em UX/UI e desenvolvimento web), sem promessas genéricas.
-`
-}
-## Próximo passo
-
-${ctaInfo.copy}
-- Link oficial: ${ctaInfo.url}
-`;
-
-  const linkedin = `Muita empresa pesquisa "${tema}" achando que o problema é só visual.
-
-Na prática, quando abro o site para auditar, o gargalo quase sempre está antes do layout:
-
-1. A página não responde nos primeiros segundos para quem é o serviço.
-2. O conteúdo tenta falar de tudo e não conduz para uma ação clara.
-3. Ninguém conferiu se o WhatsApp ou o formulário estão medindo contatos de verdade no GA4.
-
-${url !== "/blog/" ? `Revisei esse ponto em detalhe no material de referência (${url}) para o silo ${siloName}.` : `Organizei um guia direto sobre isso no silo ${siloName}.`}
-
-A regra que uso há 25 anos fazendo sites: clareza + base técnica limpa convertem mais do que efeito visual.
-
-Se quiser olhar o seu caso sem compromisso:
-${ctaInfo.copy}
-${ctaInfo.url}`;
-
-  const carrossel = `# Carrossel Editorial (7 Slides — Paleta #234048 / #D77E36 / #0F1B1F)
-
-**Tema:** ${tema}
-**Silo:** ${siloName} · **Referência:** \`${url}\`
-
----
-
-### Slide 1 — Capa (Fundo Mar Fundo #234048 · Título em Geist 500)
-**Headline:** ${tema}
-**Subtítulo:** O que quase ninguém confere antes de gastar tempo e dinheiro no site.
-
-### Slide 2 — O erro mais comum (Fundo Teal Profundo #0F1B1F)
-**Título:** Começar pelo visual antes da estrutura
-**Texto:** Um site bonito com arquitetura confusa ou sem rastreamento real só mascara o problema — não resolve geração de contatos.
-
-### Slide 3 — Ponto de atenção #1 (Destaque Âmbar #D77E36)
-**Título:** Resposta direta nos primeiros segundos
-**Texto:** O visitante (e as buscas por IA) precisam entender exatamente o que você faz, para quem e qual o próximo passo.
-
-### Slide 4 — Ponto de atenção #2
-**Título:** Base técnica limpa
-**Texto:** URLs coerentes, H1 único, JSON-LD válido e carregamento rápido evitam desperdício de tráfego orgânico.
-
-### Slide 5 — Ponto de atenção #3
-**Título:** Medição confiável de contatos
-**Texto:** Sem confirmar \`clique_whatsapp\` e formulários no GA4, você decide no escuro quais páginas trazem negócio.
-
-### Slide 6 — Checklist rápido
-- Oferta clara acima da dobra
-- Link interno para \`${hubUrl}\`
-- CTA coerente com o momento do leitor
-- Rotina de revisão contínua
-
-### Slide 7 — Fechamento & CTA (Fundo Mar Fundo #234048 · Botão Âmbar #D77E36)
-**Título:** Quer ver o que está travando o seu site hoje?
-**CTA:** ${ctaInfo.copy}
-**Link:** ${ctaInfo.url}`;
-
-  return { blog, linkedin, carrossel };
-}
-
 export function MultichannelGenerator({
   silos,
   ctas,
+  contentTemplate,
+  palette,
   initialTema,
   initialUrl,
   onSaveAsPauta,
 }: {
   silos: SiloRecord[];
   ctas: SiteCta[];
+  /** Voz da vertical do site ativo (src/lib/verticals/content/*). */
+  contentTemplate: VerticalContentTemplate;
+  /** Paleta do site ativo (vertical_config.palette); null = marcadores neutros. */
+  palette: SitePalette | null;
   initialTema: string;
   initialUrl: string;
   onSaveAsPauta: (payload: {
@@ -184,6 +57,8 @@ export function MultichannelGenerator({
   const [ctaId, setCtaId] = useState<string>(ctas[0]?.id ?? "");
   // Sem escolha válida (ex.: CTA cadastrado depois de abrir a tela) → primeiro CTA do site.
   const selectedCta = useMemo(() => ctas.find((c) => c.id === ctaId) ?? ctas[0] ?? null, [ctas, ctaId]);
+  const buildTemplates = (p: { tema: string; url: string; silo: SiloRecord | null; cta: SiteCta | null }) =>
+    buildChannelDrafts({ ...p, template: contentTemplate, palette });
   const [activeTab, setActiveTab] = useState<ChannelTab>("blog");
   const [drafts, setDrafts] = useState<Record<ChannelTab, string>>(() =>
     buildTemplates({ tema: initialTema, url: initialUrl, silo: null, cta: ctas[0] ?? null })
@@ -198,19 +73,7 @@ export function MultichannelGenerator({
     if (initialUrl) setRefUrl(initialUrl);
 
     if (silos.length > 0) {
-      const hay = `${initialTema} ${initialUrl}`.toLowerCase();
-      let matched: SiloRecord | undefined;
-      if (/preco|custa|orcamento|valor/.test(hay)) matched = silos.find((s) => s.slug === "preco");
-      else if (/manutencao|malware|backup|velocidade|lento/.test(hay))
-        matched = silos.find((s) => s.slug === "manutencao");
-      else if (/seo|google|maps|avaliac/.test(hay))
-        matched = silos.find((s) => s.slug === "seo-e-google");
-      else if (/varginha|itajuba|pouso|sul-de-minas|florianopolis/.test(hay))
-        matched = silos.find((s) => s.slug === "local");
-      else if (/ux|microcopy|formulario|usabilidade|arquitetura/.test(hay))
-        matched = silos.find((s) => s.slug === "negocios-e-ux");
-      else matched = silos.find((s) => s.slug === "criacao-de-sites");
-      matched = matched ?? silos[0];
+      const matched = guessSiloFromText(`${initialTema} ${initialUrl}`, silos);
 
       if (matched) {
         setSiloId(String(matched.id));
@@ -305,7 +168,7 @@ export function MultichannelGenerator({
               type="text"
               value={tema}
               onChange={(e) => setTema(e.target.value)}
-              placeholder="Ex.: quanto custa manter um site wordpress"
+              placeholder={`Ex.: ${contentTemplate.defaultTema}`}
               className="input-dark w-full px-3 py-2 text-[13px]"
             />
           </div>
@@ -322,7 +185,7 @@ export function MultichannelGenerator({
               type="text"
               value={refUrl}
               onChange={(e) => setRefUrl(e.target.value)}
-              placeholder="/blog/quanto-custa-criar-site/"
+              placeholder="/blog/slug-do-artigo/"
               className="input-dark w-full px-3 py-2 font-mono-code text-[12px]"
             />
           </div>

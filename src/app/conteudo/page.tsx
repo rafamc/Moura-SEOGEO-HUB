@@ -19,7 +19,8 @@ import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import { MultichannelGenerator } from "@/components/MultichannelGenerator";
 import { EditorialSetup } from "@/components/EditorialSetup";
 import { readSiteCtas } from "@/lib/site-ctas";
-import { getVerticalDefinition } from "@/lib/verticals/registry";
+import { getContentTemplateForVertical, getVerticalDefinition } from "@/lib/verticals/registry";
+import { readSitePalette } from "@/lib/verticals/content-template";
 import type {
   ClaudeActionRecord,
   ClaudeActionStatus,
@@ -273,6 +274,7 @@ function ConteudoPageInner() {
   if (!data) return null;
 
   const siteCtas = readSiteCtas(data.site.vertical_config);
+  const sitePalette = readSitePalette(data.site.vertical_config);
   const trafficSilos = data.silos.filter((s) => s.role === "trafego");
   const authoritySilos = data.silos.filter((s) => s.role === "autoridade");
   const plannedTasks = data.pautas
@@ -509,6 +511,7 @@ function ConteudoPageInner() {
         verticalLabel={getVerticalDefinition(data.site.business_vertical ?? null).label}
         silos={data.silos}
         ctas={siteCtas}
+        palette={sitePalette}
         onChanged={loadContent}
       />
 
@@ -934,6 +937,8 @@ function ConteudoPageInner() {
         key={`gerador-${data.site.id}`}
         silos={data.silos}
         ctas={siteCtas}
+        contentTemplate={getContentTemplateForVertical(data.site.business_vertical ?? null)}
+        palette={sitePalette}
         initialTema={initialTema}
         initialUrl={initialUrl}
         onSaveAsPauta={async (payload) => {
