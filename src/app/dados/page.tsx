@@ -13,6 +13,8 @@ import { useAppContext } from "@/components/AppProvider";
 import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import { ClaudeBridgePanel } from "@/components/ClaudeBridgePanel";
 import { SiteMembersPanel } from "@/components/SiteMembersPanel";
+import { HelpTooltip } from "@/components/HelpTooltip";
+import type { HelpKey } from "@/lib/help-content";
 import type {
   AnnotationCategory,
   ControlledTaxonomyRecord,
@@ -299,10 +301,13 @@ export default function DadosPage() {
       active ? "bg-[#234048] text-[#F4F7F6]" : "text-sec hover:text-[#F4F7F6]"
     }`;
   const thClass = "pb-3 pr-4 rf-label text-[#A8B5B3] whitespace-nowrap font-normal";
-  const h2 = (text: string, extra?: React.ReactNode) => (
+  const h2 = (text: string, extra?: React.ReactNode, helpKey?: HelpKey) => (
     <div className="flex items-start justify-between gap-3">
       <div>
-        <h2 className="text-[22px] font-normal text-[#F4F7F6]">{text}</h2>
+        <h2 className="text-[22px] font-normal text-[#F4F7F6] flex items-center gap-2">
+          {text}
+          {helpKey && <HelpTooltip helpKey={helpKey} align="left" />}
+        </h2>
         <div className="h-px w-12 bg-[#D77E36] mt-2" />
       </div>
       {extra}
@@ -351,10 +356,20 @@ export default function DadosPage() {
           <section aria-label="Importar CSV" className="flex flex-col gap-5">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <h2 className="text-[22px] font-normal text-[#F4F7F6]">Importar CSV</h2>
+                <h2 className="text-[22px] font-normal text-[#F4F7F6] flex items-center gap-2">
+                  Importar CSV <HelpTooltip helpKey="dados.importar-csv" align="left" />
+                </h2>
                 <div className="h-px w-12 bg-[#D77E36] mt-2" />
               </div>
-              <span className="text-[13px] text-sec">{SOURCE_CARDS.length} fontes suportadas · clique para escolher</span>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-sec">
+                <span>{SOURCE_CARDS.length} fontes suportadas · clique para escolher</span>
+                <span className="inline-flex items-center gap-1">
+                  Search Console <HelpTooltip helpKey="dados.fonte-gsc" align="right" />
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  GA4 <HelpTooltip helpKey="dados.fonte-ga4" align="right" />
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -366,7 +381,10 @@ export default function DadosPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="rf-label text-[#F4F7F6]/85">{bigA.group}</p>
+                    <p className="rf-label text-[#F4F7F6]/85 flex items-center gap-1.5">
+                      {bigA.group}
+                      <HelpTooltip helpKey="dados.fonte-gsc" align="left" />
+                    </p>
                     <h3 className="text-[22px] font-normal text-[#F4F7F6] mt-1.5">{bigA.name}</h3>
                     <p className="text-[14px] text-[#F4F7F6]/85 mt-1">{bigA.desc}</p>
                   </div>
@@ -389,7 +407,10 @@ export default function DadosPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="rf-label text-[#A8B5B3]">{bigB.group}</p>
+                    <p className="rf-label text-[#A8B5B3] flex items-center gap-1.5">
+                      {bigB.group}
+                      <HelpTooltip helpKey="dados.fonte-gsc" align="left" />
+                    </p>
                     <h3 className="text-[22px] font-normal text-[#F4F7F6] mt-1.5">{bigB.name}</h3>
                     <p className="text-[14px] text-sec mt-1">{bigB.desc}</p>
                   </div>
@@ -528,7 +549,7 @@ export default function DadosPage() {
             </article>
 
             <aside className="solid-deep lg:col-span-5 p-6 flex flex-col gap-5">
-              {h2("Histórico recente de cargas")}
+              {h2("Histórico recente de cargas", undefined, "dados.historico-cargas")}
               {data.importLogs.length === 0 ? (
                 <p className="text-[13px] text-sec">Nenhuma carga registrada para este site ainda.</p>
               ) : (
@@ -580,7 +601,7 @@ export default function DadosPage() {
         /* Marcos históricos (Painel Sólido, 7) + Aliases de URL (Sólido Escuro, 5) */
         <section aria-label="Marcos e aliases" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <article className="solid-panel lg:col-span-7 p-6 flex flex-col gap-5">
-            {h2("Marcos históricos", countChip(data.annotations.length))}
+            {h2("Marcos históricos", countChip(data.annotations.length), "dados.marcos")}
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -669,7 +690,7 @@ export default function DadosPage() {
             </ul>
           </article>
           <aside className="solid-deep lg:col-span-5 p-6 flex flex-col gap-5">
-            {h2("Aliases de URL", countChip(data.aliases.length))}
+            {h2("Aliases de URL", countChip(data.aliases.length), "dados.aliases")}
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -778,7 +799,8 @@ export default function DadosPage() {
                 "Checklist GA4",
                 <span className="text-[12px] text-sec tabular-nums whitespace-nowrap mt-1.5">
                   {checkedCount} de {checklist.length} confirmados
-                </span>
+                </span>,
+                "dados.checklist-ga4"
               )}
               <p className="text-[13px] text-sec -mt-1">
                 Marque cada item apenas após confirmação real no DebugView / rede do navegador.
@@ -817,7 +839,7 @@ export default function DadosPage() {
             </article>
 
             <article className="glass-2 rf-card lg:col-span-5 p-6 flex flex-col gap-4">
-              {h2("Regex de marca & WP REST")}
+              {h2("Regex de marca & WP REST", undefined, "dados.regex-marca")}
               <p className="text-[13px] text-sec -mt-1">
                 Classifica consultas de marca (Métrica #2) e define onde ler as publicações do WordPress.
               </p>
@@ -864,7 +886,7 @@ export default function DadosPage() {
           {/* FAIXA 2 — Listas de controle com pesos desiguais (5 + 4 + 3) */}
           <section aria-label="Listas de controle" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <article className="solid-panel lg:col-span-5 p-6 flex flex-col gap-4">
-              {h2("Consultas-alvo", countChip(data.targetQueries.length))}
+              {h2("Consultas-alvo", countChip(data.targetQueries.length), "dados.consultas-alvo")}
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -933,7 +955,7 @@ export default function DadosPage() {
               </ul>
             </article>
             <article className="solid-panel lg:col-span-4 p-6 flex flex-col gap-4">
-              {h2("Objeções do WhatsApp", countChip(data.objections.length))}
+              {h2("Objeções do WhatsApp", countChip(data.objections.length), "dados.objecoes")}
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -1013,7 +1035,7 @@ export default function DadosPage() {
               </ul>
             </article>
             <aside className="solid-deep lg:col-span-3 p-6 flex flex-col gap-4">
-              {h2("Taxonomia", countChip(data.taxonomy.length))}
+              {h2("Taxonomia", countChip(data.taxonomy.length), "dados.taxonomia")}
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();

@@ -1,0 +1,224 @@
+/**
+ * Dicionário central de ajuda do Hub.
+ *
+ * Todo texto de tooltip "?" e da página /ajuda sai DAQUI (como um arquivo de
+ * strings/tradução no WordPress). As telas só passam a chave: <HelpTooltip helpKey="painel.cliques" />.
+ *
+ * Regra: toda métrica, alerta ou botão novo nasce com uma entrada aqui.
+ * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
+ */
+
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "dados" | "outbound" | "onboarding";
+
+export interface HelpEntry {
+  screen: HelpScreen;
+  title: string;
+  text: string;
+  /** id da seção na /ajuda (vira /ajuda#anchor no "Saiba mais"). */
+  anchor: string;
+}
+
+/** Ordem e títulos das seções da /ajuda. */
+export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = [
+  { id: "painel", label: "Painel", intro: "Os números principais do site, num lugar só." }, // REVISAR
+  { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
+  { id: "conteudo", label: "Conteúdo", intro: "Os artigos do blog organizados por assunto e as próximas pautas." }, // REVISAR
+  { id: "dados", label: "Dados", intro: "De onde vêm os números do Hub e como mantê-los em dia." }, // REVISAR
+  { id: "outbound", label: "Outbound", intro: "Prospecção de novos clientes a partir de diagnósticos gratuitos." }, // REVISAR
+  { id: "onboarding", label: "Onboarding", intro: "Como conectar o Google e o WordPress ao Hub." }, // REVISAR
+];
+
+export const HELP = {
+  // ─── PAINEL ────────────────────────────────────────────────
+  "conectores.saude": {
+    screen: "painel",
+    anchor: "fontes-de-dados",
+    title: "Fontes de dados",
+    // REVISAR
+    text: "Mostra se o Google Analytics e o Search Console estão enviando dados. Verde está em dia; laranja está atrasado; vermelho parou e os números podem estar velhos.",
+  },
+  "painel.visao": {
+    screen: "painel",
+    anchor: "visao-estrategica-cliente",
+    title: "Visão Estratégica x Cliente",
+    // REVISAR
+    text: "A Estratégica mostra as 10 métricas completas. A Cliente mostra só as 4 essenciais, em linguagem simples, para apresentar ao cliente.",
+  },
+  "painel.cliques": {
+    screen: "painel",
+    anchor: "cliques-google",
+    title: "Cliques vindos do Google",
+    // REVISAR
+    text: "Quantas vezes alguém clicou no seu site a partir de uma busca no Google, sem anúncio. É o termômetro principal do SEO.",
+  },
+  "painel.marca": {
+    screen: "painel",
+    anchor: "cliques-marca",
+    title: "Cliques sem marca x com marca",
+    // REVISAR
+    text: "Com marca é quem já buscou pelo seu nome; sem marca é gente nova que te achou pelo assunto. Crescer o \"sem marca\" é sinal de conteúdo trazendo clientes novos.",
+  },
+  "painel.oportunidades": {
+    screen: "painel",
+    anchor: "consultas-oportunidade",
+    title: "Consultas quase no topo",
+    // REVISAR
+    text: "Buscas em que o site aparece logo abaixo das primeiras posições. Um pequeno ajuste no texto pode levá-las para a primeira página.",
+  },
+  "painel.posicao-alvo": {
+    screen: "painel",
+    anchor: "consultas-alvo",
+    title: "Posição das consultas-alvo",
+    // REVISAR
+    text: "Acompanha as buscas mais importantes para o negócio, escolhidas por nós. Quanto menor o número da posição, mais perto do topo do Google.",
+  },
+  "painel.desempenho-paginas": {
+    screen: "painel",
+    anchor: "desempenho-paginas",
+    title: "Desempenho por página",
+    // REVISAR
+    text: "Mostra páginas muito vistas no Google mas pouco clicadas, as que mais cresceram ou caíram e as que apareceram pela primeira vez.",
+  },
+  "painel.contatos": {
+    screen: "painel",
+    anchor: "contatos",
+    title: "Contatos gerados pelo site",
+    // REVISAR
+    text: "Cliques no WhatsApp e formulários enviados no período. É a métrica que mais se aproxima de clientes reais.",
+  },
+  "painel.contato-por-pagina": {
+    screen: "painel",
+    anchor: "contato-por-pagina",
+    title: "Contato por página de entrada",
+    // REVISAR
+    text: "Qual página a pessoa abriu primeiro antes de entrar em contato. Mostra quais conteúdos mais trazem clientes.",
+  },
+  "painel.sessoes-ia": {
+    screen: "painel",
+    anchor: "sessoes-ia",
+    title: "Sessões vindas de IAs (GEO)",
+    // REVISAR
+    text: "Visitas que chegaram por ChatGPT, Gemini, Perplexity e outras IAs. Mostra se o site já é citado nas respostas desses assistentes.",
+  },
+  "painel.cadencia": {
+    screen: "painel",
+    anchor: "cadencia-editorial",
+    title: "Cadência editorial",
+    // REVISAR
+    text: "Quantos artigos foram publicados nos últimos 30 dias e quantos estão agendados. Publicar com regularidade ajuda o Google a confiar no site.",
+  },
+  "painel.red-flags": {
+    screen: "painel",
+    anchor: "red-flags",
+    title: "Red flags SEO/GEO",
+    // REVISAR
+    text: "Problemas técnicos ainda abertos que podem atrapalhar o site no Google ou nas IAs. Os detalhes ficam na tela de Auditoria.",
+  },
+  "painel.marcos": {
+    screen: "painel",
+    anchor: "marcos-historicos",
+    title: "Marcos históricos",
+    // REVISAR
+    text: "Datas importantes do projeto, como lançamento de página ou mudança no site. Aparecem no gráfico para explicar subidas e quedas.",
+  },
+  "painel.paginas-novas": {
+    screen: "painel",
+    anchor: "paginas-novas",
+    title: "Páginas novas no Google",
+    // REVISAR
+    text: "Conteúdos que começaram a aparecer nas buscas no período. É o primeiro sinal de que um artigo novo está funcionando.",
+  },
+  "painel.altas-quedas": {
+    screen: "painel",
+    anchor: "altas-quedas",
+    title: "Páginas que mais cresceram e caíram",
+    // REVISAR
+    text: "Compara as visitas vindas do Google com o período anterior. Ajuda a ver o que está dando certo e o que precisa de atenção.",
+  },
+
+  // ─── DADOS ─────────────────────────────────────────────────
+  "dados.importar-csv": {
+    screen: "dados",
+    anchor: "importar-csv",
+    title: "Importar CSV",
+    // REVISAR
+    text: "Quando a conexão automática não cobre um relatório, você exporta a planilha do Google e envia aqui. O Hub lê e atualiza os gráficos.",
+  },
+  "dados.fonte-gsc": {
+    screen: "dados",
+    anchor: "fonte-search-console",
+    title: "Search Console",
+    // REVISAR
+    text: "Ferramenta do Google que mostra como o site aparece nas buscas: cliques, impressões e posição. Alimenta as métricas de 1 a 7 do Painel.",
+  },
+  "dados.fonte-ga4": {
+    screen: "dados",
+    anchor: "fonte-ga4",
+    title: "Google Analytics (GA4)",
+    // REVISAR
+    text: "Ferramenta do Google que mostra o que as pessoas fazem dentro do site, como contatos e visitas vindas de IAs. Alimenta as métricas de 8 a 10.",
+  },
+  "dados.historico-cargas": {
+    screen: "dados",
+    anchor: "historico-cargas",
+    title: "Histórico de cargas",
+    // REVISAR
+    text: "Lista das últimas planilhas enviadas e quando entraram. Serve para conferir se os dados estão atualizados.",
+  },
+  "dados.marcos": {
+    screen: "dados",
+    anchor: "dados-marcos",
+    title: "Marcos históricos",
+    // REVISAR
+    text: "Cadastre aqui datas importantes do projeto. Elas aparecem como marcações no gráfico do Painel.",
+  },
+  "dados.aliases": {
+    screen: "dados",
+    anchor: "aliases-url",
+    title: "Aliases de URL",
+    // REVISAR
+    text: "Quando uma página muda de endereço (redirecionamento 301), o alias junta os números do endereço antigo com o novo.",
+  },
+  "dados.checklist-ga4": {
+    screen: "dados",
+    anchor: "checklist-ga4",
+    title: "Checklist GA4",
+    // REVISAR
+    text: "Itens que confirmam que o Analytics está medindo certo. Enquanto não estiver completo, os números de contato podem não ser confiáveis.",
+  },
+  "dados.regex-marca": {
+    screen: "dados",
+    anchor: "regex-marca",
+    title: "Regra de marca & WordPress",
+    // REVISAR
+    text: "Define quais buscas contam como \"com marca\" (nome da empresa) e o endereço do WordPress usado para sincronizar o blog.",
+  },
+  "dados.consultas-alvo": {
+    screen: "dados",
+    anchor: "dados-consultas-alvo",
+    title: "Consultas-alvo",
+    // REVISAR
+    text: "As buscas mais importantes para o negócio. O Painel acompanha a posição de cada uma no Google.",
+  },
+  "dados.objecoes": {
+    screen: "dados",
+    anchor: "objecoes-whatsapp",
+    title: "Objeções do WhatsApp",
+    // REVISAR
+    text: "Dúvidas e receios que os clientes mais trazem no WhatsApp. Viram pauta de conteúdo para responder antes da conversa.",
+  },
+  "dados.taxonomia": {
+    screen: "dados",
+    anchor: "taxonomia",
+    title: "Taxonomia",
+    // REVISAR
+    text: "Os assuntos e categorias usados para organizar o conteúdo do site em silos.",
+  },
+} satisfies Record<string, HelpEntry>;
+
+export type HelpKey = keyof typeof HELP;
+
+/** Entradas de uma tela, na ordem do dicionário (usado pela /ajuda). */
+export function helpEntriesFor(screen: HelpScreen): [HelpKey, HelpEntry][] {
+  return (Object.entries(HELP) as [HelpKey, HelpEntry][]).filter(([, e]) => e.screen === screen);
+}

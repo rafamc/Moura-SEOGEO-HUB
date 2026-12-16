@@ -35,6 +35,7 @@ import {
 import { useAppContext } from "@/components/AppProvider";
 import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import ConnectorHealthBadges, { StaleKpi } from "@/components/ConnectorHealthBadges";
+import { HelpTooltip } from "@/components/HelpTooltip";
 import type { DashboardPayload, SiteAnnotationRecord } from "@/lib/types";
 
 function formatDateBr(iso: string | null): string {
@@ -447,6 +448,7 @@ export default function DashboardPage() {
           <span className="text-[11px] font-medium uppercase tracking-wider text-[#A8B5B3]">
             Fontes de dados
           </span>
+          <HelpTooltip helpKey="conectores.saude" align="left" />
           <ConnectorHealthBadges health={connectorHealth} compact={isClientView} showReconnect={isAdmin} />
         </div>
       )}
@@ -464,7 +466,7 @@ export default function DashboardPage() {
             className="lg:col-span-7 min-h-[340px]"
           >
             <div>
-              <p className="rf-label text-[#F4F7F6]/85">Cliques vindos do Google</p>
+              <p className="rf-label text-[#F4F7F6]/85 flex items-center gap-1.5">Cliques vindos do Google <HelpTooltip helpKey="painel.cliques" align="left" /></p>
               <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
               <div className="mt-5 flex flex-wrap items-baseline gap-3">
                 <StaleKpi health={gscHealth}>
@@ -506,7 +508,7 @@ export default function DashboardPage() {
             <article className="glass-2 rf-card flex-1 p-6 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-[16px] font-medium text-[#F4F7F6]">Contatos gerados pelo site</h2>
+                  <h2 className="text-[16px] font-medium text-[#F4F7F6] flex items-center gap-1.5">Contatos gerados pelo site <HelpTooltip helpKey="painel.contatos" align="left" /></h2>
                   <Link
                     href="/dados#checklist-ga4"
                     title="Checklist de Confiabilidade GA4"
@@ -549,7 +551,7 @@ export default function DashboardPage() {
             <article className="glass-2 rf-card flex-1 p-6 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-[16px] font-medium text-[#F4F7F6]">Sessões vindas de IAs</h2>
+                  <h2 className="text-[16px] font-medium text-[#F4F7F6] flex items-center gap-1.5">Sessões vindas de IAs <HelpTooltip helpKey="painel.sessoes-ia" align="left" /></h2>
                   <span className="inline-flex items-center rounded-full bg-[#1A2E36] border border-[#7FB8C9]/40 px-2.5 py-0.5 text-[12px] font-medium text-[#7FB8C9]">
                     GEO
                   </span>
@@ -585,7 +587,7 @@ export default function DashboardPage() {
           <article className="lg:col-span-5 solid-panel rf-card p-6 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                Cadência Editorial ({data.cadence.cadenceLabel})
+                Cadência Editorial ({data.cadence.cadenceLabel}) <HelpTooltip helpKey="painel.cadencia" align="left" />
               </h2>
               <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6] tabular-nums">
                 30d
@@ -637,6 +639,7 @@ export default function DashboardPage() {
               <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6] flex items-center gap-2">
                 <ShieldAlert className="h-4 w-4 text-[#D77E36]" />
                 <span>Red Flags SEO/GEO</span>
+                <HelpTooltip helpKey="painel.red-flags" align="left" />
               </h2>
               <Link
                 href="/auditoria"
@@ -697,6 +700,7 @@ export default function DashboardPage() {
               <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6] flex items-center gap-2">
                 <Info className="h-4 w-4 text-[#3E7788]" />
                 <span>Marcos Históricos ({data.annotations.length})</span>
+                <HelpTooltip helpKey="painel.marcos" align="left" />
               </h2>
               <Link
                 href="/dados"
@@ -861,7 +865,7 @@ export default function DashboardPage() {
               className="lg:col-span-7 min-h-[300px]"
             >
               <div>
-                <p className="rf-label text-[#F4F7F6]/85">Cliques vindos do Google</p>
+                <p className="rf-label text-[#F4F7F6]/85 flex items-center gap-1.5">Cliques vindos do Google <HelpTooltip helpKey="painel.cliques" align="left" /></p>
                 <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
                 <p className="text-[13px] text-[#F4F7F6]/80 mt-3">
                   Visitas orgânicas recebidas nos últimos 30 dias
@@ -903,7 +907,7 @@ export default function DashboardPage() {
             {/* Vidro 2.0: Contatos (só dados reais do GA4 — sem série inventada) */}
             <article className="glass-2 rf-card lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-6">
               <div>
-                <h2 className="text-[16px] font-medium text-[#F4F7F6]">Contatos gerados pelo site</h2>
+                <h2 className="text-[16px] font-medium text-[#F4F7F6] flex items-center gap-1.5">Contatos gerados pelo site <HelpTooltip helpKey="painel.contatos" align="left" /></h2>
                 <div className="h-px w-12 bg-[#D77E36] mt-2" />
                 <p className="text-[13px] text-sec mt-3">Cliques no WhatsApp e envios de formulário</p>
                 <div className="mt-4 flex items-baseline gap-2.5 tabular-nums">
@@ -956,7 +960,7 @@ export default function DashboardPage() {
           >
             <article className="solid-deep lg:col-span-5 rounded-[20px] p-6 sm:p-7 flex flex-col gap-5">
               <div>
-                <p className="rf-label text-[#A8B5B3]">Páginas novas no Google</p>
+                <p className="rf-label text-[#A8B5B3] flex items-center gap-1.5">Páginas novas no Google <HelpTooltip helpKey="painel.paginas-novas" align="left" /></p>
                 <p className="text-[13px] text-sec mt-2">
                   Conteúdos que começaram a aparecer nas buscas
                 </p>
@@ -987,7 +991,7 @@ export default function DashboardPage() {
 
             <article className="solid-panel lg:col-span-7 p-6 sm:p-7 flex flex-col gap-5">
               <div>
-                <p className="rf-label text-[#A8B5B3]">Páginas que mais cresceram e caíram</p>
+                <p className="rf-label text-[#A8B5B3] flex items-center gap-1.5">Páginas que mais cresceram e caíram <HelpTooltip helpKey="painel.altas-quedas" align="left" /></p>
                 <p className="text-[13px] text-sec mt-2">Variação de visitas vindas do Google</p>
                 {gscDown && <StaleKpi health={gscHealth} className="mt-3">{null}</StaleKpi>}
               </div>
@@ -1046,7 +1050,7 @@ export default function DashboardPage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                    1. Cliques orgânicos
+                    1. Cliques orgânicos <HelpTooltip helpKey="painel.cliques" align="left" />
                   </h2>
                   <p className="text-[13px] text-sec">
                     Série diária do Search Console com marcos de alteração
@@ -1111,7 +1115,7 @@ export default function DashboardPage() {
             <section className="lg:col-span-5 solid-panel p-6 flex flex-col justify-between gap-4">
               <div>
                 <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                  2. Cliques sem marca vs. com marca
+                  2. Cliques sem marca vs. com marca <HelpTooltip helpKey="painel.marca" align="left" />
                 </h2>
                 <p className="text-[13px] text-sec">
                   Classificação automática por expressão regular
@@ -1174,7 +1178,7 @@ export default function DashboardPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                    3. Consultas em posição {oppRange === "8-20" ? "8 a 20" : "4 a 15"}
+                    3. Consultas em posição {oppRange === "8-20" ? "8 a 20" : "4 a 15"} <HelpTooltip helpKey="painel.oportunidades" align="left" />
                   </h2>
                   <p className="text-[13px] text-sec">
                     Oportunidades próximas da primeira página — clique para gerar pauta
@@ -1284,7 +1288,7 @@ export default function DashboardPage() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                    4. Posição das consultas-alvo
+                    4. Posição das consultas-alvo <HelpTooltip helpKey="painel.posicao-alvo" align="left" />
                   </h2>
                   <p className="text-[13px] text-sec">
                     Acompanhamento de termos prioritários por silo
@@ -1422,7 +1426,8 @@ export default function DashboardPage() {
                     ? "CTR em páginas com alta impressão"
                     : pageTab === "movers"
                       ? "Maiores altas e quedas por página"
-                      : "Páginas com primeira impressão"}
+                      : "Páginas com primeira impressão"}{" "}
+                  <HelpTooltip helpKey="painel.desempenho-paginas" align="left" />
                 </h2>
                 <p className="text-[13px] text-sec">
                   {pageTab === "ctr"
@@ -1535,7 +1540,7 @@ export default function DashboardPage() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                    8. Eventos de contato (GA4)
+                    8. Eventos de contato (GA4) <HelpTooltip helpKey="painel.contatos" align="left" />
                   </h2>
                   <p className="text-[13px] text-sec">Conversões registradas no período</p>
                 </div>
@@ -1591,7 +1596,7 @@ export default function DashboardPage() {
             <section className="lg:col-span-7 solid-panel p-6 flex flex-col gap-4">
               <div>
                 <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                  9. Contato por página de entrada
+                  9. Contato por página de entrada <HelpTooltip helpKey="painel.contato-por-pagina" align="left" />
                 </h2>
                 <p className="text-[13px] text-sec">
                   Conversões de WhatsApp e formulário por URL de chegada
@@ -1653,7 +1658,7 @@ export default function DashboardPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
-                  10. Sessões vindas de IAs (GEO)
+                  10. Sessões vindas de IAs (GEO) <HelpTooltip helpKey="painel.sessoes-ia" align="left" />
                 </h2>
                 <p className="text-[13px] text-sec">
                   Referências por mecanismos generativos identificadas no GA4

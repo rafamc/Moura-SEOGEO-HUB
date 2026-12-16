@@ -9,6 +9,7 @@ import {
   Database,
   ChevronDown,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   PlugZap,
   Plus,
@@ -68,6 +69,12 @@ const ADMIN_NAV_ITEMS = [
     shortLabel: "Dados",
     icon: Database,
     help: "Ponte JSON com o Claude, importação de CSVs (GSC/GA4), marcos históricos, aliases 301 e configurações.",
+  },  {
+    href: "/ajuda",
+    label: "Ajuda",
+    shortLabel: "Ajuda",
+    icon: LifeBuoy,
+    help: "Como usar o Hub: o que significa cada número, alerta e botão.",
   },
 ];
 
@@ -99,6 +106,12 @@ const CLIENT_NAV_ITEMS = [
     shortLabel: "BI",
     icon: TrendingUp,
     help: "Relatório executivo do Looker Studio incorporado ao lado dos marcos do projeto.",
+  },  {
+    href: "/ajuda",
+    label: "Ajuda",
+    shortLabel: "Ajuda",
+    icon: LifeBuoy,
+    help: "Como usar o Hub: o que significa cada número, alerta e botão.",
   },
 ];
 
@@ -336,11 +349,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="hidden md:flex items-center gap-1.5">
                 {viewToggle}
                 {isAdmin && (
-                  <HelpTooltip
-                    align="right"
-                    title="Estratégica vs. Cliente"
-                    text="Visão Estratégica (10) mostra o painel técnico completo para você. Visão Cliente (4) exibe o resumo executivo em português simples para apresentar ao cliente."
-                  />
+                  <HelpTooltip align="right" helpKey="painel.visao" />
                 )}
               </div>
               {isAdmin && (
