@@ -37,6 +37,13 @@ export const HELP = {
     // REVISAR
     text: "Mostra se o Google Analytics e o Search Console estão enviando dados. Verde está em dia; laranja está atrasado; vermelho parou e os números podem estar velhos.",
   },
+  "onboarding.vertical": {
+    screen: "onboarding",
+    anchor: "vertical",
+    title: "Vertical do site",
+    // REVISAR
+    text: "Define o que conta como resultado para o site e muda a auditoria, os silos padrão e o texto do Gerador. Serviço, clínica e B2B medem pedidos de contato; Mídia mede leitor que volta; Diretório mede os dois lados, quem se cadastra e quem contrata.",
+  },
   "painel.visao": {
     screen: "painel",
     anchor: "visao-estrategica-cliente",

@@ -5,7 +5,9 @@ export type UserRole = "admin" | "client";
 export type BusinessVertical =
   | "portfolio_senior"
   | "clinica_especialista"
-  | "b2b_servicos_produtos";
+  | "b2b_servicos_produtos"
+  | "midia_editorial"
+  | "diretorio_marketplace";
 
 export interface ProfileRecord {
   id: string;

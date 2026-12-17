@@ -22,6 +22,7 @@ import { useAppContext } from "./AppProvider";
 import LightBox, { PHOTO_BY_SCREEN } from "./LightBox";
 import type { BusinessVertical, OnboardResponse } from "@/lib/types";
 import { getVerticalDefinition, VERTICAL_LIST } from "@/lib/verticals/registry";
+import { HelpTooltip } from "./HelpTooltip";
 
 type WizardStep = 1 | 2 | 3;
 
@@ -543,7 +544,9 @@ export function AddClientModal({
                     </div>
 
                     <div>
-                      <span className={labelCls}>Vertical *</span>
+                      <span className={labelCls}>
+                        Vertical * <HelpTooltip helpKey="onboarding.vertical" />
+                      </span>
                       <div className="flex flex-wrap items-center gap-2.5">
                         {VERTICAL_LIST.map((v) => {
                           const vId = v.id as BusinessVertical;

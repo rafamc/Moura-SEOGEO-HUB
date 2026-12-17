@@ -11,6 +11,7 @@ import type {
 import {
   getVerticalDefinition,
   isValidBusinessVertical,
+  VERTICAL_LIST,
 } from "@/lib/verticals/registry";
 import { syncWordPressSite } from "@/lib/wp-sync";
 
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Vertical de negócio é obrigatória (portfolio_senior, clinica_especialista ou b2b_servicos_produtos).",
+            `Vertical de negócio é obrigatória (${VERTICAL_LIST.map((v) => v.id).join(", ")}).`,
         },
         { status: 400 }
       );

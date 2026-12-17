@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { BusinessVertical } from "@/lib/types";
+import { isValidBusinessVertical } from "@/lib/verticals/registry";
 import {
   authErrorResponse,
   requireAuth,
@@ -36,7 +38,7 @@ export async function PATCH(request: NextRequest) {
       wp_rest_url?: string | null;
       domain?: string;
       cadence_days?: string;
-      business_vertical?: "portfolio_senior" | "clinica_especialista" | "b2b_servicos_produtos";
+      business_vertical?: BusinessVertical;
     };
 
     const siteId = await resolveAuthorizedSiteId(ctx, body.siteId ?? null);
@@ -82,11 +84,7 @@ export async function PATCH(request: NextRequest) {
     if (body.cadence_days !== undefined) {
       updates.cadence_days = body.cadence_days.trim();
     }
-    if (
-      body.business_vertical === "portfolio_senior" ||
-      body.business_vertical === "clinica_especialista" ||
-      body.business_vertical === "b2b_servicos_produtos"
-    ) {
+    if (isValidBusinessVertical(body.business_vertical)) {
       updates.business_vertical = body.business_vertical;
     }
 
