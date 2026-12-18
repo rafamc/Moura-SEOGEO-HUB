@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "dados" | "outbound" | "onboarding";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "dados" | "outbound" | "onboarding" | "usuarios";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -26,6 +26,7 @@ export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = 
   { id: "dados", label: "Dados", intro: "De onde vêm os números do Hub e como mantê-los em dia." }, // REVISAR
   { id: "outbound", label: "Outbound", intro: "Prospecção de novos clientes a partir de diagnósticos gratuitos." }, // REVISAR
   { id: "onboarding", label: "Onboarding", intro: "Como conectar o Google e o WordPress ao Hub." }, // REVISAR
+  { id: "usuarios", label: "Usuários", intro: "Quem tem acesso ao Hub e a quais sites (só o administrador vê)." }, // REVISAR
 ];
 
 export const HELP = {
@@ -220,6 +221,28 @@ export const HELP = {
     title: "Taxonomia",
     // REVISAR
     text: "Os assuntos e categorias usados para organizar o conteúdo do site em silos.",
+  },
+  // ─── USUÁRIOS ──────────────────────────────────────────────
+  "usuarios.novo": {
+    screen: "usuarios",
+    anchor: "novo-usuario",
+    title: "Novo usuário",
+    // REVISAR
+    text: "Cria o acesso de um cliente já com senha e ligado a um site. Mande para ele o endereço de login e a senha; ele pode trocar depois. Se o e-mail já existir, a conta só ganha acesso ao site.",
+  },
+  "usuarios.nivel": {
+    screen: "usuarios",
+    anchor: "nivel-de-acesso",
+    title: "Nível de acesso",
+    // REVISAR
+    text: "Os dois são clientes: veem só os sites vinculados a eles, conectam o próprio Google (GA4 e Search Console) e nunca viram administrador. Por enquanto Editor e Leitor têm as mesmas permissões; a diferença fica registrada para uso futuro.",
+  },
+  "usuarios.trocar_senha": {
+    screen: "usuarios",
+    anchor: "trocar-senha",
+    title: "Trocar senha",
+    // REVISAR
+    text: "Define uma senha nova para o cliente que esqueceu a dele. A senha antiga deixa de funcionar na hora. Senhas de administradores não podem ser trocadas por aqui.",
   },
 } satisfies Record<string, HelpEntry>;
 

@@ -15,6 +15,7 @@ import {
   Plus,
   Send,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { AddClientModal } from "./AddClientModal";
 import { useAppContext } from "./AppProvider";
@@ -69,7 +70,15 @@ const ADMIN_NAV_ITEMS = [
     shortLabel: "Dados",
     icon: Database,
     help: "Ponte JSON com o Claude, importação de CSVs (GSC/GA4), marcos históricos, aliases 301 e configurações.",
-  },  {
+  },
+  {
+    href: "/usuarios",
+    label: "Usuários",
+    shortLabel: "Usuários",
+    icon: Users,
+    help: "Todas as pessoas com acesso ao Hub: criar acesso com senha inicial, vincular a sites e trocar senha.",
+  },
+  {
     href: "/ajuda",
     label: "Ajuda",
     shortLabel: "Ajuda",
