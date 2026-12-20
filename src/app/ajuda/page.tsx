@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { HELP_SCREENS, helpEntriesFor } from "@/lib/help-content";
+import { HELP_GUIDES, HELP_SCREENS, helpEntriesFor } from "@/lib/help-content";
 
 export const metadata: Metadata = { title: "Como usar · Moura Hub" };
 
@@ -24,6 +24,13 @@ export default function AjudaPage() {
 
       {/* ÍNDICE */}
       <nav aria-label="Índice da ajuda" className="glass-surface rounded-2xl p-5 flex flex-wrap gap-2">
+        <a
+          href="#passo-a-passo"
+          className="rounded-full border border-[#D77E36]/60 px-4 py-1.5 text-[13px] text-[#F0A868] hover:bg-white/5 transition-colors"
+        >
+          Passo a passo
+          <span className="ml-1.5 text-[12px] text-sec tabular-nums">{HELP_GUIDES.length}</span>
+        </a>
         {sections.map((s) => (
           <a
             key={s.id}
@@ -35,6 +42,37 @@ export default function AjudaPage() {
           </a>
         ))}
       </nav>
+
+      {/* PASSO A PASSO (receitas das funcionalidades mais recentes) */}
+      <section id="passo-a-passo" aria-labelledby="passo-a-passo-titulo" className="solid-panel rf-card p-6 scroll-mt-24">
+        <h2 id="passo-a-passo-titulo" className="text-[22px] font-normal text-[#F4F7F6]">
+          Passo a passo
+        </h2>
+        <div className="h-px w-12 bg-[#D77E36] mt-2" />
+        <p className="text-[14px] text-sec mt-3 max-w-[720px]">
+          Receitas curtas das tarefas mais comuns, na ordem em que você faz.
+        </p>
+        <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+          {HELP_GUIDES.map((g) => (
+            <article
+              key={g.id}
+              id={g.id}
+              className="scroll-mt-24 rounded-xl border border-white/[.08] p-4 target:bg-[#D77E36]/10 target:ring-1 target:ring-[#D77E36]/50"
+            >
+              <h3 className="text-[15px] font-medium text-[#F4F7F6]">{g.title}</h3>
+              <p className="rf-label text-[#A8B5B3] mt-1.5">{g.where}</p>
+              <p className="text-[13px] leading-[20px] text-sec mt-2">
+                <span className="text-[#F4F7F6]">Quando usar:</span> {g.when}
+              </p>
+              <ol className="mt-3 list-decimal pl-5 space-y-1.5 text-[13px] leading-[20px] text-sec marker:text-[#F0A868]">
+                {g.steps.map((st, i) => (
+                  <li key={i}>{st}</li>
+                ))}
+              </ol>
+            </article>
+          ))}
+        </div>
+      </section>
 
       {/* SEÇÕES POR TELA */}
       {sections.map((s) => (

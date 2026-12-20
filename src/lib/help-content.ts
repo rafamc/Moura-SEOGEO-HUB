@@ -348,6 +348,73 @@ export const HELP = {
 
 export type HelpKey = keyof typeof HELP;
 
+/**
+ * Blocos de "Passo a passo" da /ajuda (receitas curtas, não definições).
+ * Analogia WP: o glossário acima é o "?" de cada campo; aqui é o tutorial da tela.
+ * Regra: toda funcionalidade nova com fluxo de mais de 2 cliques ganha um guia aqui.
+ */
+export interface HelpGuide {
+  id: string;
+  title: string;
+  /** Onde fica (tela e caminho). */
+  where: string;
+  /** Quando usar. */
+  when: string;
+  steps: string[];
+}
+
+export const HELP_GUIDES: HelpGuide[] = [
+  // REVISAR (todos os textos abaixo são rascunho)
+  {
+    id: "guia-silo-destino",
+    title: "Ligar um serviço ao silo que o sustenta",
+    where: "Serviços & Páginas → coluna “Silo de destino”",
+    when: "Quando um serviço ou página é apoiado por artigos de um pilar do blog e você quer deixar isso registrado.",
+    steps: [
+      "Abra Serviços & Páginas e escolha a aba do tipo (ex.: Serviços).",
+      "Na linha do serviço, abra a lista “Silo de destino” e escolha o silo.",
+      "A escolha é salva na hora. Para desfazer, volte para “— sem silo —”.",
+      "O serviço não conta como post do silo: nenhuma contagem do blog muda, e “Atualizar do WordPress” não apaga a ligação.",
+    ],
+  },
+  {
+    id: "guia-sem-aparicao",
+    title: "Descobrir por que um serviço não aparece no Google",
+    where: "Serviços & Páginas → “Diagnosticar sem aparição”",
+    when: "Quando o cartão “Sem aparição no Google” mostra itens publicados sem impressões no período.",
+    steps: [
+      "Marque “Só sem aparição” para ver apenas esses itens.",
+      "Clique em “Diagnosticar sem aparição”: o Hub abre cada URL e checa redirecionamento, 404, noindex e canonical.",
+      "Leia a coluna Diagnóstico. “Google lista outra URL” indica que o endereço cadastrado difere do que o Google mostra.",
+      "“No ar, sem bloqueio” não prova que está indexada: nesse caso o motivo costuma ser falta de busca ou página nova.",
+    ],
+  },
+  {
+    id: "guia-novo-tipo",
+    title: "Trazer um novo tipo de conteúdo (ex.: Portfolio, Serviços) para o Hub",
+    where: "Dados & Marcos → Configurações → “Regex de marca & WP REST”",
+    when: "Quando um tipo de conteúdo personalizado do WordPress ainda não aparece nas abas de Serviços & Páginas.",
+    steps: [
+      "No WordPress, o tipo precisa estar exposto na REST API (show_in_rest). Em temas como o Salient, isso pode exigir um pequeno snippet.",
+      "No Hub, abra Dados & Marcos → Configurações e ative o tipo em “Tipos de conteúdo a sincronizar”.",
+      "Volte a Serviços & Páginas e clique em “Atualizar do WordPress”.",
+      "O novo tipo aparece como uma aba nova, com a contagem de itens.",
+    ],
+  },
+  {
+    id: "guia-novo-usuario",
+    title: "Dar acesso a um cliente",
+    where: "Usuários → “Novo usuário”",
+    when: "Quando um cliente precisa ver os números do próprio site.",
+    steps: [
+      "Em Usuários, clique em “Novo usuário” e informe e-mail, senha inicial e o site.",
+      "Escolha o nível: Editor ou Leitor (hoje com as mesmas permissões).",
+      "Envie ao cliente o endereço de login e a senha. Ele pode trocá-la depois.",
+      "Se ele esquecer a senha, use “Trocar senha” na linha dele.",
+    ],
+  },
+];
+
 /** Entradas de uma tela, na ordem do dicionário (usado pela /ajuda). */
 export function helpEntriesFor(screen: HelpScreen): [HelpKey, HelpEntry][] {
   return (Object.entries(HELP) as [HelpKey, HelpEntry][]).filter(([, e]) => e.screen === screen);
