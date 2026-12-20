@@ -107,6 +107,7 @@ export async function getDashboardPayload(
       .from("posts")
       .select("slug, title, published_at, silo_id")
       .eq("site_id", site.id)
+      .eq("post_type", "post")
       .order("published_at", { ascending: false }),
     supabase
       .from("editorial_pautas")

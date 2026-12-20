@@ -201,6 +201,13 @@ export const HELP = {
     // REVISAR
     text: "Define quais buscas contam como \"com marca\" (nome da empresa) e o endereço do WordPress usado para sincronizar o blog.",
   },
+  "dados.post-types": {
+    screen: "dados",
+    anchor: "post-types",
+    title: "Tipos de conteúdo sincronizados",
+    // REVISAR
+    text: "Escolha quais tipos de conteúdo do WordPress o Hub lê além dos posts do blog, como páginas ou serviços. Só aparecem os tipos liberados na REST API do site. Posts continuam alimentando pautas e silos; os demais entram só no mapeamento de URLs.",
+  },
   "dados.consultas-alvo": {
     screen: "dados",
     anchor: "dados-consultas-alvo",

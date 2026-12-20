@@ -113,6 +113,8 @@ export interface SiteRecord {
   ga4_property_id?: string | null;
   gsc_site_url?: string | null;
   wp_rest_url: string | null;
+  /** Post types do WordPress que o Hub sincroniza (sempre inclui "post"). */
+  sync_post_types?: string[];
   brand_regex: string;
   looker_embed_url: string | null;
   commercial_alarm_text: string | null;

@@ -40,6 +40,7 @@ export async function GET(request: NextRequest) {
         .from("posts")
         .select("*")
         .eq("site_id", siteId)
+        .eq("post_type", "post")
         .order("published_at", { ascending: false }),
       ctx.supabase.from("editorial_pautas").select("*").eq("site_id", siteId),
     ]);

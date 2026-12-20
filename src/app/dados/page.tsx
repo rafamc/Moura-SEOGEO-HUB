@@ -123,6 +123,34 @@ export default function DadosPage() {
   const [checklist, setChecklist] = useState<Ga4ChecklistItem[]>([]);
   const [savingSiteCfg, setSavingSiteCfg] = useState(false);
 
+  // Post types do WordPress a sincronizar (além de "post", que é sempre incluído)
+  const [syncPostTypes, setSyncPostTypes] = useState<string[]>(["post"]);
+  const [wpTypes, setWpTypes] = useState<Array<{ slug: string; name: string }>>([]);
+  const [detectingTypes, setDetectingTypes] = useState(false);
+  const [typesError, setTypesError] = useState<string | null>(null);
+
+  async function detectPostTypes() {
+    setDetectingTypes(true);
+    setTypesError(null);
+    try {
+      const res = await fetch(`/api/wp/types?siteId=${activeSiteId}`, { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Não foi possível ler os post types.");
+      setWpTypes(json.types as Array<{ slug: string; name: string }>);
+    } catch (err) {
+      setTypesError(err instanceof Error ? err.message : "Falha ao detectar post types.");
+    } finally {
+      setDetectingTypes(false);
+    }
+  }
+
+  function togglePostType(slug: string) {
+    if (slug === "post") return; // posts do blog são sempre sincronizados
+    setSyncPostTypes((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
+    );
+  }
+
   // Annotation form
   const [annDate, setAnnDate] = useState("");
   const [annCat, setAnnCat] = useState<AnnotationCategory>("seo");
@@ -163,6 +191,12 @@ export default function DadosPage() {
       setData(json);
       setBrandRegex(json.site.brand_regex || "");
       setWpRestUrl(json.site.wp_rest_url || "");
+      setSyncPostTypes(
+        Array.isArray(json.site.sync_post_types) && json.site.sync_post_types.length
+          ? json.site.sync_post_types
+          : ["post"]
+      );
+      setWpTypes([]);
       // Itens antigos no banco usam "key" em vez de "id": sem id único, o React reclama da key
       // e marcar um checkbox marcava os 4 (undefined === undefined).
       const rawChecklist = Array.isArray(json.site.ga4_checklist) ? json.site.ga4_checklist : [];
@@ -234,6 +268,7 @@ export default function DadosPage() {
           siteId: activeSiteId,
           brand_regex: brandRegex,
           wp_rest_url: wpRestUrl,
+          sync_post_types: syncPostTypes,
           ga4_checklist: nextChecklist ?? checklist,
         }),
       });
@@ -867,6 +902,58 @@ export default function DadosPage() {
                   onChange={(e) => setWpRestUrl(e.target.value)}
                   className="input-dark w-full rounded-lg font-mono-code text-[12px] px-3.5 py-2.5"
                 />
+              </div>
+
+              <div id="post-types">
+                <div className="flex items-center justify-between gap-3 mb-1.5">
+                  <span className="text-[12px] font-medium text-sec inline-flex items-center gap-1">
+                    Tipos de conteúdo a sincronizar{" "}
+                    <HelpTooltip helpKey="dados.post-types" align="left" />
+                  </span>
+                  <button
+                    type="button"
+                    disabled={detectingTypes || !wpRestUrl}
+                    onClick={() => void detectPostTypes()}
+                    className="btn-secondary h-8 px-3 text-[12px] cursor-pointer disabled:opacity-50"
+                  >
+                    {detectingTypes ? "Detectando..." : "Detectar post types"}
+                  </button>
+                </div>
+                {typesError && <p className="text-[12px] text-[#D77E36] mb-1.5">{typesError}</p>}
+                <div className="flex flex-wrap gap-2">
+                  {Array.from(
+                    new Map(
+                      [
+                        { slug: "post", name: "Posts" },
+                        ...syncPostTypes.map((slug) => ({ slug, name: slug })),
+                        ...wpTypes,
+                      ].map((t) => [t.slug, t] as const)
+                    ).values()
+                  ).map((t) => {
+                    const known = wpTypes.find((w) => w.slug === t.slug);
+                    const checked = syncPostTypes.includes(t.slug) || t.slug === "post";
+                    return (
+                      <label
+                        key={t.slug}
+                        className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] ${
+                          t.slug === "post" ? "opacity-70" : "cursor-pointer"
+                        } ${checked ? "border-[#D77E36] text-[#F4F7F6]" : "border-white/10 text-sec"}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={t.slug === "post"}
+                          onChange={() => togglePostType(t.slug)}
+                        />
+                        <span>{known?.name || t.name}</span>
+                        <span className="font-mono-code text-[11px] opacity-60">{t.slug}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="text-[12px] text-sec mt-1.5">
+                  Salve e sincronize o WordPress para trazer os tipos marcados.
+                </p>
               </div>
 
               <div className="flex justify-end pt-1">

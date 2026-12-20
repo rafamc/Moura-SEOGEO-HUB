@@ -266,6 +266,7 @@ async function buildRealMetricsForSite(
       .from("posts")
       .select("id", { count: "exact", head: true })
       .eq("site_id", siteId)
+      .eq("post_type", "post")
       .eq("status", "published"),
     supabase.from("audit_findings").select("status").eq("site_id", siteId),
   ]);

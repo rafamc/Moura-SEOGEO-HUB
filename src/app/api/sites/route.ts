@@ -36,6 +36,7 @@ export async function PATCH(request: NextRequest) {
       commercial_alarm_text?: string | null;
       ga4_checklist?: unknown;
       wp_rest_url?: string | null;
+      sync_post_types?: string[];
       domain?: string;
       cadence_days?: string;
       business_vertical?: BusinessVertical;
@@ -63,6 +64,13 @@ export async function PATCH(request: NextRequest) {
     }
     if (body.wp_rest_url !== undefined) {
       updates.wp_rest_url = body.wp_rest_url ? body.wp_rest_url.trim() : null;
+    }
+    if (body.sync_post_types !== undefined) {
+      // slugs de post type do WP: minúsculas, números, _ e -. "post" sempre fica na lista.
+      const clean = Array.isArray(body.sync_post_types)
+        ? body.sync_post_types.filter((t) => typeof t === "string" && /^[a-z0-9_-]{1,40}$/.test(t))
+        : [];
+      updates.sync_post_types = Array.from(new Set(["post", ...clean]));
     }
     if (body.domain !== undefined) {
       // domain é obrigatório no site: só aceita URL http(s) válida, sem barra final

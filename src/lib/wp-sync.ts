@@ -14,8 +14,64 @@ interface WpPost {
   slug: string;
   status: string;
   title: { rendered: string };
-  categories: number[];
-  tags: number[];
+  categories?: number[];
+  tags?: number[];
+}
+
+/** Post types internos do WordPress que nunca fazem sentido sincronizar. */
+const WP_INTERNAL_TYPES = new Set([
+  "attachment",
+  "nav_menu_item",
+  "wp_block",
+  "wp_template",
+  "wp_template_part",
+  "wp_navigation",
+  "wp_global_styles",
+  "wp_font_family",
+  "wp_font_face",
+  "revision",
+  "customize_changeset",
+  "oembed_cache",
+  "user_request",
+]);
+
+export interface WpPostTypeInfo {
+  /** Slug do post type (ex.: "post", "page", "servico"). */
+  slug: string;
+  /** Nome legível (ex.: "Serviços"). */
+  name: string;
+  /** Caminho na REST API: /wp-json/wp/v2/<restBase>. */
+  restBase: string;
+}
+
+/**
+ * Lê /wp-json/wp/v2/types — o equivalente a get_post_types() do WordPress —
+ * e devolve só os tipos de conteúdo de verdade (sem menus, blocos, templates).
+ */
+export async function fetchWpPostTypes(wpRestUrl: string): Promise<WpPostTypeInfo[]> {
+  const base = wpRestUrl.replace(/\/$/, "");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(`${base}/types`, {
+      signal: controller.signal,
+      headers: { "User-Agent": "MouraContentHub-WPSync/1.0" },
+    });
+    if (!res.ok) throw new Error(`WP REST retornou HTTP ${res.status} em ${base}/types`);
+    const json = (await res.json()) as Record<
+      string,
+      { slug?: string; name?: string; rest_base?: string }
+    >;
+    return Object.entries(json)
+      .filter(([slug]) => !WP_INTERNAL_TYPES.has(slug))
+      .map(([key, t]) => ({
+        slug: t.slug || key,
+        name: decodeHtmlEntities(t.name || key),
+        restBase: t.rest_base || t.slug || key,
+      }));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export interface WpSyncResult {
@@ -30,6 +86,10 @@ export interface WpSyncResult {
   vocabularyEmpty: boolean;
   /** Posts que já existiam no Hub e mudaram de silo nesta sincronização. */
   siloChanges: number;
+  /** Itens sincronizados por post type (ex.: { post: 30, servico: 12 }). */
+  countsByType: Record<string, number>;
+  /** Post types escolhidos que a REST API recusou (ex.: CPT sem show_in_rest). */
+  postTypeErrors: string[];
 }
 
 function decodeHtmlEntities(str: string): string {
@@ -159,7 +219,7 @@ export async function syncWordPressSite(
 ): Promise<WpSyncResult> {
   const { data: site, error: siteErr } = await supabase
     .from("sites")
-    .select("id, wp_rest_url")
+    .select("id, wp_rest_url, sync_post_types")
     .eq("id", siteId)
     .maybeSingle();
 
@@ -168,8 +228,43 @@ export async function syncWordPressSite(
   }
 
   const base = String(site.wp_rest_url).replace(/\/$/, "");
-  const [wpPosts, wpCategories, wpTags] = await Promise.all([
-    fetchAllPaginated<WpPost>(`${base}/posts?_fields=id,date,link,slug,status,title,categories,tags`),
+
+  // Quais post types este site sincroniza (padrão: só "post"). "post" sempre entra.
+  const chosen = Array.isArray(site.sync_post_types)
+    ? (site.sync_post_types as unknown[]).filter((t): t is string => typeof t === "string")
+    : [];
+  const typeSlugs = Array.from(new Set(["post", ...chosen]));
+
+  // slug do tipo -> caminho na REST (o "rest_base" do WordPress). Se /types falhar, cai nos padrões.
+  const restBaseBySlug = new Map<string, string>([
+    ["post", "posts"],
+    ["page", "pages"],
+  ]);
+  if (typeSlugs.some((s) => s !== "post" && s !== "page")) {
+    try {
+      for (const t of await fetchWpPostTypes(base)) restBaseBySlug.set(t.slug, t.restBase);
+    } catch {
+      /* segue com os padrões; tipos desconhecidos usam o próprio slug como rest_base */
+    }
+  }
+
+  const postTypeErrors: string[] = [];
+  const wpPosts: Array<WpPost & { _type: string }> = [];
+  for (const typeSlug of typeSlugs) {
+    const restBase = restBaseBySlug.get(typeSlug) || typeSlug;
+    try {
+      const items = await fetchAllPaginated<WpPost>(
+        `${base}/${restBase}?_fields=id,date,link,slug,status,title,categories,tags`
+      );
+      for (const item of items) wpPosts.push({ ...item, _type: typeSlug });
+    } catch (err) {
+      // "post" é obrigatório: se ele falha, a sync inteira falha. Outros tipos só viram aviso.
+      if (typeSlug === "post") throw err;
+      postTypeErrors.push(`${typeSlug}: ${err instanceof Error ? err.message : "erro desconhecido"}`);
+    }
+  }
+
+  const [wpCategories, wpTags] = await Promise.all([
     fetchAllPaginated<WpTerm>(`${base}/categories?_fields=id,name,slug`),
     fetchAllPaginated<WpTerm>(`${base}/tags?_fields=id,name,slug`),
   ]);
@@ -239,8 +334,10 @@ export async function syncWordPressSite(
       .map((id) => tagMap.get(id))
       .filter((v): v is string => Boolean(v));
 
+    // Vocabulário e silos de blog só valem para "post"; páginas/serviços não entram nessa régua.
+    const isBlogPost = p._type === "post";
     let isOutOfVocab = false;
-    for (const c of vocabularyEmpty ? [] : cats) {
+    for (const c of vocabularyEmpty || !isBlogPost ? [] : cats) {
       const nc = c
         .toLowerCase()
         .normalize("NFD")
@@ -253,7 +350,7 @@ export async function syncWordPressSite(
     }
     if (isOutOfVocab) outOfVocabPosts++;
 
-    const inferredSilo = inferSiloId(cats, silos);
+    const inferredSilo = isBlogPost ? inferSiloId(cats, silos) : null;
     // Padrão: preserva o silo já gravado (pode ter sido ajustado à mão no Hub).
     // Com reassignSilos, a regra de categorias manda — mas só se ela achar um silo.
     const currentSilo = existingSiloBySlug.get(normalizedSlug) ?? null;
@@ -265,6 +362,7 @@ export async function syncWordPressSite(
     upsertRows.push({
       site_id: siteId,
       wp_id: p.id,
+      post_type: p._type,
       title,
       slug: normalizedSlug,
       published_at: publishedAt,
@@ -287,7 +385,15 @@ export async function syncWordPressSite(
     }
   }
 
+  const countsByType: Record<string, number> = {};
+  for (const row of upsertRows) {
+    const t = String(row.post_type);
+    countsByType[t] = (countsByType[t] ?? 0) + 1;
+  }
+
   return {
+    countsByType,
+    postTypeErrors,
     syncedAt: nowIso,
     postsFetched: wpPosts.length,
     postsUpserted: upsertRows.length,

@@ -1105,6 +1105,7 @@ export async function runLiveAudit(
       .from("posts")
       .select("slug, silo_id, published_at")
       .eq("site_id", siteId)
+      .eq("post_type", "post")
       .order("published_at", { ascending: false }),
   ]);
 
