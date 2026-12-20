@@ -64,12 +64,24 @@ export async function GET(request: NextRequest) {
     const currentByPath = new Map(current.map((r) => [cleanPath(r.page_path), r]));
     const previousByPath = new Map(previous.map((r) => [cleanPath(r.page_path), r]));
 
+    // Índice "último pedaço da URL" -> caminhos do Google. Serve para achar o serviço que o Google
+    // lista com outro caminho (ex.: /calibracao-x/ no WP, /servicos/calibracao-x/ no Google).
+    const lastSeg = (p: string) => p.split("/").filter(Boolean).pop() ?? "";
+    const rawItems = (itemsRes.data || []) as Array<Record<string, unknown>>;
+    const itemPaths = new Set(rawItems.map((p) => cleanPath(String(p.slug))));
+    const orphanBySeg = new Map<string, string>();
+    for (const r of current) {
+      const cp = cleanPath(r.page_path);
+      if (!itemPaths.has(cp) && lastSeg(cp)) orphanBySeg.set(lastSeg(cp), cp);
+    }
+
     const items: ServiceItemRecord[] = (
       (itemsRes.data || []) as Array<Record<string, unknown>>
     ).map((p) => {
       const path = cleanPath(String(p.slug));
       const cur = currentByPath.get(path);
       const prev = previousByPath.get(path);
+      const alt = !cur ? orphanBySeg.get(lastSeg(path)) ?? null : null;
       return {
         id: String(p.id),
         wp_id: p.wp_id !== null && p.wp_id !== undefined ? Number(p.wp_id) : null,
@@ -90,6 +102,7 @@ export async function GET(request: NextRequest) {
               previous_impressions: prev ? Math.round(prev.impressions ?? 0) : null,
             }
           : null,
+        google_alt_path: alt,
       };
     });
 

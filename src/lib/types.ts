@@ -201,6 +201,18 @@ export interface ServiceItemRecord {
     previous_clicks: number | null;
     previous_impressions: number | null;
   } | null;
+  /** Se o item não aparece no GSC pelo caminho cadastrado, mas o Google lista um caminho com o mesmo final (slug), ele vem aqui. */
+  google_alt_path: string | null;
+}
+
+/** Resultado da checagem ao vivo de uma URL (HTTP, redirecionamento, noindex, canonical). */
+export interface ServicoCheck {
+  id: string;
+  verdict: "ok" | "redirect" | "not_found" | "noindex" | "canonical_other" | "error";
+  http_status: number | null;
+  redirect_to: string | null;
+  canonical: string | null;
+  detail: string;
 }
 
 export interface ServicosResponse {

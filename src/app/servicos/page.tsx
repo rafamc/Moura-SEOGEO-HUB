@@ -2,10 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, ExternalLink, RefreshCw, Search } from "lucide-react";
+import { ArrowDownRight, Stethoscope, ArrowUpRight, ExternalLink, RefreshCw, Search } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
-import type { ServiceItemRecord, ServicosResponse } from "@/lib/types";
+import type { ServiceItemRecord, ServicoCheck, ServicosResponse } from "@/lib/types";
 
 const STATUS_LABEL: Record<string, string> = {
   published: "Publicado",
@@ -29,6 +29,53 @@ const TYPE_ORDER = ["servicos", "servico", "page"];
 
 function typeLabel(slug: string): string {
   return TYPE_LABEL[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1).replace(/[_-]/g, " ");
+}
+
+const VERDICT_LABEL: Record<ServicoCheck["verdict"], { text: string; tone: "ok" | "warn" }> = {
+  ok: { text: "No ar, sem bloqueio", tone: "ok" },
+  redirect: { text: "Redireciona", tone: "warn" },
+  not_found: { text: "Página não existe (404)", tone: "warn" },
+  noindex: { text: "Bloqueada (noindex)", tone: "warn" },
+  canonical_other: { text: "Canonical em outra URL", tone: "warn" },
+  error: { text: "Não consegui abrir", tone: "warn" },
+};
+
+function DiagnosisCell({
+  item,
+  check,
+  noGoogle,
+}: {
+  item: ServiceItemRecord;
+  check: ServicoCheck | undefined;
+  noGoogle: boolean;
+}) {
+  if (!noGoogle) return <span className="text-[#A8B5B3]">—</span>;
+  const lines: React.ReactNode[] = [];
+  if (item.google_alt_path) {
+    lines.push(
+      <span key="alt" className="block text-[12px] text-[#F0A868]">
+        Google lista outra URL: <span className="font-mono-code">{item.google_alt_path}</span>
+      </span>
+    );
+  }
+  if (check) {
+    const v = VERDICT_LABEL[check.verdict];
+    lines.push(
+      <span
+        key="chk"
+        title={check.detail}
+        className={`block text-[12px] ${v.tone === "ok" ? "text-[#7FB8C9]" : "text-[#F0A868]"}`}
+      >
+        {v.text}
+        {check.redirect_to && <span className="font-mono-code text-sec"> → {check.redirect_to}</span>}
+        {check.canonical && check.verdict === "canonical_other" && (
+          <span className="font-mono-code text-sec"> → {check.canonical}</span>
+        )}
+      </span>
+    );
+  }
+  if (lines.length === 0) return <span className="text-[12px] text-sec">Não verificado</span>;
+  return <>{lines}</>;
 }
 
 function ClicksCell({ item }: { item: ServiceItemRecord }) {
@@ -62,6 +109,8 @@ export default function ServicosPage() {
   // "" = ainda não escolheu: abre na primeira aba (serviços, se existir).
   const [selectedType, setSelectedType] = useState<string>("");
   const [onlyNoGoogle, setOnlyNoGoogle] = useState(false);
+  const [checks, setChecks] = useState<Record<string, ServicoCheck>>({});
+  const [checking, setChecking] = useState(false);
 
   const load = useCallback(async () => {
     if (!activeSiteId || !isAdmin) {
@@ -104,6 +153,27 @@ export default function ServicosPage() {
     }
   }
 
+  async function handleCheck(ids: string[]) {
+    setChecking(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/servicos/verificar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: activeSiteId, ids }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Falha ao verificar as URLs.");
+      const next: Record<string, ServicoCheck> = {};
+      for (const c of json.checks as ServicoCheck[]) next[c.id] = c;
+      setChecks((prev) => ({ ...prev, ...next }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao verificar.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   const items = useMemo(() => data?.items ?? [], [data]);
   const types = useMemo(() => {
     const rank = (t: string) => {
@@ -140,6 +210,8 @@ export default function ServicosPage() {
   // Os cartões acompanham a aba ativa.
   const publishedCount = tabItems.filter((i) => i.status === "published").length;
   const noGoogleCount = tabItems.filter(isNoGoogle).length;
+  const noGoogleIds = tabItems.filter(isNoGoogle).map((i) => i.id);
+  const checkedCount = noGoogleIds.filter((id) => checks[id]).length;
   const totalClicks = tabItems.reduce((acc, i) => acc + (i.gsc?.clicks ?? 0), 0);
 
   if (authLoading) return <div className="p-8 text-[14px] text-sec">Carregando...</div>;
@@ -270,6 +342,22 @@ export default function ServicosPage() {
                     className="input-dark pl-8 pr-3 py-1.5 text-[13px] w-56"
                   />
                 </div>
+                {hasGsc && noGoogleCount > 0 && (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={checking}
+                      onClick={() => void handleCheck(noGoogleIds)}
+                      className="btn-secondary h-8 px-3 text-[12px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      <Stethoscope className={`h-3.5 w-3.5 text-[#F0A868] ${checking ? "animate-pulse" : ""}`} strokeWidth={1.75} />
+                      <span>
+                        {checking ? "Verificando..." : `Diagnosticar sem aparição (${checkedCount}/${noGoogleCount})`}
+                      </span>
+                    </button>
+                    <HelpTooltip helpKey="servicos.diagnostico" align="right" />
+                  </div>
+                )}
                 {hasGsc && (
                   <label className="inline-flex items-center gap-2 text-[12px] text-[#F4F7F6] px-3 py-1.5 rounded-full bg-[#0B1417] border border-white/[.08] cursor-pointer select-none tabular-nums">
                     <input
@@ -311,8 +399,11 @@ export default function ServicosPage() {
                     <th scope="col" className={`${thClass} text-right`}>
                       <span className="inline-flex items-center gap-1.5">Impressões <HelpTooltip helpKey="servicos.impressoes" align="right" /></span>
                     </th>
-                    <th scope="col" className={`${thClass} text-right pr-0`}>
+                    <th scope="col" className={`${thClass} text-right`}>
                       <span className="inline-flex items-center gap-1.5">Posição <HelpTooltip helpKey="servicos.posicao" align="right" /></span>
+                    </th>
+                    <th scope="col" className={`${thClass} pr-0`}>
+                      <span className="inline-flex items-center gap-1.5">Diagnóstico <HelpTooltip helpKey="servicos.diagnostico" align="right" /></span>
                     </th>
                   </tr>
                 </thead>
@@ -352,14 +443,17 @@ export default function ServicosPage() {
                       <td className="py-2.5 pr-4 text-right tabular-nums text-[#F4F7F6]">
                         {item.gsc ? nf.format(item.gsc.impressions) : <span className="text-[#A8B5B3]">—</span>}
                       </td>
-                      <td className="py-2.5 text-right tabular-nums text-[#F4F7F6]">
+                      <td className="py-2.5 pr-4 text-right tabular-nums text-[#F4F7F6]">
                         {item.gsc ? item.gsc.position.toFixed(1).replace(".", ",") : <span className="text-[#A8B5B3]">—</span>}
+                      </td>
+                      <td className="py-2.5 min-w-[200px]">
+                        <DiagnosisCell item={item} check={checks[item.id]} noGoogle={isNoGoogle(item)} />
                       </td>
                     </tr>
                   ))}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-sec">Nenhum item com esses filtros.</td>
+                      <td colSpan={7} className="py-8 text-center text-sec">Nenhum item com esses filtros.</td>
                     </tr>
                   )}
                 </tbody>

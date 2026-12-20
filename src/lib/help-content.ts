@@ -210,6 +210,13 @@ export const HELP = {
     // REVISAR
     text: "Serviços publicados que não tiveram nenhuma impressão no Search Console no período. Podem não estar indexados, ter URL diferente da cadastrada ou ainda ser novos. Vale revisar primeiro.",
   },
+  "servicos.diagnostico": {
+    screen: "servicos",
+    anchor: "servicos-diagnostico",
+    title: "Diagnóstico dos sem aparição",
+    // REVISAR
+    text: "Para cada serviço publicado que não apareceu no Google, o Hub abre a URL no seu site e mostra: se redireciona, se dá 404, se tem noindex ou se o canonical aponta para outra URL. Também avisa quando o Google lista a página com um caminho diferente do cadastrado. Importante: isso NÃO confirma indexação (isso exige a API de Inspeção de URL do Google). “No ar, sem bloqueio” significa que nada impede o Google; aí o motivo costuma ser falta de busca ou página nova.",
+  },
   "servicos.sincronizar": {
     screen: "servicos",
     anchor: "servicos-sincronizar",
