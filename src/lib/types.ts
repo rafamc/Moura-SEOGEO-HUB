@@ -181,6 +181,35 @@ export interface PostRecord {
   synced_at: string | null;
 }
 
+/** Item de WordPress que não é post de blog (serviço, página, outro post type) + GSC da página. */
+export interface ServiceItemRecord {
+  id: string;
+  wp_id: number | null;
+  post_type: string;
+  title: string;
+  /** Caminho normalizado (ex.: /servicos/calibracao/) — a chave do cruzamento com o GSC. */
+  path: string;
+  status: string;
+  published_at: string | null;
+  synced_at: string | null;
+  /** null = a página não apareceu no Search Console no período. */
+  gsc: {
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    position: number;
+    previous_clicks: number | null;
+    previous_impressions: number | null;
+  } | null;
+}
+
+export interface ServicosResponse {
+  site: { id: string; name: string; domain: string; sync_post_types: string[] } | null;
+  items: ServiceItemRecord[];
+  /** Há métricas reais do GSC importadas para este site? */
+  hasGsc: boolean;
+}
+
 export interface EditorialPautaRecord {
   id: string;
   site_id: string;

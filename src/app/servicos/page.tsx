@@ -1,0 +1,373 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowDownRight, ArrowUpRight, ExternalLink, RefreshCw, Search } from "lucide-react";
+import { useAppContext } from "@/components/AppProvider";
+import { HelpTooltip } from "@/components/HelpTooltip";
+import type { ServiceItemRecord, ServicosResponse } from "@/lib/types";
+
+const STATUS_LABEL: Record<string, string> = {
+  published: "Publicado",
+  draft: "Rascunho",
+  pending: "Pendente",
+  future: "Agendado",
+  private: "Privado",
+};
+
+const nf = new Intl.NumberFormat("pt-BR");
+
+/** Nomes amigáveis dos post types conhecidos; o resto cai no próprio slug com inicial maiúscula. */
+const TYPE_LABEL: Record<string, string> = {
+  servicos: "Serviços",
+  servico: "Serviços",
+  page: "Páginas",
+  acreditacao: "Acreditações",
+};
+/** Quem vem primeiro nas abas (o resto segue em ordem alfabética). */
+const TYPE_ORDER = ["servicos", "servico", "page"];
+
+function typeLabel(slug: string): string {
+  return TYPE_LABEL[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1).replace(/[_-]/g, " ");
+}
+
+function ClicksCell({ item }: { item: ServiceItemRecord }) {
+  if (!item.gsc) return <span className="text-[#A8B5B3]">—</span>;
+  const prev = item.gsc.previous_clicks;
+  const diff = prev === null ? null : item.gsc.clicks - prev;
+  return (
+    <span className="inline-flex items-center justify-end gap-1.5">
+      <span className="text-[#F4F7F6]">{nf.format(item.gsc.clicks)}</span>
+      {diff !== null && diff !== 0 && (
+        <span
+          className={`inline-flex items-center text-[11px] ${diff > 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"}`}
+          title={`Período anterior: ${prev} cliques`}
+        >
+          {diff > 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+          {Math.abs(diff)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export default function ServicosPage() {
+  const { activeSiteId, role, authLoading } = useAppContext();
+  const isAdmin = role === "admin";
+  const [data, setData] = useState<ServicosResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  // "" = ainda não escolheu: abre na primeira aba (serviços, se existir).
+  const [selectedType, setSelectedType] = useState<string>("");
+  const [onlyNoGoogle, setOnlyNoGoogle] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!activeSiteId || !isAdmin) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/servicos?siteId=${activeSiteId}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("Erro ao carregar serviços.");
+      setData((await res.json()) as ServicosResponse);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao carregar serviços.");
+    } finally {
+      setLoading(false);
+    }
+  }, [activeSiteId, isAdmin]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function handleSync() {
+    setSyncing(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/wp/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: activeSiteId, reassignSilos: false }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Falha na sincronização com o WordPress.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao sincronizar.");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  const items = useMemo(() => data?.items ?? [], [data]);
+  const types = useMemo(() => {
+    const rank = (t: string) => {
+      const i = TYPE_ORDER.indexOf(t);
+      return i === -1 ? TYPE_ORDER.length : i;
+    };
+    return Array.from(new Set(items.map((i) => i.post_type))).sort(
+      (a, b) => rank(a) - rank(b) || a.localeCompare(b)
+    );
+  }, [items]);
+  // Aba ativa: a escolhida (se ainda existir) ou a primeira da lista.
+  const typeFilter = types.includes(selectedType) ? selectedType : types[0] ?? "";
+  const tabItems = useMemo(() => items.filter((i) => i.post_type === typeFilter), [items, typeFilter]);
+  const hasGsc = data?.hasGsc ?? false;
+
+  const isNoGoogle = useCallback(
+    (i: ServiceItemRecord) => hasGsc && i.status === "published" && !i.gsc,
+    [hasGsc]
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return tabItems
+      .filter((i) => !onlyNoGoogle || isNoGoogle(i))
+      .filter((i) => !q || i.title.toLowerCase().includes(q) || i.path.includes(q))
+      .sort((a, b) => {
+        // Quem tem cliques primeiro; quem não apareceu no Google vai para o fim.
+        const ca = a.gsc?.clicks ?? -1;
+        const cb = b.gsc?.clicks ?? -1;
+        return cb - ca || a.title.localeCompare(b.title, "pt-BR");
+      });
+  }, [tabItems, onlyNoGoogle, search, isNoGoogle]);
+
+  // Os cartões acompanham a aba ativa.
+  const publishedCount = tabItems.filter((i) => i.status === "published").length;
+  const noGoogleCount = tabItems.filter(isNoGoogle).length;
+  const totalClicks = tabItems.reduce((acc, i) => acc + (i.gsc?.clicks ?? 0), 0);
+
+  if (authLoading) return <div className="p-8 text-[14px] text-sec">Carregando...</div>;
+  if (!isAdmin) {
+    return (
+      <div className="solid-panel p-8 text-center text-[14px] text-sec">
+        Acesso restrito ao administrador da agência.
+      </div>
+    );
+  }
+  if (loading && !data) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="h-10 w-64 glass-tile rounded-xl" />
+        <div className="h-24 solid-panel" />
+        <div className="h-72 solid-panel" />
+      </div>
+    );
+  }
+
+  const thClass = "pb-3 pr-4 rf-label text-[#A8B5B3] whitespace-nowrap font-normal";
+  const domain = (data?.site?.domain ?? "").replace(/\/$/, "");
+  const pillClass = (active: boolean) =>
+    `inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+      active
+        ? "bg-[#234048] border border-[#7FB8C9]/40 text-[#F4F7F6] font-medium"
+        : "bg-[#0B1417]/60 border border-white/15 text-[#F4F7F6]/85 hover:border-white/30"
+    }`;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <p className="rf-label text-[#A8B5B3] mb-2">Conteúdo · {data?.site?.name ?? ""}</p>
+          <h1 className="rf-display text-[#F4F7F6] mb-2">Serviços &amp; Páginas</h1>
+          <p className="text-[14px] text-sec max-w-[640px] flex items-center gap-1.5 flex-wrap">
+            Tudo que o WordPress guarda além dos posts do blog, cruzado com o Search Console por URL.
+            <HelpTooltip helpKey="servicos.silos" align="left" />
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={() => void handleSync()}
+            className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 text-[#F0A868] ${syncing ? "animate-spin" : ""}`} strokeWidth={1.75} />
+            <span>{syncing ? "Atualizando..." : "Atualizar do WordPress"}</span>
+          </button>
+          <HelpTooltip helpKey="servicos.sincronizar" align="right" />
+        </div>
+      </section>
+
+      {error && (
+        <div role="alert" className="solid-panel p-4 text-[13px] text-[#F0A868] border border-[#D77E36]/40">
+          {error}
+        </div>
+      )}
+
+      {items.length === 0 ? (
+        <div className="solid-panel p-8 text-center text-[14px] text-sec space-y-2">
+          <p>Nenhum serviço ou página sincronizado neste site ainda.</p>
+          <p>
+            Escolha os tipos de conteúdo em{" "}
+            <Link href="/dados" className="text-[#F0A868] underline underline-offset-2">
+              Dados &amp; Marcos
+            </Link>{" "}
+            e depois clique em “Atualizar do WordPress”.
+          </p>
+        </div>
+      ) : (
+        <>
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="glass-tile rounded-[20px] p-5">
+              <p className="rf-label text-[#A8B5B3] mb-2 flex items-center gap-1.5">
+                Itens <HelpTooltip helpKey="servicos.tipo" align="left" />
+              </p>
+              <p className="text-[28px] text-[#F4F7F6] tabular-nums">{tabItems.length}</p>
+              <p className="text-[12px] text-sec">{publishedCount} publicados</p>
+            </div>
+            <div className="glass-tile rounded-[20px] p-5">
+              <p className="rf-label text-[#A8B5B3] mb-2 flex items-center gap-1.5">
+                Cliques no Google <HelpTooltip helpKey="servicos.cliques" align="left" />
+              </p>
+              <p className="text-[28px] text-[#F4F7F6] tabular-nums">{hasGsc ? nf.format(totalClicks) : "—"}</p>
+              <p className="text-[12px] text-sec">{hasGsc ? "somando todos os itens" : "sem dados do Search Console"}</p>
+            </div>
+            <div className="glass-tile rounded-[20px] p-5">
+              <p className="rf-label text-[#A8B5B3] mb-2 flex items-center gap-1.5">
+                Sem aparição no Google <HelpTooltip helpKey="servicos.sem-google" align="left" />
+              </p>
+              <p className={`text-[28px] tabular-nums ${noGoogleCount > 0 ? "text-[#F0A868]" : "text-[#F4F7F6]"}`}>
+                {hasGsc ? noGoogleCount : "—"}
+              </p>
+              <p className="text-[12px] text-sec">publicados sem impressões no período</p>
+            </div>
+          </section>
+
+          <section className="solid-panel p-6 flex flex-col gap-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div role="tablist" aria-label="Tipos de conteúdo" className="flex flex-wrap items-center gap-2">
+                {types.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="tab"
+                    aria-selected={typeFilter === t}
+                    onClick={() => {
+                      setSelectedType(t);
+                      setOnlyNoGoogle(false);
+                    }}
+                    className={pillClass(typeFilter === t)}
+                  >
+                    {typeLabel(t)} ({items.filter((i) => i.post_type === t).length})
+                  </button>
+                ))}
+                <HelpTooltip helpKey="servicos.abas" align="left" />
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="relative">
+                  <Search className="h-3.5 w-3.5 text-[#A8B5B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar por título ou URL..."
+                    className="input-dark pl-8 pr-3 py-1.5 text-[13px] w-56"
+                  />
+                </div>
+                {hasGsc && (
+                  <label className="inline-flex items-center gap-2 text-[12px] text-[#F4F7F6] px-3 py-1.5 rounded-full bg-[#0B1417] border border-white/[.08] cursor-pointer select-none tabular-nums">
+                    <input
+                      type="checkbox"
+                      checked={onlyNoGoogle}
+                      onChange={(e) => setOnlyNoGoogle(e.target.checked)}
+                      className="accent-[#D77E36] rounded"
+                    />
+                    <span>Só sem aparição ({noGoogleCount})</span>
+                  </label>
+                )}
+              </div>
+            </div>
+
+            {!hasGsc && (
+              <p className="text-[12px] text-sec">
+                Ainda não há métricas do Search Console para este site. Conecte o Google em{" "}
+                <Link href="/onboarding" className="text-[#F0A868] underline underline-offset-2">
+                  Onboarding &amp; APIs
+                </Link>{" "}
+                ou importe o CSV em Dados &amp; Marcos.
+              </p>
+            )}
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-white/[.08]">
+                    <th scope="col" className={thClass}>
+                      <span className="inline-flex items-center gap-1.5">Serviço e URL <HelpTooltip helpKey="servicos.url" align="left" /></span>
+                    </th>
+                    <th scope="col" className={thClass}>Tipo</th>
+                    <th scope="col" className={thClass}>
+                      <span className="inline-flex items-center gap-1.5">Status <HelpTooltip helpKey="servicos.status" align="left" /></span>
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      <span className="inline-flex items-center gap-1.5">Cliques <HelpTooltip helpKey="servicos.cliques" align="right" /></span>
+                    </th>
+                    <th scope="col" className={`${thClass} text-right`}>
+                      <span className="inline-flex items-center gap-1.5">Impressões <HelpTooltip helpKey="servicos.impressoes" align="right" /></span>
+                    </th>
+                    <th scope="col" className={`${thClass} text-right pr-0`}>
+                      <span className="inline-flex items-center gap-1.5">Posição <HelpTooltip helpKey="servicos.posicao" align="right" /></span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[.06] text-[13px]">
+                  {filtered.map((item) => (
+                    <tr key={item.id} className="table-row-48 hover:bg-white/[.02] transition-colors">
+                      <td className="py-2.5 pr-4">
+                        <div className="text-[#F4F7F6] flex items-center gap-1.5">
+                          <span>{item.title}</span>
+                          <a
+                            href={`${domain}${item.path}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[#A8B5B3] hover:text-[#F0A868] shrink-0 transition-colors"
+                            title="Abrir no site"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </div>
+                        <span className="font-mono-code text-[12px] text-sec block">{item.path}</span>
+                      </td>
+                      <td className="py-2.5 pr-4">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] text-[#F4F7F6]">{typeLabel(item.post_type)}</span>
+                      </td>
+                      <td className="py-2.5 pr-4">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[12px] ${
+                            item.status === "published"
+                              ? "bg-[#3E7788]/30 border border-[#3E7788]/50 text-[#F4F7F6]"
+                              : "border border-[#D77E36] text-[#F0A868]"
+                          }`}
+                        >
+                          {STATUS_LABEL[item.status] ?? item.status}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-4 text-right tabular-nums"><ClicksCell item={item} /></td>
+                      <td className="py-2.5 pr-4 text-right tabular-nums text-[#F4F7F6]">
+                        {item.gsc ? nf.format(item.gsc.impressions) : <span className="text-[#A8B5B3]">—</span>}
+                      </td>
+                      <td className="py-2.5 text-right tabular-nums text-[#F4F7F6]">
+                        {item.gsc ? item.gsc.position.toFixed(1).replace(".", ",") : <span className="text-[#A8B5B3]">—</span>}
+                      </td>
+                    </tr>
+                  ))}
+                  {filtered.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-sec">Nenhum item com esses filtros.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

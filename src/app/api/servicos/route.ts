@@ -1,0 +1,114 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  authErrorResponse,
+  requireAuth,
+  resolveAuthorizedSiteId,
+} from "@/lib/supabase/auth";
+import { cleanPath } from "@/lib/url-normalizer";
+import type { ServiceItemRecord, ServicosResponse } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+interface GscRow {
+  page_path: string;
+  clicks: number | null;
+  impressions: number | null;
+  ctr: number | null;
+  position: number | null;
+}
+
+/**
+ * Itens do site que NÃO são post de blog (serviços, páginas, outros post types),
+ * cruzados com o Search Console por página.
+ *
+ * Analogia WP: é um "WP_Query com post_type != 'post'" + um JOIN com a tabela de métricas
+ * pela URL (a ligação é o caminho normalizado, igual ao slug salvo no sync).
+ *
+ * Só usa métricas REAIS (is_demo = false): serviço com número de demonstração enganaria o cliente.
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const ctx = await requireAuth({ adminOnly: true });
+    const siteId = await resolveAuthorizedSiteId(
+      ctx,
+      request.nextUrl.searchParams.get("siteId")
+    );
+
+    const [siteRes, itemsRes, currentRes, previousRes] = await Promise.all([
+      ctx.supabase.from("sites").select("id, name, domain, sync_post_types").eq("id", siteId).single(),
+      ctx.supabase
+        .from("posts")
+        .select("id, wp_id, post_type, title, slug, status, published_at, synced_at")
+        .eq("site_id", siteId)
+        .neq("post_type", "post")
+        .order("title", { ascending: true }),
+      ctx.supabase
+        .from("gsc_page_metrics")
+        .select("page_path, clicks, impressions, ctr, position")
+        .eq("site_id", siteId)
+        .eq("period_label", "current")
+        .eq("is_demo", false),
+      ctx.supabase
+        .from("gsc_page_metrics")
+        .select("page_path, clicks, impressions, ctr, position")
+        .eq("site_id", siteId)
+        .eq("period_label", "previous")
+        .eq("is_demo", false),
+    ]);
+
+    const current = (currentRes.data || []) as GscRow[];
+    const previous = (previousRes.data || []) as GscRow[];
+    const hasGsc = current.length > 0;
+
+    // page_path do GSC já vem normalizado (barra no fim, minúsculo); cleanPath garante o mesmo formato.
+    const currentByPath = new Map(current.map((r) => [cleanPath(r.page_path), r]));
+    const previousByPath = new Map(previous.map((r) => [cleanPath(r.page_path), r]));
+
+    const items: ServiceItemRecord[] = (
+      (itemsRes.data || []) as Array<Record<string, unknown>>
+    ).map((p) => {
+      const path = cleanPath(String(p.slug));
+      const cur = currentByPath.get(path);
+      const prev = previousByPath.get(path);
+      return {
+        id: String(p.id),
+        wp_id: p.wp_id !== null && p.wp_id !== undefined ? Number(p.wp_id) : null,
+        post_type: String(p.post_type),
+        title: String(p.title),
+        path,
+        status: String(p.status),
+        published_at: p.published_at ? String(p.published_at) : null,
+        synced_at: p.synced_at ? String(p.synced_at) : null,
+        // null = a página não apareceu no GSC no período (diferente de "0 cliques").
+        gsc: cur
+          ? {
+              clicks: Math.round(cur.clicks ?? 0),
+              impressions: Math.round(cur.impressions ?? 0),
+              ctr: Number(cur.ctr ?? 0),
+              position: Number(cur.position ?? 0),
+              previous_clicks: prev ? Math.round(prev.clicks ?? 0) : null,
+              previous_impressions: prev ? Math.round(prev.impressions ?? 0) : null,
+            }
+          : null,
+      };
+    });
+
+    const body: ServicosResponse = {
+      site: siteRes.data
+        ? {
+            id: String(siteRes.data.id),
+            name: String(siteRes.data.name),
+            domain: String(siteRes.data.domain),
+            sync_post_types: Array.isArray(siteRes.data.sync_post_types)
+              ? (siteRes.data.sync_post_types as string[])
+              : ["post"],
+          }
+        : null,
+      items,
+      hasGsc,
+    };
+    return NextResponse.json(body);
+  } catch (err) {
+    return authErrorResponse(err);
+  }
+}

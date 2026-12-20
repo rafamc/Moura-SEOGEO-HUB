@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Briefcase,
   CheckSquare,
   Database,
   ChevronDown,
@@ -49,6 +50,13 @@ const ADMIN_NAV_ITEMS = [
     shortLabel: "Silos",
     icon: BarChart3,
     help: "Inventário dos artigos do blog, silos SEO, sincronização WordPress e Motor de Conteúdo Multicanal.",
+  },
+  {
+    href: "/servicos",
+    label: "Serviços & Páginas",
+    shortLabel: "Serviços",
+    icon: Briefcase,
+    help: "Serviços e outras páginas do WordPress (tudo que não é post de blog), com URL, status e desempenho no Search Console.",
   },
   {
     href: "/auditoria",

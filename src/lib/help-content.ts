@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "dados" | "outbound" | "onboarding" | "usuarios";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -23,6 +23,7 @@ export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = 
   { id: "painel", label: "Painel", intro: "Os números principais do site, num lugar só." }, // REVISAR
   { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
   { id: "conteudo", label: "Conteúdo", intro: "Os artigos do blog organizados por assunto e as próximas pautas." }, // REVISAR
+  { id: "servicos", label: "Serviços & Páginas", intro: "Serviços e páginas do site (tudo que não é post do blog) e como cada uma aparece no Google." }, // REVISAR
   { id: "dados", label: "Dados", intro: "De onde vêm os números do Hub e como mantê-los em dia." }, // REVISAR
   { id: "outbound", label: "Outbound", intro: "Prospecção de novos clientes a partir de diagnósticos gratuitos." }, // REVISAR
   { id: "onboarding", label: "Onboarding", intro: "Como conectar o Google e o WordPress ao Hub." }, // REVISAR
@@ -151,6 +152,77 @@ export const HELP = {
     title: "Importar CSV",
     // REVISAR
     text: "Quando a conexão automática não cobre um relatório, você exporta a planilha do Google e envia aqui. O Hub lê e atualiza os gráficos.",
+  },
+  // ─── SERVIÇOS & PÁGINAS ────────────────────────────────────
+  "servicos.tipo": {
+    screen: "servicos",
+    anchor: "servicos-tipo",
+    title: "Tipo de conteúdo",
+    // REVISAR
+    text: "O tipo que o WordPress dá ao item: serviço, página, etc. Posts do blog não aparecem aqui — eles ficam em Silos & Pautas. Os tipos listados são os escolhidos em Dados & Marcos.",
+  },
+  "servicos.abas": {
+    screen: "servicos",
+    anchor: "servicos-abas",
+    title: "Abas por tipo de conteúdo",
+    // REVISAR
+    text: "Cada aba é um tipo de conteúdo do WordPress (Serviços, Páginas, etc.). Os números dos cartões e da tabela mudam conforme a aba. Para ganhar uma aba nova, marque o tipo em Dados & Marcos e atualize do WordPress.",
+  },
+  "servicos.status": {
+    screen: "servicos",
+    anchor: "servicos-status",
+    title: "Status",
+    // REVISAR
+    text: "Se o item está publicado no site (Publicado) ou ainda não (rascunho, agendado, privado). Só o que está publicado pode aparecer no Google.",
+  },
+  "servicos.url": {
+    screen: "servicos",
+    anchor: "servicos-url",
+    title: "URL da página",
+    // REVISAR
+    text: "O endereço da página no site. É por ele que o Hub liga o serviço aos números do Search Console. O ícone ao lado abre a página no site.",
+  },
+  "servicos.cliques": {
+    screen: "servicos",
+    anchor: "servicos-cliques",
+    title: "Cliques (Google)",
+    // REVISAR
+    text: "Quantas vezes alguém clicou nesta página vindo da busca do Google no período importado. A seta compara com o período anterior. Traço (—) quer dizer que a página nem apareceu no Google nesse período.",
+  },
+  "servicos.impressoes": {
+    screen: "servicos",
+    anchor: "servicos-impressoes",
+    title: "Impressões",
+    // REVISAR
+    text: "Quantas vezes a página apareceu nos resultados do Google, mesmo sem clique. Muitas impressões e poucos cliques costumam pedir um título e uma descrição melhores.",
+  },
+  "servicos.posicao": {
+    screen: "servicos",
+    anchor: "servicos-posicao",
+    title: "Posição média",
+    // REVISAR
+    text: "Em que lugar a página aparece, em média, nos resultados do Google. 1 é o topo da primeira página; acima de 10 já é a segunda página ou mais.",
+  },
+  "servicos.sem-google": {
+    screen: "servicos",
+    anchor: "servicos-sem-google",
+    title: "Sem aparição no Google",
+    // REVISAR
+    text: "Serviços publicados que não tiveram nenhuma impressão no Search Console no período. Podem não estar indexados, ter URL diferente da cadastrada ou ainda ser novos. Vale revisar primeiro.",
+  },
+  "servicos.sincronizar": {
+    screen: "servicos",
+    anchor: "servicos-sincronizar",
+    title: "Atualizar do WordPress",
+    // REVISAR
+    text: "Busca de novo no WordPress a lista de serviços e páginas (e os posts do blog). Use depois de publicar ou despublicar algo no site.",
+  },
+  "servicos.silos": {
+    screen: "servicos",
+    anchor: "servicos-silos",
+    title: "Serviços e silos",
+    // REVISAR
+    text: "Silos organizam os artigos do blog por assunto. Serviços não entram nos silos: são as páginas de venda para onde os artigos apontam. Aqui você acompanha cada serviço sozinho.",
   },
   "dados.fonte-gsc": {
     screen: "dados",
