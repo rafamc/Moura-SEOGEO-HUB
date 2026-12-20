@@ -86,10 +86,17 @@ export function buildChannelDrafts(params: {
   url: string;
   silo: SiloRecord | null;
   cta: SiteCta | null;
+  /** Consulta-alvo da pauta (o que a pessoa digita no Google). */
+  consulta?: string;
+  /** Prefixo real dos posts do site (inferPostBase); null = não detectado. */
+  postBase?: string | null;
 }): Record<ChannelTab, string> {
   const t = params.template;
   const tema = params.tema.trim() || t.defaultTema;
-  const url = params.url.trim() || "/blog/";
+  // URL de referência vazia não aparece no texto (atrito A3).
+  const url = params.url.trim();
+  const consulta = params.consulta?.trim() ?? "";
+  const postBase = params.postBase ?? null;
   // Sem silo/CTA/paleta do site ativo: marcadores neutros (nunca dados de outro site).
   const siloName = params.silo?.name || "[selecione um silo]";
   const hubUrl = params.silo?.hub_url || "[hub do silo]";
@@ -121,8 +128,7 @@ export function buildChannelDrafts(params: {
 
 > **Metadados editoriais (uso interno — NÃO colar em JSON-LD):**
 > - Silo: **${siloName}** (${params.silo?.role === "autoridade" ? "Autoridade" : "Tráfego"})
-> - URL de referência / atualização: \`${url}\`
-> - Slug sugerido (se artigo novo): \`/blog/${slugSuggestion}/\`
+${consulta ? `> - Consulta-alvo: "${consulta}"\n` : ""}${url ? `> - URL de referência / atualização: \`${url}\`\n` : ""}> - Slug sugerido (se artigo novo): \`${postBase ?? "/"}${slugSuggestion}/\`${postBase ? "" : " (estrutura de URL não detectada — sincronize os posts do WP)"}
 > - Link interno obrigatório para o hub do silo: \`${hubUrl}\`
 > - Regra de Schema: **${allowFaqSchema ? "BlogPosting + FAQPage separado em 2 tags <script type='application/ld+json'> válidas (silo permite FAQPage)" : "Apenas BlogPosting válido (sem FAQPage neste silo)"}**
 > - CTA principal: ${ctaInfo.label}
@@ -173,7 +179,7 @@ ${f(t.linkedin.diagnostico)}
 
 ${t.linkedin.problemas.map((p, i) => `${i + 1}. ${f(p)}`).join("\n")}
 
-${url !== "/blog/" ? `Aprofundei esse ponto no material de referência (${url}), no tema ${siloName}.` : `Organizei um guia direto sobre isso no tema ${siloName}.`}
+${url ? `Aprofundei esse ponto no material de referência (${url}), no tema ${siloName}.` : `Organizei um guia direto sobre isso no tema ${siloName}.`}
 
 ${f(t.linkedin.regra)}
 
@@ -185,7 +191,7 @@ ${ctaInfo.url}`;
   const carrossel = `# Carrossel Editorial (7 Slides — Paleta ${pal.primary} / ${pal.accent} / ${pal.dark})
 
 **Tema:** ${tema}
-**Silo:** ${siloName} · **Referência:** \`${url}\`
+**Silo:** ${siloName}${url ? ` · **Referência:** \`${url}\`` : ""}
 
 ---
 
@@ -217,30 +223,119 @@ ${c.checklist.map((x) => `- ${f(x)}`).join("\n")}
   return { blog, linkedin, carrossel };
 }
 
+// ---------------------------------------------------------------------------
+// Inferência de silo pelo tema (Gerador multicanal)
+// ---------------------------------------------------------------------------
+
+/** Palavras que não dizem nada sobre o assunto (ficam fora da comparação). */
+const STOPWORDS = new Set(
+  "para pelo pela pelos pelas como mais menos sobre entre quando onde porque qual quais quem cada esse essa este esta isso isto aqui depois antes ainda muito muita muitos muitas outro outra outros outras mesmo mesma desde sobre seus suas nossa nosso voce voces fazer fica ficar precisa pode podem deve devem item itens dele dela deles delas numa nuns umas apenas tambem".split(" ")
+);
+
+function normalizeText(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+/** Quebra em palavras de 4+ letras, sem acento e sem stopwords. */
+export function tokenize(text: string): string[] {
+  return normalizeText(text)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 4 && !STOPWORDS.has(w));
+}
+
 /**
- * Palpite de silo a partir do tema/URL: compara as palavras com nome e slug
- * dos silos DO PRÓPRIO site (antes era fixo nos slugs do rafaelmoura.net).
+ * "Mesma família" de palavra: compara só o começo (5 letras), o que junta
+ * perfil/perfis, video/videos, noticia/noticias, transformacao/transformar.
+ */
+export function sameStem(a: string, b: string): boolean {
+  const n = Math.min(5, a.length, b.length);
+  return a.slice(0, n) === b.slice(0, n);
+}
+
+/** Quantas palavras de `vocab` aparecem (mesma família) nas palavras do tema. */
+export function countHits(temaTokens: string[], vocab: string[]): number {
+  return vocab.filter((v) => temaTokens.some((t) => sameStem(t, v))).length;
+}
+
+export interface SiloVocabulary {
+  /** Palavras do nome + slug do silo (ex.: "Notícias do Dia" / noticias). */
+  nameTokens: string[];
+  /** Palavras da descrição do silo (ex.: "Matérias quentes e curadoria diária…"). */
+  descTokens: string[];
+}
+
+export function siloVocabulary(silo: SiloRecord): SiloVocabulary {
+  const nameTokens = Array.from(new Set(tokenize(`${silo.name} ${silo.slug}`)));
+  const descTokens = Array.from(new Set(tokenize(silo.description ?? ""))).filter(
+    (d) => !nameTokens.some((n) => sameStem(n, d))
+  );
+  return { nameTokens, descTokens };
+}
+
+/**
+ * Pontuação de UM silo para o tema digitado. 0 = não tem a ver.
+ * O vencedor é o silo com maior pontuação; empate ou tudo 0 → nenhum silo
+ * (o Gerador fica em "Selecionar silo..." e o humano escolhe).
+ */
+export function scoreSilo(temaTokens: string[], vocab: SiloVocabulary): number {
+  // Nome/slug é a escolha explícita de quem montou o silo: vale 3.
+  // Descrição é contexto (exemplos, sinônimos): cada palavra vale 1.
+  // Assim 1 palavra do nome vence até 2 da descrição de outro silo, e a
+  // descrição sozinha ainda resolve temas que não citam o nome do silo
+  // ("Engenheiro civil em Florianópolis" → Categorias & Cidades).
+  const nameHits = countHits(temaTokens, vocab.nameTokens);
+  const descHits = countHits(temaTokens, vocab.descTokens);
+  return nameHits * 3 + descHits;
+}
+
+/**
+ * Palpite de silo a partir do tema/consulta/URL, usando os silos DO PRÓPRIO site.
+ * Sem sinal claro devolve null — nunca "o primeiro da lista" (atrito A2/B3).
  */
 export function guessSiloFromText(text: string, silos: SiloRecord[]): SiloRecord | null {
-  if (silos.length === 0) return null;
-  const norm = (s: string) =>
-    s
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "");
-  const hay = norm(text);
-  let best: { silo: SiloRecord; score: number } | null = null;
+  const temaTokens = tokenize(text);
+  if (silos.length === 0 || temaTokens.length === 0) return null;
+  let best: SiloRecord | null = null;
+  let bestScore = 0;
+  let tie = false;
   for (const silo of silos) {
-    const words = new Set(
-      norm(`${silo.name} ${silo.slug}`)
-        .split(/[^a-z0-9]+/)
-        .filter((w) => w.length >= 4)
-    );
-    let score = 0;
-    words.forEach((w) => {
-      if (hay.includes(w)) score++;
-    });
-    if (score > 0 && (!best || score > best.score)) best = { silo, score };
+    const score = scoreSilo(temaTokens, siloVocabulary(silo));
+    if (score > bestScore) {
+      best = silo;
+      bestScore = score;
+      tie = false;
+    } else if (score > 0 && score === bestScore) {
+      tie = true;
+    }
   }
-  return best?.silo ?? silos[0];
+  return tie ? null : best;
+}
+
+/**
+ * Prefixo real dos posts do site, lido do inventário sincronizado do WP
+ * (posts.slug guarda o caminho do link: "/recomecar-apos-separacao/" ou "/blog/x/").
+ * Usa o prefixo mais comum; sem posts suficientes → null (estrutura desconhecida).
+ */
+export function inferPostBase(postPaths: string[]): string | null {
+  const counts = new Map<string, number>();
+  for (const path of postPaths) {
+    const parts = path.split("/").filter(Boolean);
+    if (parts.length === 0) continue;
+    const prefix = parts.length === 1 ? "/" : `/${parts.slice(0, -1).join("/")}/`;
+    // Permalink com data (/2025/03/slug/) vira um padrão só.
+    const key = prefix.replace(/\/\d{4}\//, "/{ano}/").replace(/\/\d{2}\//, "/{mes}/");
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  let best: string | null = null;
+  let bestCount = 0;
+  counts.forEach((n, k) => {
+    if (n > bestCount) {
+      best = k;
+      bestCount = n;
+    }
+  });
+  return best;
 }

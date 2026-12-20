@@ -11,16 +11,18 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
-import { MultichannelGenerator } from "@/components/MultichannelGenerator";
+import { MultichannelGenerator, type GeneratorPrefill } from "@/components/MultichannelGenerator";
+import { HelpTooltip } from "@/components/HelpTooltip";
 import { EditorialSetup } from "@/components/EditorialSetup";
 import { readSiteCtas } from "@/lib/site-ctas";
 import { getContentTemplateForVertical, getVerticalDefinition } from "@/lib/verticals/registry";
-import { readSitePalette } from "@/lib/verticals/content-template";
+import { inferPostBase, readSitePalette } from "@/lib/verticals/content-template";
 import type {
   ClaudeActionRecord,
   ClaudeActionStatus,
@@ -103,6 +105,7 @@ function ConteudoPageInner() {
   const [newDate, setNewDate] = useState("");
   const [newNotes, setNewNotes] = useState("");
   const [savingPauta, setSavingPauta] = useState(false);
+  const [generatorPrefill, setGeneratorPrefill] = useState<GeneratorPrefill | null>(null);
 
   const loadContent = useCallback(async () => {
     if (!activeSiteId || !isAdmin) {
@@ -216,6 +219,16 @@ function ConteudoPageInner() {
     await loadContent();
   }
 
+  /** Ponte pauta → Gerador (atrito A1): manda título, silo e consulta-alvo. */
+  function sendToGenerator(p: EditorialPautaRecord) {
+    setGeneratorPrefill({
+      nonce: Date.now(),
+      tema: p.title,
+      consulta: p.target_query ?? "",
+      siloId: p.silo_id,
+    });
+  }
+
   function openNewPauta() {
     setShowForm(true);
     requestAnimationFrame(() =>
@@ -281,6 +294,7 @@ function ConteudoPageInner() {
 
   const siteCtas = readSiteCtas(data.site.vertical_config);
   const sitePalette = readSitePalette(data.site.vertical_config);
+  const postBase = inferPostBase(data.posts.map((post) => post.slug));
   const trafficSilos = data.silos.filter((s) => s.role === "trafego");
   const authoritySilos = data.silos.filter((s) => s.role === "autoridade");
   const plannedTasks = data.pautas
@@ -702,13 +716,25 @@ function ConteudoPageInner() {
                             <div className="font-mono-code text-[12px] text-sec">“{p.target_query}”</div>
                           )}
                           {p.notes && <div className="text-[12px] text-sec mt-0.5">{p.notes}</div>}
+                          <div className="flex flex-wrap items-center gap-x-3">
                           <button
                             type="button"
-                            onClick={() => void handleUpdatePauta(p.id, { scheduled_date: null })}
-                            className="mt-1 text-[12px] text-sec hover:text-[#F0A868] underline cursor-pointer"
+                            onClick={() => sendToGenerator(p)}
+                            aria-label={`Gerar peças para “${p.title}” no Gerador multicanal`}
+                            className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-medium text-[#F0A868] hover:underline cursor-pointer"
                           >
-                            Voltar para Caixa de ideias
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>Gerar peças</span>
                           </button>
+                          <HelpTooltip helpKey="conteudo.gerar-pecas" align="left" />
+                            <button
+                              type="button"
+                              onClick={() => void handleUpdatePauta(p.id, { scheduled_date: null })}
+                              className="mt-1.5 text-[12px] text-sec hover:text-[#F0A868] underline cursor-pointer"
+                            >
+                              Voltar para Caixa de ideias
+                            </button>
+                          </div>
                         </td>
                         <td className="py-3 pr-4">
                           {p.silo_name ? (
@@ -777,6 +803,18 @@ function ConteudoPageInner() {
                             <div className="font-mono-code text-[12px] text-sec">“{p.target_query}”</div>
                           )}
                           {p.notes && <div className="text-[12px] text-sec mt-0.5">{p.notes}</div>}
+                          <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => sendToGenerator(p)}
+                            aria-label={`Gerar peças para “${p.title}” no Gerador multicanal`}
+                            className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-medium text-[#F0A868] hover:underline cursor-pointer"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>Gerar peças</span>
+                          </button>
+                          <HelpTooltip helpKey="conteudo.gerar-pecas" align="left" />
+                          </div>
                         </td>
                         <td className="py-3 pr-4">
                           {p.silo_name ? (
@@ -979,8 +1017,10 @@ function ConteudoPageInner() {
         ctas={siteCtas}
         contentTemplate={getContentTemplateForVertical(data.site.business_vertical ?? null)}
         palette={sitePalette}
+        postBase={postBase}
         initialTema={initialTema}
         initialUrl={initialUrl}
+        prefill={generatorPrefill}
         onSaveAsPauta={async (payload) => {
           const res = await fetch("/api/content", {
             method: "POST",

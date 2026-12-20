@@ -143,6 +143,22 @@ export const HELP = {
     text: "Compara as visitas vindas do Google com o período anterior. Ajuda a ver o que está dando certo e o que precisa de atenção.",
   },
 
+  // ─── CONTEÚDO ──────────────────────────────────────────────
+  "conteudo.gerar-pecas": {
+    screen: "conteudo",
+    anchor: "gerar-pecas",
+    title: "Gerar peças",
+    // REVISAR
+    text: "Leva a pauta para o Gerador multicanal já com título, silo e consulta-alvo preenchidos, e rola a tela até ele. Daí é só gerar o rascunho de Blog, LinkedIn e Carrossel.",
+  },
+  "conteudo.gerador-silo": {
+    screen: "conteudo",
+    anchor: "gerador-silo",
+    title: "Silo do Gerador",
+    // REVISAR
+    text: "O Hub sugere o silo pelas palavras do tema (nome e descrição de cada silo). Se nenhum combinar, fica em branco para você escolher. Depois que você escolhe um silo na mão, o Hub não troca mais.",
+  },
+
   // ─── DADOS ─────────────────────────────────────────────────
   "dados.importar-csv": {
     screen: "dados",
