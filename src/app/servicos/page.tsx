@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, Stethoscope, ArrowUpRight, ExternalLink, RefreshCw, Search } from "lucide-react";
+import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpDown, Stethoscope, ArrowUpRight, ExternalLink, RefreshCw, Search } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import type { ServiceItemRecord, ServicoCheck, ServicosResponse } from "@/lib/types";
@@ -98,6 +98,9 @@ function ClicksCell({ item }: { item: ServiceItemRecord }) {
   );
 }
 
+type SortKey = "clicks" | "impressions" | "position" | "title";
+type SortDir = "asc" | "desc";
+
 export default function ServicosPage() {
   const { activeSiteId, role, authLoading } = useAppContext();
   const isAdmin = role === "admin";
@@ -109,6 +112,8 @@ export default function ServicosPage() {
   // "" = ainda não escolheu: abre na primeira aba (serviços, se existir).
   const [selectedType, setSelectedType] = useState<string>("");
   const [onlyNoGoogle, setOnlyNoGoogle] = useState(false);
+  // Padrão = como era antes: mais cliques primeiro.
+  const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: "clicks", dir: "desc" });
   const [checks, setChecks] = useState<Record<string, ServicoCheck>>({});
   const [checking, setChecking] = useState(false);
 
@@ -200,12 +205,42 @@ export default function ServicosPage() {
       .filter((i) => !onlyNoGoogle || isNoGoogle(i))
       .filter((i) => !q || i.title.toLowerCase().includes(q) || i.path.includes(q))
       .sort((a, b) => {
-        // Quem tem cliques primeiro; quem não apareceu no Google vai para o fim.
-        const ca = a.gsc?.clicks ?? -1;
-        const cb = b.gsc?.clicks ?? -1;
-        return cb - ca || a.title.localeCompare(b.title, "pt-BR");
+        const byTitle = a.title.localeCompare(b.title, "pt-BR");
+        if (sort.key === "title") return sort.dir === "asc" ? byTitle : -byTitle;
+        // Quem não apareceu no Google vai sempre para o fim, em qualquer ordem.
+        if (!a.gsc && !b.gsc) return byTitle;
+        if (!a.gsc) return 1;
+        if (!b.gsc) return -1;
+        const va = a.gsc[sort.key];
+        const vb = b.gsc[sort.key];
+        const diff = sort.dir === "asc" ? va - vb : vb - va;
+        return diff || byTitle;
       });
-  }, [tabItems, onlyNoGoogle, search, isNoGoogle]);
+  }, [tabItems, onlyNoGoogle, search, isNoGoogle, sort]);
+
+  // Primeiro clique: cliques/impressões do maior p/ menor; posição do melhor (menor) p/ pior; título A-Z.
+  function toggleSort(key: SortKey) {
+    setSort((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "position" || key === "title" ? "asc" : "desc" }
+    );
+  }
+  function SortBtn({ k, children }: { k: SortKey; children: React.ReactNode }) {
+    const active = sort.key === k;
+    const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+    return (
+      <button
+        type="button"
+        onClick={() => toggleSort(k)}
+        className={`inline-flex items-center gap-1 cursor-pointer uppercase hover:text-[#F4F7F6] ${active ? "text-[#F4F7F6]" : ""}`}
+        aria-label={`Ordenar por ${String(children)}`}
+      >
+        {children}
+        <Icon className={`h-3 w-3 ${active ? "text-[#F0A868]" : "opacity-50"}`} />
+      </button>
+    );
+  }
 
   // Os cartões acompanham a aba ativa.
   const publishedCount = tabItems.filter((i) => i.status === "published").length;
@@ -342,6 +377,7 @@ export default function ServicosPage() {
                     className="input-dark pl-8 pr-3 py-1.5 text-[13px] w-56"
                   />
                 </div>
+                <HelpTooltip helpKey="servicos.ordenar" align="right" />
                 {hasGsc && noGoogleCount > 0 && (
                   <div className="inline-flex items-center gap-1.5">
                     <button
@@ -387,20 +423,20 @@ export default function ServicosPage() {
                 <thead>
                   <tr className="border-b border-white/[.08]">
                     <th scope="col" className={thClass}>
-                      <span className="inline-flex items-center gap-1.5">Serviço e URL <HelpTooltip helpKey="servicos.url" align="left" /></span>
+                      <span className="inline-flex items-center gap-1.5"><SortBtn k="title">Serviço e URL</SortBtn> <HelpTooltip helpKey="servicos.url" align="left" /></span>
                     </th>
                     <th scope="col" className={thClass}>Tipo</th>
                     <th scope="col" className={thClass}>
                       <span className="inline-flex items-center gap-1.5">Status <HelpTooltip helpKey="servicos.status" align="left" /></span>
                     </th>
                     <th scope="col" className={`${thClass} text-right`}>
-                      <span className="inline-flex items-center gap-1.5">Cliques <HelpTooltip helpKey="servicos.cliques" align="right" /></span>
+                      <span className="inline-flex items-center gap-1.5"><SortBtn k="clicks">Cliques</SortBtn> <HelpTooltip helpKey="servicos.cliques" align="right" /></span>
                     </th>
                     <th scope="col" className={`${thClass} text-right`}>
-                      <span className="inline-flex items-center gap-1.5">Impressões <HelpTooltip helpKey="servicos.impressoes" align="right" /></span>
+                      <span className="inline-flex items-center gap-1.5"><SortBtn k="impressions">Impressões</SortBtn> <HelpTooltip helpKey="servicos.impressoes" align="right" /></span>
                     </th>
                     <th scope="col" className={`${thClass} text-right`}>
-                      <span className="inline-flex items-center gap-1.5">Posição <HelpTooltip helpKey="servicos.posicao" align="right" /></span>
+                      <span className="inline-flex items-center gap-1.5"><SortBtn k="position">Posição</SortBtn> <HelpTooltip helpKey="servicos.posicao" align="right" /></span>
                     </th>
                     <th scope="col" className={`${thClass} pr-0`}>
                       <span className="inline-flex items-center gap-1.5">Diagnóstico <HelpTooltip helpKey="servicos.diagnostico" align="right" /></span>

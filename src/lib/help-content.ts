@@ -210,6 +210,13 @@ export const HELP = {
     // REVISAR
     text: "Serviços publicados que não tiveram nenhuma impressão no Search Console no período. Podem não estar indexados, ter URL diferente da cadastrada ou ainda ser novos. Vale revisar primeiro.",
   },
+  "servicos.ordenar": {
+    screen: "servicos",
+    anchor: "servicos-ordenar",
+    title: "Ordenar a tabela",
+    // REVISAR
+    text: "Clique no título de uma coluna (Serviço, Cliques, Impressões ou Posição) para ordenar; clique de novo para inverter. Em Posição, o primeiro clique mostra as melhores (números menores). Itens que não apareceram no Google ficam sempre no fim.",
+  },
   "servicos.diagnostico": {
     screen: "servicos",
     anchor: "servicos-diagnostico",
