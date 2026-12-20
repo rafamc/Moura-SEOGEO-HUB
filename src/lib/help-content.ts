@@ -344,6 +344,78 @@ export const HELP = {
     // REVISAR
     text: "Define uma senha nova para o cliente que esqueceu a dele. A senha antiga deixa de funcionar na hora. Senhas de administradores não podem ser trocadas por aqui.",
   },
+
+  // ─── AUDITORIA: reverificação e verificação básica de segurança ───
+  "auditoria.reverificar": {
+    screen: "auditoria",
+    anchor: "reverificar",
+    title: "Reverificar",
+    // REVISAR
+    text: "Testa de novo só este alerta, sem rodar a auditoria inteira. Se o problema sumiu, o alerta vira Resolvido; se voltou, é reaberto. Se o site não respondeu, nada muda. Alertas que comparam várias páginas pedem a auditoria completa.",
+  },
+  "auditoria.auto-resolvidos": {
+    screen: "auditoria",
+    anchor: "resolvidos-sozinhos",
+    title: "Resolvidos sozinhos e reabertos",
+    // REVISAR
+    text: "A cada auditoria, um alerta que não aparece mais é marcado como Resolvido, mas só se aquela checagem rodou de verdade. Se o site não respondeu, o alerta fica como estava. Um Resolvido que volta a aparecer é reaberto.",
+  },
+  "auditoria.seguranca-basica": {
+    screen: "auditoria",
+    anchor: "seguranca-basica",
+    title: "Verificação básica de segurança",
+    // REVISAR
+    text: "Olha o site de fora, só lendo, como um visitante: HTTPS, certificado, cabeçalhos de proteção, conteúdo misto e portas comuns do WordPress. Não é um teste de invasão nem garante que o site é seguro. Esses alertas não mexem nas notas de SEO, GEO e Conversão.",
+  },
+  "auditoria.seg-https": {
+    screen: "auditoria",
+    anchor: "seg-https",
+    title: "HTTPS e redirecionamento",
+    // REVISAR
+    text: "O site precisa abrir com https:// (cadeado) e mandar quem entra por http:// para a versão segura. Sem isso, os dados trafegam sem criptografia e o Google pode penalizar.",
+  },
+  "auditoria.seg-certificado": {
+    screen: "auditoria",
+    anchor: "seg-certificado",
+    title: "Certificado HTTPS",
+    // REVISAR
+    text: "O certificado é o cadeado do site. Vencido ou errado, o navegador mostra aviso de site inseguro. Perto de vencer, a renovação automática da hospedagem pode ter falhado.",
+  },
+  "auditoria.seg-hsts": {
+    screen: "auditoria",
+    anchor: "seg-hsts",
+    title: "Header HSTS",
+    // REVISAR
+    text: "Header que manda o navegador usar sempre HTTPS neste site. É como um plugin de segurança configurando uma regra fixa no servidor.",
+  },
+  "auditoria.seg-csp": {
+    screen: "auditoria",
+    anchor: "seg-csp",
+    title: "Header CSP",
+    // REVISAR
+    text: "Lista o que a página pode carregar (scripts, imagens, fontes). É uma camada extra e comum de faltar no WordPress; configure com cuidado, porque um CSP rígido demais quebra o site.",
+  },
+  "auditoria.seg-conteudo-misto": {
+    screen: "auditoria",
+    anchor: "seg-conteudo-misto",
+    title: "Conteúdo misto",
+    // REVISAR
+    text: "A página abre em https, mas carrega imagens ou scripts por http. O navegador pode bloquear ou avisar. Costuma ser URL antiga que ficou no banco do WordPress.",
+  },
+  "auditoria.seg-xmlrpc": {
+    screen: "auditoria",
+    anchor: "seg-xmlrpc",
+    title: "xmlrpc.php exposto",
+    // REVISAR
+    text: "Arquivo antigo do WordPress que robôs usam para tentar adivinhar senhas. Se nenhum app ou Jetpack depende dele, vale desativar.",
+  },
+  "auditoria.seg-usuarios": {
+    screen: "auditoria",
+    anchor: "seg-usuarios",
+    title: "Lista de usuários pública",
+    // REVISAR
+    text: "A REST API do WordPress mostra os logins do site para qualquer visitante (/wp-json/wp/v2/users). Isso facilita ataques de senha. O Hub só detecta, não guarda os nomes.",
+  },
 } satisfies Record<string, HelpEntry>;
 
 export type HelpKey = keyof typeof HELP;

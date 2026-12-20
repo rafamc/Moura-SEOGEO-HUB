@@ -8,6 +8,7 @@ import type {
   FindingStatus,
 } from "./types";
 import { cleanPath } from "./url-normalizer";
+import { runBasicSecurityChecks, SECURITY_CATEGORY } from "./audit-security";
 import {
   getVerticalDefinition,
   type ExtractedLink,
@@ -51,6 +52,76 @@ export interface LiveAuditResult {
   checksRun: AuditCheckItem[];
   findings: LiveFinding[];
   savedCount: number;
+  /** Achados que sumiram dentro do escopo testado e foram marcados "resolvida". */
+  autoResolved?: number;
+  /** Achados "resolvida" que voltaram e foram reabertos. */
+  reopened?: number;
+}
+
+/** Regras de UMA página só: dá para (re)testar com apenas aquela URL. */
+const PAGE_LEVEL_RULES = new Set([
+  "core.http_error",
+  "core.fetch_failed",
+  "core.jsonld_draft_leak",
+  "core.jsonld_invalid_syntax",
+  "core.leaked_dev_links",
+  "core.accidental_noindex",
+  "core.canonical_cross_domain",
+  "core.ga4_gtm_missing_home",
+]);
+
+/** O que esta rodada realmente conseguiu testar (base da auto-resolução). */
+interface AuditScope {
+  mode: "single_url" | "site_core";
+  /** Páginas HTML buscadas com sucesso nesta rodada. */
+  pageUrls: Set<string>;
+  /** Arquivos (/robots.txt, /llms.txt) que responderam (qualquer status HTTP, sem erro de rede). */
+  fileUrls: Set<string>;
+  sitemapTested: boolean;
+  securityRulesTested: Set<string>;
+}
+
+function buildScope(
+  mode: AuditScope["mode"],
+  checks: AuditCheckItem[],
+  pages: ExtractedPageData[],
+  securityRulesTested: Set<string>
+): AuditScope {
+  return {
+    mode,
+    pageUrls: new Set(pages.map((p) => p.url)),
+    fileUrls: new Set(
+      checks.filter((c) => c.httpStatus !== null && /^\/(robots|llms)\.txt$/.test(c.url)).map((c) => c.url)
+    ),
+    sitemapTested: checks.some((c) => c.httpStatus !== null && /sitemap/i.test(c.url)),
+    securityRulesTested,
+  };
+}
+
+/**
+ * Um achado antigo pode ser dado como resolvido SE esta rodada testou aquilo de fato.
+ * Erro de rede, página fora da amostra ou modo parcial = fica como está (nunca fecha no escuro).
+ * Analogia WP: só marca o aviso do Site Health como "corrigido" se o teste rodou e passou.
+ */
+function isFindingInScope(
+  row: { vertical_rule_key: string | null; url: string; source: string | null },
+  scope: AuditScope
+): boolean {
+  if (row.source !== "live_audit") return false;
+  const rk = row.vertical_rule_key;
+  if (!rk) return false;
+  if (rk.startsWith("security.")) return scope.securityRulesTested.has(rk);
+  if (rk === "core.robots_unavailable" || rk === "core.robots_ai_bots_blocked") {
+    return scope.mode === "site_core" && scope.fileUrls.has("/robots.txt");
+  }
+  if (rk === "core.llms_txt_missing") return scope.mode === "site_core" && scope.fileUrls.has("/llms.txt");
+  if (rk === "core.sitemap_missing" || rk === "core.sitemap_attachment_exposed") {
+    return scope.mode === "site_core" && scope.sitemapTested;
+  }
+  if (!scope.pageUrls.has(row.url)) return false;
+  if (PAGE_LEVEL_RULES.has(rk)) return true;
+  // Regras que olham várias páginas (títulos, H1, verticais): só na auditoria completa.
+  return scope.mode === "site_core";
 }
 
 const FETCH_TIMEOUT_MS = 6000;
@@ -1130,6 +1201,7 @@ export async function runLiveAudit(
 
   const mode: "single_url" | "site_core" =
     targetUrl && targetUrl.trim().length > 0 ? "single_url" : "site_core";
+  let securityRulesTested = new Set<string>();
 
   let siteFiles: ExtractedSiteFiles = {
     robotsStatus: null,
@@ -1163,7 +1235,7 @@ export async function runLiveAudit(
     if (res.page) extractedPages.push(res.page);
   } else {
     // Run site files + Home in parallel for speed (Vercel-safe)
-    const [filesOutcome, homeOutcome] = await Promise.all([
+    const [filesOutcome, homeOutcome, securityOutcome] = await Promise.all([
       auditSiteFilesAndSitemap(base, expectedDomain),
       fetchAndInspectHtmlPage(`${base}/`, "/", {
         isHome: true,
@@ -1173,8 +1245,11 @@ export async function runLiveAudit(
         expectedDomain,
         ga4Id: site.ga4_measurement_id,
       }),
+      runBasicSecurityChecks(base),
     ]);
 
+    securityRulesTested = securityOutcome.testedRules;
+    allFindings.push(...securityOutcome.findings);
     siteFiles = filesOutcome.siteFiles;
     checksRun.push(...filesOutcome.checks);
     allFindings.push(...filesOutcome.findings);
@@ -1248,16 +1323,22 @@ export async function runLiveAudit(
   // Preserve existing workflow status (em_correcao / resolvida)
   const { data: existingFindings } = await supabase
     .from("audit_findings")
-    .select("stable_id, status")
+    .select("stable_id, status, url, vertical_rule_key, source")
     .eq("site_id", siteId);
 
-  const existingStatusMap = new Map<string, FindingStatus>();
-  for (const row of (existingFindings || []) as Array<{
+  type ExistingRow = {
     stable_id: string;
     status: FindingStatus;
-  }>) {
+    url: string;
+    vertical_rule_key: string | null;
+    source: string | null;
+  };
+  const existingRows = (existingFindings || []) as ExistingRow[];
+  const existingStatusMap = new Map<string, FindingStatus>();
+  for (const row of existingRows) {
     existingStatusMap.set(row.stable_id, row.status);
   }
+  let reopened = 0;
 
   // Deduplicate findings by deterministic stable_id
   const dedupedByStableId = new Map<
@@ -1268,8 +1349,9 @@ export async function runLiveAudit(
     const stableId = buildStableFindingId(expectedDomain, f.url, f.category, f.title);
     if (!dedupedByStableId.has(stableId)) {
       const prevStatus = existingStatusMap.get(stableId);
-      const preservedStatus: FindingStatus =
-        prevStatus === "em_correcao" || prevStatus === "resolvida" ? prevStatus : "aberta";
+      // "resolvida" que apareceu de novo = voltou o problema → reabre.
+      if (prevStatus === "resolvida") reopened += 1;
+      const preservedStatus: FindingStatus = prevStatus === "em_correcao" ? "em_correcao" : "aberta";
       dedupedByStableId.set(stableId, {
         ...f,
         stable_id: stableId,
@@ -1282,7 +1364,8 @@ export async function runLiveAudit(
   const scoreInputs = normalizedFindings.map((f) => ({
     area: f.area,
     severity: f.severity,
-    active: f.preservedStatus !== "resolvida",
+    // Segurança básica aparece como alerta, mas não mexe nas notas de SEO/GEO/Conversão.
+    active: f.preservedStatus !== "resolvida" && f.category !== SECURITY_CATEGORY,
   }));
 
   const hasMeasuredPages = extractedPages.length > 0;
@@ -1351,7 +1434,30 @@ export async function runLiveAudit(
     savedCount = upsertRows.length;
   }
 
+  // Auto-resolver: achado aberto/em correção que NÃO apareceu agora, mas cuja checagem rodou de verdade.
+  const scope = buildScope(mode, checksRun, extractedPages, securityRulesTested);
+  const toResolve = existingRows
+    .filter(
+      (row) =>
+        row.status !== "resolvida" &&
+        !dedupedByStableId.has(row.stable_id) &&
+        isFindingInScope(row, scope)
+    )
+    .map((row) => row.stable_id);
+  for (let i = 0; i < toResolve.length; i += 100) {
+    const { error: resolveErr } = await supabase
+      .from("audit_findings")
+      .update({ status: "resolvida", updated_at: nowIso, last_run_id: runId })
+      .eq("site_id", siteId)
+      .in("stable_id", toResolve.slice(i, i + 100));
+    if (resolveErr) {
+      throw new Error(`Erro ao fechar achados resolvidos: ${resolveErr.message}`);
+    }
+  }
+
   return {
+    autoResolved: toResolve.length,
+    reopened,
     runId,
     auditedAt: nowIso,
     mode,
@@ -1372,4 +1478,110 @@ export async function runLiveAudit(
     })),
     savedCount,
   };
+}
+
+export type ReverifyResult = "resolvida" | "persiste" | "reaberta" | "inconclusivo" | "nao_suportado";
+
+const UNIVERSAL_PAGE_RULES = new Set([
+  "core.title_missing",
+  "core.title_short",
+  "core.meta_description_missing",
+  "core.canonical_missing",
+  "core.h1_missing",
+  "core.h1_multiple",
+]);
+
+/**
+ * Botão "Reverificar" de UM alerta: roda só o teste daquela regra (como o
+ * "testar de novo" de um item do Site Health) e atualiza o status.
+ * Erro de rede ou regra que precisa do site inteiro = não mexe no status.
+ */
+export async function reverifyFinding(
+  supabase: SupabaseClient,
+  findingId: string
+): Promise<{ result: ReverifyResult; message: string; siteId: string | null }> {
+  const { data: row } = await supabase
+    .from("audit_findings")
+    .select("id, site_id, status, url, vertical_rule_key, source")
+    .eq("id", findingId)
+    .maybeSingle();
+  if (!row) throw new Error("Achado não encontrado.");
+  const f = row as {
+    id: string;
+    site_id: string;
+    status: FindingStatus;
+    url: string;
+    vertical_rule_key: string | null;
+    source: string | null;
+  };
+  const rk = f.vertical_rule_key;
+  const unsupported = (message: string) => ({ result: "nao_suportado" as const, message, siteId: f.site_id });
+  if (f.source !== "live_audit" || !rk) {
+    return unsupported("Este alerta não veio da auditoria ao vivo; não dá para reverificar sozinho.");
+  }
+
+  const { data: site } = await supabase
+    .from("sites")
+    .select("id, slug, domain, ga4_measurement_id")
+    .eq("id", f.site_id)
+    .maybeSingle();
+  if (!site) throw new Error("Site não encontrado.");
+  const base = String(site.domain || "").replace(/\/$/, "");
+  const expectedDomain = normalizeDomain(site.domain || site.slug);
+
+  let tested = false;
+  let present = false;
+
+  if (rk.startsWith("security.")) {
+    const out = await runBasicSecurityChecks(base, new Set([rk]));
+    tested = out.testedRules.has(rk);
+    present = out.findings.some((x) => x.ruleKey === rk);
+  } else if (
+    rk === "core.robots_unavailable" ||
+    rk === "core.robots_ai_bots_blocked" ||
+    rk === "core.llms_txt_missing" ||
+    rk === "core.sitemap_missing" ||
+    rk === "core.sitemap_attachment_exposed"
+  ) {
+    const out = await auditSiteFilesAndSitemap(base, expectedDomain);
+    tested = isFindingInScope(
+      { vertical_rule_key: rk, url: f.url, source: f.source },
+      buildScope("site_core", out.checks, [], new Set())
+    );
+    present = out.findings.some((x) => x.ruleKey === rk);
+  } else if (PAGE_LEVEL_RULES.has(rk) || UNIVERSAL_PAGE_RULES.has(rk)) {
+    const res = await fetchAndInspectHtmlPage(`${base}${f.url}`, f.url, {
+      isHome: f.url === "/",
+      fromSitemap: false,
+      siloSlug: null,
+      knownPostPaths: new Set(),
+      expectedDomain,
+      ga4Id: site.ga4_measurement_id,
+      cacheBust: true,
+    });
+    const found = [...res.findings, ...(res.page ? runUniversalCrossPageRules([res.page]) : [])];
+    present = found.some((x) => x.ruleKey === rk);
+    tested = present || res.page !== null;
+  } else {
+    return unsupported("Esta regra compara várias páginas. Rode a auditoria completa para reverificar.");
+  }
+
+  if (!tested) {
+    return {
+      result: "inconclusivo",
+      message: "Não consegui testar agora (erro de rede ou página fora do ar). O status não foi alterado.",
+      siteId: f.site_id,
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  if (present) {
+    if (f.status === "resolvida") {
+      await supabase.from("audit_findings").update({ status: "aberta", updated_at: nowIso }).eq("id", f.id);
+      return { result: "reaberta", message: "O problema voltou: alerta reaberto.", siteId: f.site_id };
+    }
+    return { result: "persiste", message: "O problema ainda existe.", siteId: f.site_id };
+  }
+  await supabase.from("audit_findings").update({ status: "resolvida", updated_at: nowIso }).eq("id", f.id);
+  return { result: "resolvida", message: "Corrigido: alerta marcado como resolvido.", siteId: f.site_id };
 }

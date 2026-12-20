@@ -22,6 +22,8 @@ import {
 import { useAppContext } from "@/components/AppProvider";
 import { IntegrationsPanel } from "@/components/IntegrationsPanel";
 import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
+import { HelpTooltip } from "@/components/HelpTooltip";
+import type { HelpKey } from "@/lib/help-content";
 import type {
   AuditFindingRecord,
   AuditRunRecord,
@@ -71,7 +73,21 @@ interface LiveRunSummary {
   }>;
   findings: Array<{ severity: string; title: string; url: string }>;
   savedCount: number;
+  autoResolved?: number;
+  reopened?: number;
 }
+
+const SECURITY_HELP_BY_RULE: Record<string, HelpKey> = {
+  "security.https_missing": "auditoria.seg-https",
+  "security.https_redirect_missing": "auditoria.seg-https",
+  "security.cert_invalid": "auditoria.seg-certificado",
+  "security.cert_expiring": "auditoria.seg-certificado",
+  "security.hsts_missing": "auditoria.seg-hsts",
+  "security.csp_missing": "auditoria.seg-csp",
+  "security.mixed_content": "auditoria.seg-conteudo-misto",
+  "security.xmlrpc_exposed": "auditoria.seg-xmlrpc",
+  "security.users_endpoint_exposed": "auditoria.seg-usuarios",
+};
 
 const AREA_META: Record<BridgeFindingArea, { label: string; badgeClass: string }> = {
   seo: {
@@ -245,6 +261,8 @@ function AuditoriaContent() {
   const [areaFilter, setAreaFilter] = useState<"all" | BridgeFindingArea>("all");
   const [severityFilter, setSeverityFilter] = useState<string>("all");
   const [exportingBridge, setExportingBridge] = useState(false);
+  const [reverifyingId, setReverifyingId] = useState<string | null>(null);
+  const [reverifyMsg, setReverifyMsg] = useState<Record<string, string>>({});
 
   // Integrations Checklist state
   const [integrations, setIntegrations] = useState<IntegrationsResponse | null>(null);
@@ -316,6 +334,25 @@ function AuditoriaContent() {
       setRunError(err instanceof Error ? err.message : "Erro ao executar auditoria.");
     } finally {
       setRunning(false);
+    }
+  }
+
+  async function reverify(id: string) {
+    if (!isAdmin) return;
+    setReverifyingId(id);
+    try {
+      const res = await fetch("/api/audit/reverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const json = await res.json();
+      setReverifyMsg((m) => ({ ...m, [id]: res.ok ? json.message : json.error || "Falha ao reverificar." }));
+      if (res.ok) await loadAudit();
+    } catch {
+      setReverifyMsg((m) => ({ ...m, [id]: "Falha ao reverificar." }));
+    } finally {
+      setReverifyingId(null);
     }
   }
 
@@ -582,7 +619,9 @@ function AuditoriaContent() {
                   <span>Resultado da verificação ao vivo ({runSummary.checksRun.length} alvos checados)</span>
                 </div>
                 <span className="text-[12px] text-[#A8B5B3] tabular-nums">
-                  {runSummary.savedCount} achados registrados/atualizados
+                  {runSummary.savedCount} achados registrados/atualizados · {runSummary.autoResolved ?? 0} resolvidos
+                  sozinhos · {runSummary.reopened ?? 0} reabertos{" "}
+                  <HelpTooltip helpKey="auditoria.auto-resolvidos" align="right" />
                 </span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -763,6 +802,12 @@ function AuditoriaContent() {
                             <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[#F4F7F6] text-[11px] font-medium">
                               {f.category}
                             </span>
+                            {f.category.startsWith("Segurança") && (
+                              <HelpTooltip helpKey="auditoria.seguranca-basica" align="left" />
+                            )}
+                            {f.vertical_rule_key && SECURITY_HELP_BY_RULE[f.vertical_rule_key] && (
+                              <HelpTooltip helpKey={SECURITY_HELP_BY_RULE[f.vertical_rule_key]} align="left" />
+                            )}
                             {f.status === "resolvida" && (
                               <span className="px-2.5 py-0.5 rounded-full glass-tile text-[#F4F7F6] text-[11px] font-medium inline-flex items-center gap-1.5">
                                 <Check className="h-3 w-3 text-[#3E7788]" />
@@ -845,6 +890,21 @@ function AuditoriaContent() {
                       </div>
 
                       <p className="text-[14px] text-sec leading-relaxed">{f.details}</p>
+
+                      {isAdmin && f.source === "live_audit" && (
+                        <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                          <button
+                            type="button"
+                            disabled={reverifyingId === f.id}
+                            onClick={() => void reverify(f.id)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/[.12] text-[#F4F7F6] hover:border-[#F0A868] cursor-pointer disabled:opacity-50"
+                          >
+                            <span>{reverifyingId === f.id ? "Testando..." : "Reverificar"}</span>
+                          </button>
+                          <HelpTooltip helpKey="auditoria.reverificar" align="left" />
+                          {reverifyMsg[f.id] && <span className="text-sec">{reverifyMsg[f.id]}</span>}
+                        </div>
+                      )}
 
                       {f.recommendation && (
                         <div className="rounded-xl bg-[#0B1417] border border-white/[.08] p-3.5 text-[13px] text-sec leading-relaxed">
