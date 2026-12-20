@@ -34,11 +34,11 @@ export async function GET(request: NextRequest) {
       request.nextUrl.searchParams.get("siteId")
     );
 
-    const [siteRes, itemsRes, currentRes, previousRes] = await Promise.all([
+    const [siteRes, itemsRes, currentRes, previousRes, silosRes] = await Promise.all([
       ctx.supabase.from("sites").select("id, name, domain, sync_post_types").eq("id", siteId).single(),
       ctx.supabase
         .from("posts")
-        .select("id, wp_id, post_type, title, slug, status, published_at, synced_at")
+        .select("id, wp_id, post_type, title, slug, status, published_at, synced_at, target_silo_id")
         .eq("site_id", siteId)
         .neq("post_type", "post")
         .order("title", { ascending: true }),
@@ -54,6 +54,7 @@ export async function GET(request: NextRequest) {
         .eq("site_id", siteId)
         .eq("period_label", "previous")
         .eq("is_demo", false),
+      ctx.supabase.from("silos").select("id, name").eq("site_id", siteId).order("name"),
     ]);
 
     const current = (currentRes.data || []) as GscRow[];
@@ -103,6 +104,7 @@ export async function GET(request: NextRequest) {
             }
           : null,
         google_alt_path: alt,
+        target_silo_id: p.target_silo_id ? String(p.target_silo_id) : null,
       };
     });
 
@@ -118,9 +120,53 @@ export async function GET(request: NextRequest) {
           }
         : null,
       items,
+      silos: ((silosRes.data || []) as Array<{ id: string; name: string }>).map((s) => ({
+        id: String(s.id),
+        name: String(s.name),
+      })),
       hasGsc,
     };
     return NextResponse.json(body);
+  } catch (err) {
+    return authErrorResponse(err);
+  }
+}
+
+/**
+ * Define (ou limpa) o "Silo de destino" de um serviço/página.
+ * Só mexe em target_silo_id: nunca em silo_id, para o serviço não contar como post do silo.
+ */
+export async function PATCH(request: NextRequest) {
+  try {
+    const ctx = await requireAuth({ adminOnly: true });
+    const body = (await request.json()) as {
+      siteId?: string;
+      id?: string;
+      target_silo_id?: string | null;
+    };
+    if (!body.id) return NextResponse.json({ error: "ID inválido." }, { status: 400 });
+    const siteId = await resolveAuthorizedSiteId(ctx, body.siteId ?? null);
+    const siloId = body.target_silo_id || null;
+
+    // O silo precisa ser do mesmo site (nunca ligar a um silo de outro cliente).
+    if (siloId) {
+      const { data: silo } = await ctx.supabase
+        .from("silos")
+        .select("id")
+        .eq("id", siloId)
+        .eq("site_id", siteId)
+        .maybeSingle();
+      if (!silo) return NextResponse.json({ error: "Silo não pertence a este site." }, { status: 400 });
+    }
+
+    const { error } = await ctx.supabase
+      .from("posts")
+      .update({ target_silo_id: siloId })
+      .eq("id", body.id)
+      .eq("site_id", siteId)
+      .neq("post_type", "post");
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true });
   } catch (err) {
     return authErrorResponse(err);
   }

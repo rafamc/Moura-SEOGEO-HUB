@@ -203,6 +203,8 @@ export interface ServiceItemRecord {
   } | null;
   /** Se o item não aparece no GSC pelo caminho cadastrado, mas o Google lista um caminho com o mesmo final (slug), ele vem aqui. */
   google_alt_path: string | null;
+  /** Silo/pilar que sustenta este serviço (campo à parte: NÃO conta como post do silo). */
+  target_silo_id: string | null;
 }
 
 /** Resultado da checagem ao vivo de uma URL (HTTP, redirecionamento, noindex, canonical). */
@@ -218,6 +220,8 @@ export interface ServicoCheck {
 export interface ServicosResponse {
   site: { id: string; name: string; domain: string; sync_post_types: string[] } | null;
   items: ServiceItemRecord[];
+  /** Silos do site, para o seletor "Silo de destino". */
+  silos: Array<{ id: string; name: string }>;
   /** Há métricas reais do GSC importadas para este site? */
   hasGsc: boolean;
 }

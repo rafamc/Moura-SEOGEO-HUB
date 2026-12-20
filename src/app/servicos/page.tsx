@@ -179,6 +179,27 @@ export default function ServicosPage() {
     }
   }
 
+  // Troca o "Silo de destino" de um item. Atualiza a tela na hora e desfaz se o servidor recusar.
+  async function handleTargetSilo(id: string, siloId: string | null) {
+    const before = data;
+    setData((d) =>
+      d ? { ...d, items: d.items.map((i) => (i.id === id ? { ...i, target_silo_id: siloId } : i)) } : d
+    );
+    try {
+      const res = await fetch("/api/servicos", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: activeSiteId, id, target_silo_id: siloId }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Falha ao salvar o silo de destino.");
+      setError(null);
+    } catch (err) {
+      setData(before);
+      setError(err instanceof Error ? err.message : "Erro ao salvar o silo de destino.");
+    }
+  }
+
   const items = useMemo(() => data?.items ?? [], [data]);
   const types = useMemo(() => {
     const rank = (t: string) => {
@@ -438,6 +459,9 @@ export default function ServicosPage() {
                     <th scope="col" className={`${thClass} text-right`}>
                       <span className="inline-flex items-center gap-1.5"><SortBtn k="position">Posição</SortBtn> <HelpTooltip helpKey="servicos.posicao" align="right" /></span>
                     </th>
+                    <th scope="col" className={thClass}>
+                      <span className="inline-flex items-center gap-1.5">Silo de destino <HelpTooltip helpKey="servicos.silo-destino" align="right" /></span>
+                    </th>
                     <th scope="col" className={`${thClass} pr-0`}>
                       <span className="inline-flex items-center gap-1.5">Diagnóstico <HelpTooltip helpKey="servicos.diagnostico" align="right" /></span>
                     </th>
@@ -482,6 +506,19 @@ export default function ServicosPage() {
                       <td className="py-2.5 pr-4 text-right tabular-nums text-[#F4F7F6]">
                         {item.gsc ? item.gsc.position.toFixed(1).replace(".", ",") : <span className="text-[#A8B5B3]">—</span>}
                       </td>
+                      <td className="py-2.5 pr-4">
+                        <select
+                          value={item.target_silo_id ?? ""}
+                          onChange={(e) => void handleTargetSilo(item.id, e.target.value || null)}
+                          aria-label={`Silo de destino de ${item.title}`}
+                          className="input-dark px-2 py-1 text-[12px] w-44 cursor-pointer"
+                        >
+                          <option value="">— sem silo —</option>
+                          {(data?.silos ?? []).map((s) => (
+                            <option key={s.id} value={s.id}>{s.name}</option>
+                          ))}
+                        </select>
+                      </td>
                       <td className="py-2.5 min-w-[200px]">
                         <DiagnosisCell item={item} check={checks[item.id]} noGoogle={isNoGoogle(item)} />
                       </td>
@@ -489,7 +526,7 @@ export default function ServicosPage() {
                   ))}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-sec">Nenhum item com esses filtros.</td>
+                      <td colSpan={8} className="py-8 text-center text-sec">Nenhum item com esses filtros.</td>
                     </tr>
                   )}
                 </tbody>

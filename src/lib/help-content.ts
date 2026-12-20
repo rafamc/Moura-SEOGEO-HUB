@@ -236,7 +236,14 @@ export const HELP = {
     anchor: "servicos-silos",
     title: "Serviços e silos",
     // REVISAR
-    text: "Silos organizam os artigos do blog por assunto. Serviços não entram nos silos: são as páginas de venda para onde os artigos apontam. Aqui você acompanha cada serviço sozinho.",
+    text: "Silos organizam os artigos do blog por assunto. Serviços não entram nos silos: são as páginas de venda para onde os artigos apontam. Aqui você acompanha cada serviço sozinho. Se quiser, indique em “Silo de destino” qual pilar sustenta cada serviço.",
+  },
+  "servicos.silo-destino": {
+    screen: "servicos",
+    anchor: "servicos-silo-destino",
+    title: "Silo de destino",
+    // REVISAR
+    text: "Indica qual silo (pilar do blog) sustenta este serviço. É só uma ligação: o serviço NÃO conta como post do silo e não muda nenhuma contagem. Analogia WordPress: um campo personalizado (ACF) no serviço apontando para o pilar, e não uma categoria. A escolha é salva na hora e não é apagada ao atualizar do WordPress.",
   },
   "dados.fonte-gsc": {
     screen: "dados",

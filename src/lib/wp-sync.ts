@@ -33,6 +33,10 @@ const WP_INTERNAL_TYPES = new Set([
   "customize_changeset",
   "oembed_cache",
   "user_request",
+  // Tipos de infraestrutura de plugins/temas (Salient, WPBakery, WhatsApp): não são conteúdo.
+  "salient_g_sections",
+  "wpb_gutenberg_param",
+  "whatsapp-accounts",
 ]);
 
 export interface WpPostTypeInfo {
