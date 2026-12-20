@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpDown, Stethoscope, ArrowUpRight, ExternalLink, RefreshCw, Search } from "lucide-react";
+import { ChevronDown, ArrowDown, ArrowDownRight, ArrowUp, ArrowUpDown, Stethoscope, ArrowUpRight, ExternalLink, RefreshCw, Search } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import type { ServiceItemRecord, ServicoCheck, ServicosResponse } from "@/lib/types";
@@ -102,7 +102,7 @@ type SortKey = "clicks" | "impressions" | "position" | "title";
 type SortDir = "asc" | "desc";
 
 export default function ServicosPage() {
-  const { activeSiteId, role, authLoading } = useAppContext();
+  const { activeSiteId, role, authLoading, refreshSites } = useAppContext();
   const isAdmin = role === "admin";
   const [data, setData] = useState<ServicosResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -116,6 +116,19 @@ export default function ServicosPage() {
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: "clicks", dir: "desc" });
   const [checks, setChecks] = useState<Record<string, ServicoCheck>>({});
   const [checking, setChecking] = useState(false);
+
+  // Tipos de conteúdo a sincronizar (≈ "post types" que o Hub lê via REST API do WP)
+  const [typesOpen, setTypesOpen] = useState(false);
+  const [syncTypes, setSyncTypes] = useState<string[]>(["post"]);
+  const [wpTypes, setWpTypes] = useState<Array<{ slug: string; name: string }>>([]);
+  const [detecting, setDetecting] = useState(false);
+  const [savingTypes, setSavingTypes] = useState(false);
+  const [typesError, setTypesError] = useState<string | null>(null);
+  const savedTypesKey = (data?.site?.sync_post_types ?? ["post"]).join(",");
+  useEffect(() => {
+    setSyncTypes(savedTypesKey ? savedTypesKey.split(",") : ["post"]);
+    setWpTypes([]);
+  }, [savedTypesKey, activeSiteId]);
 
   const load = useCallback(async () => {
     if (!activeSiteId || !isAdmin) {
@@ -155,6 +168,49 @@ export default function ServicosPage() {
       setError(err instanceof Error ? err.message : "Erro ao sincronizar.");
     } finally {
       setSyncing(false);
+    }
+  }
+
+  async function detectTypes() {
+    setDetecting(true);
+    setTypesError(null);
+    try {
+      const res = await fetch(`/api/wp/types?siteId=${activeSiteId}`, { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Não foi possível ler os post types.");
+      setWpTypes(json.types as Array<{ slug: string; name: string }>);
+    } catch (err) {
+      setTypesError(err instanceof Error ? err.message : "Falha ao detectar post types.");
+    } finally {
+      setDetecting(false);
+    }
+  }
+
+  function toggleType(slug: string) {
+    if (slug === "post") return; // posts do blog são sempre sincronizados
+    setSyncTypes((prev) => (prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]));
+  }
+
+  // Grava só a lista de tipos (PATCH parcial em /api/sites) e já puxa os itens do WordPress.
+  async function saveTypesAndSync() {
+    setSavingTypes(true);
+    setTypesError(null);
+    try {
+      const res = await fetch("/api/sites", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: activeSiteId, sync_post_types: syncTypes }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error || "Falha ao salvar os tipos de conteúdo.");
+      }
+      await refreshSites();
+      await handleSync();
+    } catch (err) {
+      setTypesError(err instanceof Error ? err.message : "Falha ao salvar os tipos.");
+    } finally {
+      setSavingTypes(false);
     }
   }
 
@@ -322,6 +378,81 @@ export default function ServicosPage() {
         </div>
       </section>
 
+      <section id="post-types" className="solid-panel p-5 flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            aria-expanded={typesOpen || items.length === 0}
+            onClick={() => setTypesOpen((o) => !o)}
+            className="inline-flex items-center gap-2 text-[13px] font-medium text-[#F4F7F6] cursor-pointer"
+          >
+            <ChevronDown
+              className={`h-4 w-4 text-[#F0A868] transition-transform ${typesOpen || items.length === 0 ? "" : "-rotate-90"}`}
+            />
+            Tipos de conteúdo a sincronizar
+            <span className="text-[12px] font-normal text-sec">({syncTypes.length} marcados)</span>
+          </button>
+          <HelpTooltip helpKey="servicos.post-types" align="right" />
+        </div>
+        {(typesOpen || items.length === 0) && (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {Array.from(
+                new Map(
+                  [
+                    { slug: "post", name: "Posts" },
+                    ...syncTypes.map((slug) => ({ slug, name: slug })),
+                    ...wpTypes,
+                  ].map((t) => [t.slug, t] as const)
+                ).values()
+              ).map((t) => {
+                const known = wpTypes.find((w) => w.slug === t.slug);
+                const checked = syncTypes.includes(t.slug) || t.slug === "post";
+                return (
+                  <label
+                    key={t.slug}
+                    className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] ${
+                      t.slug === "post" ? "opacity-70" : "cursor-pointer"
+                    } ${checked ? "border-[#D77E36] text-[#F4F7F6]" : "border-white/10 text-sec"}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={t.slug === "post"}
+                      onChange={() => toggleType(t.slug)}
+                    />
+                    <span>{known?.name || t.name}</span>
+                    <span className="font-mono-code text-[11px] opacity-60">{t.slug}</span>
+                  </label>
+                );
+              })}
+            </div>
+            {typesError && <p className="text-[12px] text-[#D77E36]">{typesError}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[12px] text-sec">Posts sempre entram. “Salvar e atualizar” grava a escolha e busca os itens no WordPress.</p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={detecting}
+                  onClick={() => void detectTypes()}
+                  className="btn-secondary h-8 px-3 text-[12px] cursor-pointer disabled:opacity-50"
+                >
+                  {detecting ? "Detectando..." : "Detectar post types"}
+                </button>
+                <button
+                  type="button"
+                  disabled={savingTypes || syncing}
+                  onClick={() => void saveTypesAndSync()}
+                  className="btn-secondary h-8 px-3 text-[12px] cursor-pointer disabled:opacity-50"
+                >
+                  {savingTypes ? "Salvando..." : "Salvar e atualizar"}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+
       {error && (
         <div role="alert" className="solid-panel p-4 text-[13px] text-[#F0A868] border border-[#D77E36]/40">
           {error}
@@ -331,13 +462,7 @@ export default function ServicosPage() {
       {items.length === 0 ? (
         <div className="solid-panel p-8 text-center text-[14px] text-sec space-y-2">
           <p>Nenhum serviço ou página sincronizado neste site ainda.</p>
-          <p>
-            Escolha os tipos de conteúdo em{" "}
-            <Link href="/dados" className="text-[#F0A868] underline underline-offset-2">
-              Dados &amp; Marcos
-            </Link>{" "}
-            e depois clique em “Atualizar do WordPress”.
-          </p>
+          <p>Marque os tipos de conteúdo no quadro acima e clique em “Salvar e atualizar”.</p>
         </div>
       ) : (
         <>

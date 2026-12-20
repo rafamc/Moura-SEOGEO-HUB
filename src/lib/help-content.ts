@@ -159,7 +159,7 @@ export const HELP = {
     anchor: "servicos-tipo",
     title: "Tipo de conteúdo",
     // REVISAR
-    text: "O tipo que o WordPress dá ao item: serviço, página, etc. Posts do blog não aparecem aqui — eles ficam em Silos & Pautas. Os tipos listados são os escolhidos em Dados & Marcos.",
+    text: "O tipo que o WordPress dá ao item: serviço, página, etc. Posts do blog não aparecem aqui — eles ficam em Silos & Pautas. Os tipos listados são os marcados em “Tipos de conteúdo a sincronizar”, nesta mesma tela.",
   },
   "servicos.abas": {
     screen: "servicos",
@@ -294,8 +294,8 @@ export const HELP = {
     // REVISAR
     text: "Define quais buscas contam como \"com marca\" (nome da empresa) e o endereço do WordPress usado para sincronizar o blog.",
   },
-  "dados.post-types": {
-    screen: "dados",
+  "servicos.post-types": {
+    screen: "servicos",
     anchor: "post-types",
     title: "Tipos de conteúdo sincronizados",
     // REVISAR
@@ -392,12 +392,12 @@ export const HELP_GUIDES: HelpGuide[] = [
   {
     id: "guia-novo-tipo",
     title: "Trazer um novo tipo de conteúdo (ex.: Portfolio, Serviços) para o Hub",
-    where: "Dados & Marcos → Configurações → “Regex de marca & WP REST”",
+    where: "Serviços & Páginas → “Tipos de conteúdo a sincronizar”",
     when: "Quando um tipo de conteúdo personalizado do WordPress ainda não aparece nas abas de Serviços & Páginas.",
     steps: [
       "No WordPress, o tipo precisa estar exposto na REST API (show_in_rest). Em temas como o Salient, isso pode exigir um pequeno snippet.",
-      "No Hub, abra Dados & Marcos → Configurações e ative o tipo em “Tipos de conteúdo a sincronizar”.",
-      "Volte a Serviços & Páginas e clique em “Atualizar do WordPress”.",
+      "No Hub, abra Serviços & Páginas, clique em “Tipos de conteúdo a sincronizar” e marque o tipo (use “Detectar post types” se ele não aparecer).",
+      "Clique em “Salvar e atualizar”: o Hub grava a escolha e já busca os itens no WordPress.",
       "O novo tipo aparece como uma aba nova, com a contagem de itens.",
     ],
   },
