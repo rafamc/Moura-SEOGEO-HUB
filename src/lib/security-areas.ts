@@ -49,7 +49,30 @@ export const SECURITY_SECTIONS: SecuritySection[] = [
     id: "wordpress",
     label: "Exposição do WordPress",
     description: "Portas comuns do WordPress abertas a qualquer visitante.",
-    ruleKeys: ["security.xmlrpc_exposed", "security.users_endpoint_exposed"],
+    ruleKeys: [
+      "security.xmlrpc_exposed",
+      "security.users_endpoint_exposed",
+      "security.wp_readme_exposed",
+      "security.wp_backup_exposed",
+      "security.wp_debug_log",
+    ],
+  },
+  {
+    id: "frontend",
+    label: "Código do front-end (React/Next)",
+    description: "O que o build do site entrega ao navegador: mapas de código, package.json e segredos esquecidos no bundle.",
+    ruleKeys: ["security.sourcemap_exposed", "security.package_json_exposed", "security.bundle_secret"],
+  },
+  {
+    id: "python",
+    label: "Aplicação Python",
+    description: "Modo debug, consoles e telas administrativas abertas em apps Python (Django, Flask, FastAPI).",
+    ruleKeys: [
+      "security.py_werkzeug_console",
+      "security.py_django_debug",
+      "security.py_docs_open",
+      "security.py_admin_exposed",
+    ],
   },
 ];
 
@@ -62,7 +85,11 @@ export type SecurityPlatform = "wordpress" | "nextjs" | "spa" | "python" | "desc
 export type PythonFlavor = "django" | "flask" | "fastapi" | "streamlit" | "dash";
 
 export interface PlatformInfo {
-  platform: SecurityPlatform;
+  /**
+   * Lista (site híbrido = mais de uma). Analogia WP: um post com duas categorias.
+   * Nunca vazia: sem pista = ["desconhecido"].
+   */
+  platforms: SecurityPlatform[];
   /** Só informativo (selo). Nunca é requisito para uma regra rodar. */
   subtype: PythonFlavor | null;
 }
@@ -86,16 +113,32 @@ export const PYTHON_FLAVOR_LABEL: Record<PythonFlavor, string> = {
 /**
  * Escopo de cada regra: "universal" roda em qualquer site; lista = só nessas plataformas.
  * Regra fora do escopo não roda, não entra em testedRules e nunca cria nem fecha alerta.
- * Regras específicas de React/Python entram aqui na próxima etapa (ex.: ["nextjs","spa"]).
+ * Site híbrido (ex.: WordPress + React): a regra roda se QUALQUER plataforma da lista estiver no escopo.
  */
 export const SECURITY_RULE_SCOPE: Record<string, "universal" | SecurityPlatform[]> = {
   "security.xmlrpc_exposed": ["wordpress"],
   "security.users_endpoint_exposed": ["wordpress"],
+  "security.wp_readme_exposed": ["wordpress"],
+  "security.wp_backup_exposed": ["wordpress"],
+  "security.wp_debug_log": ["wordpress"],
+  "security.sourcemap_exposed": ["nextjs", "spa"],
+  "security.package_json_exposed": ["nextjs", "spa"],
+  "security.bundle_secret": ["nextjs", "spa"],
+  "security.py_werkzeug_console": ["python"],
+  "security.py_django_debug": ["python"],
+  "security.py_docs_open": ["python"],
+  "security.py_admin_exposed": ["python"],
 };
 
-export function ruleAppliesTo(ruleKey: string, platform: SecurityPlatform): boolean {
+export function ruleAppliesTo(ruleKey: string, platforms: SecurityPlatform[]): boolean {
   const scope = SECURITY_RULE_SCOPE[ruleKey] ?? "universal";
-  return scope === "universal" || scope.includes(platform);
+  return scope === "universal" || platforms.some((p) => scope.includes(p));
+}
+
+/** Texto do selo: "WordPress + React (SPA)", "Python (Django)"... */
+export function platformLabel(info: PlatformInfo): string {
+  const base = info.platforms.map((p) => PLATFORM_LABEL[p]).join(" + ");
+  return info.subtype ? `${base} (${PYTHON_FLAVOR_LABEL[info.subtype]})` : base;
 }
 
 export const SECURITY_OTHER_SECTION: SecuritySection = {
@@ -122,6 +165,16 @@ export const SECURITY_HELP_BY_RULE: Record<string, HelpKey> = {
   "security.env_exposed": "auditoria.seg-env",
   "security.git_exposed": "auditoria.seg-git",
   "security.dir_listing": "auditoria.seg-listagem",
+  "security.wp_readme_exposed": "auditoria.seg-wp-readme",
+  "security.wp_backup_exposed": "auditoria.seg-wp-backup",
+  "security.wp_debug_log": "auditoria.seg-wp-debuglog",
+  "security.sourcemap_exposed": "auditoria.seg-sourcemap",
+  "security.package_json_exposed": "auditoria.seg-package-json",
+  "security.bundle_secret": "auditoria.seg-bundle-segredo",
+  "security.py_werkzeug_console": "auditoria.seg-werkzeug",
+  "security.py_django_debug": "auditoria.seg-django-debug",
+  "security.py_docs_open": "auditoria.seg-py-docs",
+  "security.py_admin_exposed": "auditoria.seg-py-admin",
 };
 
 /** Achado de segurança = regra `security.*` ou categoria "Segurança (...)". */

@@ -37,6 +37,16 @@ export const SECURITY_RULE_KEYS = [
   "security.env_exposed",
   "security.git_exposed",
   "security.dir_listing",
+  "security.wp_readme_exposed",
+  "security.wp_backup_exposed",
+  "security.wp_debug_log",
+  "security.sourcemap_exposed",
+  "security.package_json_exposed",
+  "security.bundle_secret",
+  "security.py_werkzeug_console",
+  "security.py_django_debug",
+  "security.py_docs_open",
+  "security.py_admin_exposed",
 ] as const;
 export type SecurityRuleKey = (typeof SECURITY_RULE_KEYS)[number];
 
@@ -48,7 +58,7 @@ export interface SecurityOutcome {
   platform: PlatformInfo;
 }
 
-const UNKNOWN_PLATFORM: PlatformInfo = { platform: "desconhecido", subtype: null };
+const UNKNOWN_PLATFORM: PlatformInfo = { platforms: ["desconhecido"], subtype: null };
 
 /** Host que devolve a Home para qualquer URL: o começo da resposta é igual ao começo da Home. */
 function sameAsHome(p: ProbeResult, homeText: string | null): boolean {
@@ -168,7 +178,7 @@ export async function runBasicSecurityChecks(
   // `want` = pedida (botão/Reverificar). `run` (abaixo) = pedida E dentro do escopo da plataforma.
   const want = (k: SecurityRuleKey) => !only || only.has(k);
   const wantedKeys = SECURITY_RULE_KEYS.filter(want);
-  const needsPlatform = wantedKeys.some((k) => !ruleAppliesTo(k, "wordpress") || !ruleAppliesTo(k, "desconhecido"));
+  const needsPlatform = wantedKeys.some((k) => !ruleAppliesTo(k, ["wordpress"]) || !ruleAppliesTo(k, ["desconhecido"]));
   const isHttps = base.toLowerCase().startsWith("https://");
   const httpsBase = `https://${new URL(base).host}`;
   const httpBase = `http://${new URL(base).host}`;
@@ -215,7 +225,7 @@ export async function runBasicSecurityChecks(
 
   // Plataforma: detectada a cada verificação (não é salva). Regra fora do escopo = não roda.
   const platform = needsPlatform ? await detectSecurityPlatform(base, host, home) : UNKNOWN_PLATFORM;
-  const run = (k: SecurityRuleKey) => want(k) && ruleAppliesTo(k, platform.platform);
+  const run = (k: SecurityRuleKey) => want(k) && ruleAppliesTo(k, platform.platforms);
   const [xmlrpc, users] = await Promise.all([
     run("security.xmlrpc_exposed") ? safeGet(`${base}/xmlrpc.php`, host) : Promise.resolve(null),
     run("security.users_endpoint_exposed") ? safeGet(`${base}/wp-json/wp/v2/users?per_page=1`, host) : Promise.resolve(null),
@@ -475,7 +485,329 @@ export async function runBasicSecurityChecks(
     }
   }
 
+  // 8) Regras específicas de plataforma (WordPress extra, front-end React/Next, Python)
+  await runPlatformRules({ base, host, homeText, run, findings, testedRules });
+
   return { findings, testedRules, platform };
+}
+
+/* ───────────── Regras por plataforma (só GET passivo; valida CONTEÚDO; nunca guarda o conteúdo) ───────────── */
+
+const WP_BACKUP_PATHS = [
+  "/wp-config.php.bak",
+  "/wp-config.php.old",
+  "/wp-config.php.save",
+  "/wp-config.php.orig",
+  "/wp-config.php.txt",
+  "/wp-config.php~",
+  "/wp-config.bak",
+  "/wp-config.old",
+  "/wp-config.zip",
+  "/backup.zip",
+];
+const BUNDLE_MAX_BYTES = 2_000_000;
+const BUNDLE_MAX_FILES = 3;
+
+function notHtml(p: ProbeResult): boolean {
+  return !(p.headers.get("content-type") || "").toLowerCase().includes("text/html") && !/^\s*<(!doctype|html|head|body)/i.test(p.snippet);
+}
+
+/** readme.html do WordPress com número de versão visível. */
+function looksLikeWpReadme(p: ProbeResult, homeText: string | null): boolean {
+  if (p.status !== 200 || sameAsHome(p, homeText)) return false;
+  return /<title>[^<]*WordPress[^<]*ReadMe/i.test(p.snippet) && /Version\s+\d+\.\d+/i.test(p.snippet);
+}
+
+/** Cópia de wp-config (texto PHP com define('DB_...')) ou arquivo .zip de verdade (bytes "PK\x03\x04"). */
+function looksLikeWpBackup(p: ProbeResult, homeText: string | null, path: string): boolean {
+  if (p.status !== 200 || sameAsHome(p, homeText)) return false;
+  if (path.endsWith(".zip")) return notHtml(p) && p.snippet.startsWith("PK\u0003\u0004");
+  return notHtml(p) && /define\s*\(\s*['"]DB_(NAME|USER|PASSWORD|HOST)['"]/.test(p.snippet);
+}
+
+/** debug.log do WordPress: linhas "[22-Dec-2026 10:00:00 UTC] PHP ...". */
+function looksLikeWpDebugLog(p: ProbeResult, homeText: string | null): boolean {
+  if (p.status !== 200 || sameAsHome(p, homeText) || !notHtml(p)) return false;
+  return /^\s*\[\d{1,2}-[A-Za-z]{3}-\d{4}\s+\d{2}:\d{2}:\d{2}[^\]]*\]\s+PHP\s/m.test(p.snippet);
+}
+
+/** Source map de verdade: JSON versão 3 com "sources"/"mappings". */
+function looksLikeSourceMap(p: ProbeResult, homeText: string | null): boolean {
+  if (p.status !== 200 || sameAsHome(p, homeText) || !notHtml(p)) return false;
+  return /^\s*\{\s*"version"\s*:\s*3/.test(p.snippet) && /"(sources|mappings|sourcesContent)"\s*:/.test(p.snippet);
+}
+
+/** package.json de verdade: JSON com name + (version/scripts/dependencies). */
+function looksLikePackageJson(p: ProbeResult, homeText: string | null): boolean {
+  if (p.status !== 200 || sameAsHome(p, homeText) || !notHtml(p)) return false;
+  return (
+    /^\s*\{/.test(p.snippet) &&
+    /"name"\s*:/.test(p.snippet) &&
+    /"(version|scripts|dependencies|devDependencies)"\s*:/.test(p.snippet)
+  );
+}
+
+/** Padrões INEQUÍVOCOS de segredo. Devolve só o rótulo do tipo, nunca o valor. */
+const SECRET_PATTERNS: { label: string; re: RegExp }[] = [
+  // Cabeçalho PEM sozinho aparece em bibliotecas de criptografia; só vale com o corpo base64 logo depois.
+  { label: "chave privada (PEM)", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:\\r|\\n|\s)*[A-Za-z0-9+/]{40,}/ },
+  { label: "chave secreta Stripe (sk_live)", re: /\bsk_live_[0-9A-Za-z]{24,}/ },
+  { label: "chave de acesso AWS (AKIA)", re: /\bAKIA[0-9A-Z]{16}\b/ },
+];
+
+function sameHostScripts(homeText: string, base: string, host: string): URL[] {
+  const $ = cheerio.load(homeText);
+  const bare = host.replace(/^www\./, "");
+  const out: URL[] = [];
+  const seen = new Set<string>();
+  $("script[src]").each((_, el) => {
+    try {
+      const u = new URL(($(el).attr("src") || "").trim(), `${base}/`);
+      if (u.hostname.replace(/^www\./, "") !== bare || !/\.m?js$/i.test(u.pathname)) return;
+      u.hash = "";
+      if (!seen.has(u.href)) {
+        seen.add(u.href);
+        out.push(u);
+      }
+    } catch {
+      /* src inválido: ignora */
+    }
+  });
+  return out.slice(0, BUNDLE_MAX_FILES);
+}
+
+export async function runPlatformRules(ctx: {
+  base: string;
+  host: string;
+  homeText: string | null;
+  run: (k: SecurityRuleKey) => boolean;
+  findings: LiveFinding[];
+  testedRules: Set<string>;
+}): Promise<void> {
+  const { base, host, homeText, run, findings, testedRules } = ctx;
+
+  /* ── WordPress extra ── */
+  if (run("security.wp_readme_exposed")) {
+    const p = await safeProbe(`${base}/readme.html`, host);
+    if (p) {
+      testedRules.add("security.wp_readme_exposed");
+      if (looksLikeWpReadme(p, homeText)) {
+        findings.push(
+          mk(
+            "security.wp_readme_exposed",
+            "baixo",
+            "/readme.html",
+            "Verificação básica: readme.html do WordPress com versão visível",
+            "O arquivo /readme.html abre para qualquer visitante e mostra o número da versão do WordPress, o que ajuda quem procura versões com falhas conhecidas. O Hub não guarda o número.",
+            "Remover o readme.html da raiz do site (ele volta a cada atualização do WordPress) ou bloqueá-lo no servidor."
+          )
+        );
+      }
+    }
+  }
+  if (run("security.wp_backup_exposed")) {
+    const probes = await Promise.all(WP_BACKUP_PATHS.map((path) => safeProbe(`${base}${path}`, host)));
+    const exposed = WP_BACKUP_PATHS.filter((path, i) => probes[i] && looksLikeWpBackup(probes[i]!, homeText, path));
+    if (exposed.length > 0 || probes.every((p) => p !== null)) testedRules.add("security.wp_backup_exposed");
+    if (exposed.length > 0) {
+      findings.push(
+        mk(
+          "security.wp_backup_exposed",
+          "critico",
+          exposed[0],
+          "Verificação básica: cópia de configuração ou backup acessível publicamente",
+          `Estes arquivos abrem para qualquer visitante e têm o formato de uma cópia do wp-config.php ou de um backup: ${exposed.join(", ")}. O wp-config guarda a senha do banco de dados. O Hub não lê nem guarda o conteúdo.`,
+          "Apagar esses arquivos do servidor (ou movê-los para fora da pasta pública) e trocar a senha do banco e as chaves (salts) do wp-config, pois podem já ter sido vistas."
+        )
+      );
+    }
+  }
+  if (run("security.wp_debug_log")) {
+    const p = await safeProbe(`${base}/wp-content/debug.log`, host);
+    if (p) {
+      testedRules.add("security.wp_debug_log");
+      if (looksLikeWpDebugLog(p, homeText)) {
+        findings.push(
+          mk(
+            "security.wp_debug_log",
+            "alto",
+            "/wp-content/debug.log",
+            "Verificação básica: debug.log do WordPress acessível publicamente",
+            "O arquivo /wp-content/debug.log abre para qualquer visitante. Ele costuma trazer caminhos do servidor, nomes de plugins e erros de PHP que ajudam um atacante. O Hub só confere o formato das linhas e não guarda o conteúdo.",
+            "Apagar o debug.log, desligar o WP_DEBUG_LOG (ou apontar o log para fora da pasta pública) e bloquear o acesso a *.log no servidor."
+          )
+        );
+      }
+    }
+  }
+
+  /* ── React / Next: bundles, source maps, package.json ── */
+  const wantMap = run("security.sourcemap_exposed");
+  const wantSecret = run("security.bundle_secret");
+  if ((wantMap || wantSecret) && homeText) {
+    const scripts = sameHostScripts(homeText, base, host);
+    const bundles = await Promise.all(scripts.map((u) => safeProbe(u.href, host, BUNDLE_MAX_BYTES)));
+    const okBundles = scripts
+      .map((u, i) => ({ url: u, probe: bundles[i] }))
+      .filter((b): b is { url: URL; probe: ProbeResult } => Boolean(b.probe && b.probe.status === 200 && notHtml(b.probe)));
+
+    if (wantSecret && okBundles.length > 0) {
+      testedRules.add("security.bundle_secret");
+      const hitsList: string[] = [];
+      for (const b of okBundles) {
+        for (const pat of SECRET_PATTERNS) {
+          if (pat.re.test(b.probe.snippet)) hitsList.push(`padrão encontrado em ${b.url.pathname}: ${pat.label}`);
+        }
+      }
+      if (hitsList.length > 0) {
+        findings.push(
+          mk(
+            "security.bundle_secret",
+            "critico",
+            "/",
+            "Verificação básica: segredo dentro do código publicado (bundle)",
+            `${hitsList.join("; ")}. O valor não é lido nem guardado pelo Hub. Tudo que está no bundle é público: qualquer visitante pode ler.`,
+            "Tirar a chave do código do navegador (usar só no servidor), gerar uma chave nova no serviço de origem e revogar a antiga."
+          )
+        );
+      }
+    }
+
+    if (wantMap && okBundles.length > 0) {
+      const mapUrls: URL[] = [];
+      let inlineMap = false;
+      for (const b of okBundles) {
+        const refs = [...b.probe.snippet.matchAll(/\/\/[#@]\s*sourceMappingURL=([^\s'"]+)/g)];
+        const ref = refs.length ? refs[refs.length - 1][1] : null;
+        if (ref && /^data:application\/json/i.test(ref)) {
+          inlineMap = true; // mapa embutido no próprio arquivo: já está público
+          continue;
+        }
+        try {
+          const u = new URL(ref ?? `${b.url.pathname}.map`, b.url.href);
+          if (u.hostname.replace(/^www\./, "") === host.replace(/^www\./, "")) mapUrls.push(u);
+        } catch {
+          /* referência inválida: ignora */
+        }
+      }
+      const mapProbes = await Promise.all(mapUrls.map((u) => safeProbe(u.href, host)));
+      const exposedMaps = mapUrls.filter((_, i) => mapProbes[i] && looksLikeSourceMap(mapProbes[i]!, homeText));
+      if (inlineMap || exposedMaps.length > 0 || mapProbes.every((p) => p !== null)) {
+        testedRules.add("security.sourcemap_exposed");
+      }
+      if (inlineMap || exposedMaps.length > 0) {
+        const names = exposedMaps.map((u) => u.pathname).join(", ");
+        findings.push(
+          mk(
+            "security.sourcemap_exposed",
+            "medio",
+            "/",
+            "Verificação básica: source maps públicos (código-fonte legível)",
+            inlineMap
+              ? "O bundle carrega o mapa de código embutido no próprio arquivo, o que deixa o código-fonte original legível para qualquer visitante."
+              : `Os mapas de código abrem para qualquer visitante: ${names}. Eles reconstroem o código-fonte original (nomes de arquivos, lógica e comentários). Verificado em até ${BUNDLE_MAX_FILES} arquivos .js da Home.`,
+            "Gerar o build de produção sem source maps (ou enviá-los só a uma ferramenta de monitoramento) e remover os arquivos .map do servidor."
+          )
+        );
+      }
+    }
+  }
+  if (run("security.package_json_exposed")) {
+    const p = await safeProbe(`${base}/package.json`, host);
+    if (p) {
+      testedRules.add("security.package_json_exposed");
+      if (looksLikePackageJson(p, homeText)) {
+        findings.push(
+          mk(
+            "security.package_json_exposed",
+            "medio",
+            "/package.json",
+            "Verificação básica: package.json acessível publicamente",
+            "O arquivo /package.json abre para qualquer visitante e lista as bibliotecas e versões do projeto, o que ajuda a procurar falhas conhecidas.",
+            "Publicar só a pasta de build (dist/out/public), sem o package.json, ou bloquear o arquivo no servidor."
+          )
+        );
+      }
+    }
+  }
+
+  /* ── Python ── */
+  if (run("security.py_werkzeug_console")) {
+    const p = await safeProbe(`${base}/console`, host);
+    if (p) {
+      testedRules.add("security.py_werkzeug_console");
+      if (p.status === 200 && !sameAsHome(p, homeText) && (/<title>[^<]*Werkzeug/i.test(p.snippet) || /Interactive Console/i.test(p.snippet))) {
+        findings.push(
+          mk(
+            "security.py_werkzeug_console",
+            "critico",
+            "/console",
+            "Verificação básica: console de debug do Werkzeug acessível",
+            "O endereço /console abre o console interativo do Werkzeug (Flask em modo debug). Quem conseguir o PIN executa código Python no servidor. O Hub não tenta o PIN.",
+            "Desligar o modo debug em produção (FLASK_DEBUG=0, debug=False) e servir o app por Gunicorn/uWSGI, nunca pelo servidor de desenvolvimento."
+          )
+        );
+      }
+    }
+  }
+  if (run("security.py_django_debug")) {
+    const p = await safeProbe(`${base}/verificacao-hub-inexistente-404/`, host, 64_000);
+    if (p) {
+      testedRules.add("security.py_django_debug");
+      if (p.status === 404 && !sameAsHome(p, homeText) && (/DEBUG\s*=\s*True/.test(p.snippet) || /Using the URLconf defined in/i.test(p.snippet))) {
+        findings.push(
+          mk(
+            "security.py_django_debug",
+            "alto",
+            "/",
+            "Verificação básica: Django com DEBUG ligado",
+            "Uma página inexistente devolve a tela técnica de erro do Django (com DEBUG = True), que mostra rotas, configurações e caminhos do servidor.",
+            "Definir DEBUG = False em produção e configurar ALLOWED_HOSTS; revisar se SECRET_KEY e senhas apareceram em telas de erro."
+          )
+        );
+      }
+    }
+  }
+  if (run("security.py_docs_open")) {
+    const paths = ["/docs", "/redoc"] as const;
+    const probes = await Promise.all(paths.map((path) => safeProbe(`${base}${path}`, host)));
+    const open = paths.filter((path, i) => {
+      const p = probes[i];
+      if (!p || p.status !== 200 || sameAsHome(p, homeText)) return false;
+      return path === "/docs" ? /swagger-ui/i.test(p.snippet) : /<redoc|redoc\.standalone|redoc@/i.test(p.snippet);
+    });
+    if (open.length > 0 || probes.every((p) => p !== null)) testedRules.add("security.py_docs_open");
+    if (open.length > 0) {
+      findings.push(
+        mk(
+          "security.py_docs_open",
+          "baixo",
+          open[0],
+          "Verificação básica: documentação automática da API aberta",
+          `A documentação interativa (FastAPI/Swagger) abre para qualquer visitante: ${open.join(", ")}. Isso mostra todas as rotas da API. Se a API é pública de propósito, pode ser aceitável.`,
+          "Se a API não é pública, desligar a documentação em produção (docs_url=None, redoc_url=None) ou protegê-la com login."
+        )
+      );
+    }
+  }
+  if (run("security.py_admin_exposed")) {
+    const p = await safeProbe(`${base}/admin/`, host);
+    if (p) {
+      testedRules.add("security.py_admin_exposed");
+      if (p.status === 200 && !sameAsHome(p, homeText) && /Django administration|Django site admin/i.test(p.snippet)) {
+        findings.push(
+          mk(
+            "security.py_admin_exposed",
+            "baixo",
+            "/admin/",
+            "Verificação básica: tela de administração do Django em /admin/",
+            "A tela de login do admin do Django está no endereço padrão /admin/, o primeiro lugar que robôs tentam. O Hub só olha a tela; não tenta login.",
+            "Mudar o endereço do admin, restringir por IP/VPN e ativar verificação em duas etapas para os usuários."
+          )
+        );
+      }
+    }
+  }
 }
 
 /** Só descobre a plataforma (selo da /seguranca). Não roda nenhuma regra nem grava nada. */

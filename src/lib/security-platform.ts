@@ -30,7 +30,7 @@ function sameHost(finalUrl: string, host: string): boolean {
 }
 
 /** GET que lê no máximo ~4 KB e descarta o resto (não baixa arquivos sensíveis). null = erro de rede. */
-export async function safeProbe(url: string, host: string): Promise<ProbeResult | null> {
+export async function safeProbe(url: string, host: string, maxBytes: number = SNIPPET_BYTES): Promise<ProbeResult | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -49,7 +49,7 @@ export async function safeProbe(url: string, host: string): Promise<ProbeResult 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let total = 0;
-      while (total < SNIPPET_BYTES) {
+      while (total < maxBytes) {
         const { done, value } = await reader.read();
         if (done || !value) break;
         total += value.length;
@@ -57,7 +57,7 @@ export async function safeProbe(url: string, host: string): Promise<ProbeResult 
       }
       await reader.cancel().catch(() => {});
     }
-    return { status: res.status, headers: res.headers, snippet: snippet.slice(0, SNIPPET_BYTES) };
+    return { status: res.status, headers: res.headers, snippet: snippet.slice(0, maxBytes) };
   } catch {
     return null;
   } finally {
@@ -70,7 +70,7 @@ export interface HomeLike {
   text: string;
 }
 
-const UNKNOWN: PlatformInfo = { platform: "desconhecido", subtype: null };
+const UNKNOWN: PlatformInfo = { platforms: ["desconhecido"], subtype: null };
 
 function isHtmlResponse(p: ProbeResult): boolean {
   const ct = (p.headers.get("content-type") || "").toLowerCase();
@@ -135,17 +135,16 @@ export async function detectSecurityPlatform(base: string, host: string, home: H
   if (djangoCookie) headerFlavor = "django";
   else if (server.includes("werkzeug")) headerFlavor = "flask";
 
-  // Híbrido WordPress + React (WP serve o site e um app Vite/React roda por cima): vale WordPress,
-  // porque é o WP que responde por xmlrpc.php e /wp-json/.
-  if (hits.has("wordpress") && hits.has("spa") && hits.size === 2) hits.delete("spa");
-
-  // Sinais de plataformas diferentes ao mesmo tempo = não confiável (SPA + Python é o único par aceito:
-  // Streamlit/Dash servem uma casca "root" parecida com SPA).
-  const conflicting = [...hits].filter((h) => h !== "spa" && h !== "python");
-  if (conflicting.length > 1) return UNKNOWN;
-  if (conflicting.length === 1 && hits.size > 1) return UNKNOWN;
-  if (hits.size === 1 && (hits.has("wordpress") || hits.has("nextjs"))) {
-    return { platform: [...hits][0], subtype: null };
+  // Sinais fortes de plataformas diferentes ao mesmo tempo (WordPress + Next.js, ou qualquer um + Python)
+  // = não confiável. "spa" é o único que pode se somar: site híbrido WordPress + React (Vite) vira lista.
+  // Python vence SPA: Streamlit/Dash servem uma casca "root" parecida com SPA.
+  const strong = [...hits].filter((h) => h !== "spa" && h !== "python");
+  if (strong.length > 1) return UNKNOWN;
+  if (strong.length === 1 && hits.has("python")) return UNKNOWN;
+  if (strong.length === 1) {
+    const platforms: SecurityPlatform[] = [strong[0]];
+    if (strong[0] === "wordpress" && hits.has("spa")) platforms.push("spa");
+    return { platforms, subtype: null };
   }
 
   // Sem pista forte (ou SPA/Python): sondagens com validação de conteúdo.
@@ -154,15 +153,15 @@ export async function detectSecurityPlatform(base: string, host: string, home: H
   if (matched.length > 0) {
     const flavors = new Set(matched.map((m) => m.flavor));
     if (headerFlavor) flavors.add(headerFlavor);
-    return { platform: "python", subtype: flavors.size === 1 ? [...flavors][0] : null };
+    return { platforms: ["python"], subtype: flavors.size === 1 ? [...flavors][0] : null };
   }
-  if (hits.has("python")) return { platform: "python", subtype: headerFlavor };
-  if (hits.has("spa")) return { platform: "spa", subtype: null };
+  if (hits.has("python")) return { platforms: ["python"], subtype: headerFlavor };
 
-  // Última tentativa para WordPress "limpo" (tema que esconde /wp-content/): /wp-json/ com o formato da REST API.
+  // WordPress "limpo" (tema que esconde /wp-content/) ou casca React por cima do WP:
+  // /wp-json/ com o formato da REST API (valida o conteúdo; SPA devolve index.html para tudo).
   const wp = await safeProbe(`${base}/wp-json/`, host);
-  if (wp && wp.status === 200 && !isHtmlResponse(wp) && /"namespaces"\s*:/.test(wp.snippet)) {
-    return { platform: "wordpress", subtype: null };
-  }
+  const isWp = Boolean(wp && wp.status === 200 && !isHtmlResponse(wp) && /"namespaces"\s*:/.test(wp.snippet));
+  if (hits.has("spa")) return { platforms: isWp ? ["wordpress", "spa"] : ["spa"], subtype: null };
+  if (isWp) return { platforms: ["wordpress"], subtype: null };
   return UNKNOWN;
 }

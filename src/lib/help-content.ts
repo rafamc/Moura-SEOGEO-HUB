@@ -494,12 +494,89 @@ export const HELP = {
     // REVISAR
     text: "Quando uma pasta não tem arquivo index, alguns servidores mostram a lista de tudo que está dentro (\"Index of /\"). É como deixar a biblioteca de mídia do WordPress navegável por qualquer um. O Hub só conta se o texto \"Index of\" aparece, diferente da Home.",
   },
+  "auditoria.seg-wp-readme": {
+    screen: "seguranca",
+    anchor: "seg-wp-readme",
+    title: "readme.html com versão",
+    // REVISAR
+    text: "O WordPress deixa um readme.html na raiz que mostra o número da versão. É como deixar a versão do tema no rodapé: ajuda quem procura sites com falhas conhecidas. O Hub só confirma que o arquivo abre e tem uma versão; o número não é guardado.",
+  },
+  "auditoria.seg-wp-backup": {
+    screen: "seguranca",
+    anchor: "seg-wp-backup",
+    title: "Cópia do wp-config ou backup acessível",
+    // REVISAR
+    text: "Arquivos como wp-config.php.bak ou backup.zip não passam pelo PHP, então o servidor entrega o texto puro, com a senha do banco de dados. O Hub só confere o formato (define DB_ ou bytes de .zip) e nunca guarda o conteúdo. Se aparecer, apague o arquivo e troque a senha do banco.",
+  },
+  "auditoria.seg-wp-debuglog": {
+    screen: "seguranca",
+    anchor: "seg-wp-debuglog",
+    title: "debug.log acessível",
+    // REVISAR
+    text: "Com WP_DEBUG_LOG ligado, o WordPress grava erros em /wp-content/debug.log. Se o arquivo abre no navegador, mostra caminhos do servidor e nomes de plugins. O Hub só olha o formato das linhas e não guarda o conteúdo.",
+  },
+  "auditoria.seg-sourcemap": {
+    screen: "seguranca",
+    anchor: "seg-sourcemap",
+    title: "Source maps públicos",
+    // REVISAR
+    text: "O .map é o \"arquivo de tradução\" que reconstrói o código original a partir do JavaScript minificado. Se está público, qualquer pessoa lê o código-fonte do front-end. Analogia WP: deixar o tema sem minificar e com os comentários internos à mostra. O Hub olha até 3 arquivos .js da Home.",
+  },
+  "auditoria.seg-package-json": {
+    screen: "seguranca",
+    anchor: "seg-package-json",
+    title: "package.json acessível",
+    // REVISAR
+    text: "O package.json lista as bibliotecas e versões do projeto (como a lista de plugins ativos do WordPress). Público, ajuda a achar versões com falhas conhecidas. O Hub só confirma o formato JSON, diferente da Home.",
+  },
+  "auditoria.seg-bundle-segredo": {
+    screen: "seguranca",
+    anchor: "seg-bundle-segredo",
+    title: "Segredo dentro do bundle",
+    // REVISAR
+    text: "Tudo que vai no JavaScript do navegador é público. O Hub procura só padrões inequívocos (chave privada PEM, sk_live do Stripe, chave AWS AKIA) em até 3 arquivos da Home e registra apenas \"padrão encontrado em <arquivo>\", nunca o valor. Se aparecer, revogue a chave.",
+  },
+  "auditoria.seg-werkzeug": {
+    screen: "seguranca",
+    anchor: "seg-werkzeug",
+    title: "Console do Werkzeug",
+    // REVISAR
+    text: "O Flask em modo debug expõe o endereço /console, um terminal Python no servidor protegido só por PIN. É o equivalente a deixar o editor de arquivos do WordPress aberto para visitantes. O Hub só olha a página e não tenta o PIN.",
+  },
+  "auditoria.seg-django-debug": {
+    screen: "seguranca",
+    anchor: "seg-django-debug",
+    title: "Django com DEBUG ligado",
+    // REVISAR
+    text: "Com DEBUG = True, uma página inexistente mostra a tela técnica de erro, com rotas e configurações. É como deixar WP_DEBUG exibindo erros na tela em produção. O Hub pede uma página que não existe e procura o texto característico.",
+  },
+  "auditoria.seg-py-docs": {
+    screen: "seguranca",
+    anchor: "seg-py-docs",
+    title: "Documentação da API aberta",
+    // REVISAR
+    text: "FastAPI publica /docs (Swagger) e /redoc, que listam todas as rotas da API. Se a API é pública de propósito, tudo bem; senão, vale desligar. Analogia WP: a REST API navegável em /wp-json/. Severidade baixa.",
+  },
+  "auditoria.seg-py-admin": {
+    screen: "seguranca",
+    anchor: "seg-py-admin",
+    title: "Admin do Django em /admin/",
+    // REVISAR
+    text: "O admin do Django no endereço padrão é o equivalente a deixar o login do WordPress em /wp-admin: robôs tentam ali primeiro. O Hub só confirma que a tela de login existe; não tenta entrar. Severidade baixa.",
+  },
+  "seguranca.como-corrigir": {
+    screen: "seguranca",
+    anchor: "seguranca-como-corrigir",
+    title: "Como corrigir",
+    // REVISAR
+    text: "Passo a passo escolhido pela plataforma detectada (cPanel/.htaccess para WordPress, next.config para Next.js, _headers/vercel.json para React, middleware para Python). A \"Ação recomendada\" acima continua neutra; este bloco é um atalho com exemplo pronto. Teste sempre antes de aplicar em produção.",
+  },
   "seguranca.plataforma": {
     screen: "seguranca",
     anchor: "seguranca-plataforma",
     title: "Plataforma detectada",
     // REVISAR
-    text: "O Hub tenta descobrir se o site é WordPress, Next.js, React (SPA) ou Python olhando pistas públicas, a cada verificação (nada é salvo). Serve para rodar só as checagens que fazem sentido. Se a pista for fraca ou contraditória, aparece Desconhecido e rodam só as checagens universais. O subtipo Python (Django, Flask...) é só informação.",
+    text: "O Hub tenta descobrir se o site é WordPress, Next.js, React (SPA) ou Python olhando pistas públicas, a cada verificação (nada é salvo). Site híbrido mostra as duas, como \"WordPress + React (SPA)\", e as checagens de ambas rodam. Se a pista for fraca ou contraditória (ex.: WordPress e Next.js juntos), aparece Desconhecido e rodam só as checagens universais. O subtipo Python (Django, Flask...) é só informação.",
   },
   "seguranca.nao-se-aplica": {
     screen: "seguranca",

@@ -5,9 +5,9 @@ import { AlertTriangle, Check, ExternalLink, RefreshCw, ShieldCheck } from "luci
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import type { AuditFindingRecord, FindingSeverity, SiteRecord } from "@/lib/types";
+import { getFixGuides } from "@/lib/security-fixes";
 import {
-  PLATFORM_LABEL,
-  PYTHON_FLAVOR_LABEL,
+  platformLabel,
   SECURITY_HELP_BY_RULE,
   SECURITY_OTHER_SECTION,
   SECURITY_SECTIONS,
@@ -71,10 +71,10 @@ export default function SegurancaPage() {
     fetch(`/api/seguranca/plataforma?siteId=${activeSiteId}`, { cache: "no-store" })
       .then((r) => (r.ok ? (r.json() as Promise<PlatformInfo>) : null))
       .then((p) => {
-        if (!cancelled) setPlatform(p ?? { platform: "desconhecido", subtype: null });
+        if (!cancelled) setPlatform(p ?? { platforms: ["desconhecido"], subtype: null });
       })
       .catch(() => {
-        if (!cancelled) setPlatform({ platform: "desconhecido", subtype: null });
+        if (!cancelled) setPlatform({ platforms: ["desconhecido"], subtype: null });
       });
     return () => {
       cancelled = true;
@@ -140,7 +140,7 @@ export default function SegurancaPage() {
     for (const section of SECURITY_SECTIONS) {
       const items = visible.filter((f) => f.vertical_rule_key && section.ruleKeys.includes(f.vertical_rule_key));
       const notApplicable =
-        platform !== null && !section.ruleKeys.some((k) => ruleAppliesTo(k, platform.platform));
+        platform !== null && !section.ruleKeys.some((k) => ruleAppliesTo(k, platform.platforms));
       list.push({ section, items, notApplicable });
     }
     list.push({
@@ -203,11 +203,7 @@ export default function SegurancaPage() {
         <span className="px-3 py-1 rounded-full glass-tile text-[#F4F7F6] inline-flex items-center gap-1.5">
           <span className="text-sec">Detectado:</span>
           <strong className="font-medium">
-            {platform === null
-              ? "verificando..."
-              : platform.subtype
-                ? `${PLATFORM_LABEL[platform.platform]} (${PYTHON_FLAVOR_LABEL[platform.subtype]})`
-                : PLATFORM_LABEL[platform.platform]}
+            {platform === null ? "verificando..." : platformLabel(platform)}
           </strong>
         </span>
         <HelpTooltip helpKey="seguranca.plataforma" align="left" />
@@ -317,6 +313,35 @@ export default function SegurancaPage() {
                         <strong className="font-medium text-[#F4F7F6]">Ação recomendada:</strong> {f.recommendation}
                       </div>
                     )}
+                    {f.status !== "resolvida" && platform !== null && f.vertical_rule_key && (() => {
+                      const guides = getFixGuides(f.vertical_rule_key, platform.platforms);
+                      if (guides.length === 0) return null;
+                      return (
+                        <details className="rounded-xl bg-[#0B1417] border border-white/[.08] p-3 text-[13px] text-sec group">
+                          <summary className="cursor-pointer text-[#F4F7F6] font-medium inline-flex items-center gap-2 select-none">
+                            <span>Como corrigir</span>
+                            <HelpTooltip helpKey="seguranca.como-corrigir" align="left" />
+                          </summary>
+                          <div className="mt-3 flex flex-col gap-4">
+                            {guides.map((g) => (
+                              <div key={g.id} className="flex flex-col gap-2">
+                                <p className="text-[#F0A868] text-[12px] font-medium">{g.title}</p>
+                                <ol className="list-decimal pl-5 flex flex-col gap-1 leading-relaxed">
+                                  {g.steps.map((s, i) => (
+                                    <li key={i}>{s}</li>
+                                  ))}
+                                </ol>
+                                {g.code && (
+                                  <pre className="font-mono-code text-[12px] text-[#F4F7F6] bg-black/30 rounded-lg p-3 overflow-x-auto whitespace-pre">
+                                    {g.code}
+                                  </pre>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </details>
+                      );
+                    })()}
                     {isAdmin && f.source === "live_audit" && (
                       <div className="flex flex-wrap items-center gap-2 text-[12px]">
                         <button

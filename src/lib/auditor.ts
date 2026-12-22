@@ -1486,7 +1486,7 @@ export interface SecurityRefreshResult {
   autoResolved: number;
   reopened: number;
   /** Plataforma detectada nesta verificação (não é salva). */
-  platform: { platform: string; subtype: string | null };
+  platform: { platforms: string[]; subtype: string | null };
 }
 
 /**
