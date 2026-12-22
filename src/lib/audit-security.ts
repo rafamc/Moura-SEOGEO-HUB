@@ -405,11 +405,11 @@ export async function runBasicSecurityChecks(
       findings.push(
         mk(
           "security.xmlrpc_exposed",
-          "medio",
+          "baixo",
           "/xmlrpc.php",
-          "Verificação básica: xmlrpc.php exposto",
-          "O arquivo xmlrpc.php do WordPress responde publicamente. É porta comum de ataques de força bruta.",
-          "Desativar o XML-RPC (plugin de segurança ou regra no servidor), se nenhum app/Jetpack depender dele."
+          "Verificação básica: xmlrpc.php responde publicamente",
+          "O arquivo xmlrpc.php do WordPress responde publicamente a quem acessar. A verificação básica só confirma que ele responde; não testa se os métodos de login estão abertos. Em muitos sites ele fica ativo de propósito (Jetpack, app do WordPress), então nem sempre é problema.",
+          "Se nenhum app ou Jetpack depende dele, desativar o XML-RPC (plugin de segurança ou regra no servidor). Se depende, manter e proteger o login com limite de tentativas."
         )
       );
     }

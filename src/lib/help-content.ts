@@ -434,9 +434,9 @@ export const HELP = {
   "auditoria.seg-xmlrpc": {
     screen: "seguranca",
     anchor: "seg-xmlrpc",
-    title: "xmlrpc.php exposto",
+    title: "xmlrpc.php responde publicamente",
     // REVISAR
-    text: "Arquivo antigo do WordPress que robôs usam para tentar adivinhar senhas. Se nenhum app ou Jetpack depende dele, vale desativar.",
+    text: "O xmlrpc.php é uma porta antiga do WordPress (é como um endpoint extra da REST API) que robôs costumam usar para tentar senhas. A verificação básica só vê que ele responde; não testa se o login por ali está aberto. Aviso de risco baixo: se Jetpack ou um app do WordPress usa, pode ficar. Se nada usa, vale desativar.",
   },
   "auditoria.seg-usuarios": {
     screen: "seguranca",
