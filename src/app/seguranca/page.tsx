@@ -63,6 +63,12 @@ export default function SegurancaPage() {
     void load();
   }, [load]);
 
+  // Trocou de site: some a mensagem da verificação do site anterior.
+  useEffect(() => {
+    setRefreshMsg(null);
+    setReverifyMsg({});
+  }, [activeSiteId]);
+
   // Selo "Detectado": descoberto ao abrir a tela (nada é salvo no banco). null = ainda detectando.
   useEffect(() => {
     if (!activeSiteId) return;

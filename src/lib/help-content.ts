@@ -604,7 +604,7 @@ export const HELP = {
     anchor: "seguranca-secoes",
     title: "Seções da verificação",
     // REVISAR
-    text: "Os alertas ficam agrupados por tipo de checagem (HTTPS e certificado, cabeçalhos, arquivos expostos, exposição do WordPress). Novas checagens vão ganhar a sua própria seção aqui.",
+    text: "Os alertas ficam agrupados por tipo de checagem: HTTPS e certificado, cabeçalhos, arquivos expostos, exposição do WordPress, código do front-end (React/Next) e aplicação Python. Seções que não fazem sentido para a plataforma do site aparecem como \"Não se aplica\" e não rodam.",
   },
   "seguranca.atualizar": {
     screen: "seguranca",
