@@ -105,7 +105,8 @@ function LoginFormInner() {
             className="lg:col-span-7 min-h-[420px] lg:min-h-[640px]"
           >
             <div className="sm:max-w-[60%]">
-              <div className="rf-grad text-[24px] font-light uppercase tracking-[0.14em]">Moura Hub</div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/moura-hub-logo.png" alt="Moura Hub — SEO · GEO · Conteúdo" width={943} height={218} className="h-auto w-[260px]" />
               <div className="h-px w-12 bg-[#D77E36] mt-3 mb-8" aria-hidden="true" />
               <h1 className="rf-display text-[#F4F7F6]">Inteligência editorial, SEO &amp; GEO</h1>
               <p className="mt-4 text-[15px] text-[#F4F7F6]/90">

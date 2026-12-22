@@ -279,10 +279,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="p-6 min-h-0 flex flex-col">
           {/* Wordmark */}
           <Link href="/" className="mb-5 block">
-            <div className="rf-grad text-[20px] leading-7 font-light uppercase tracking-[0.12em] whitespace-nowrap">
-              MOURA HUB
-            </div>
-            <div className={`mt-1 whitespace-nowrap ${LABEL}`}>SEO · GEO · CONTEÚDO</div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/moura-hub-logo.png" alt="Moura Hub — SEO · GEO · Conteúdo" width={943} height={218} className="h-auto w-full max-w-[196px]" />
           </Link>
 
           {/* Escopo ativo */}
@@ -368,8 +366,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className={`rf-head sticky top-0 z-20 ${scrolled ? "solid" : ""}`}>
           <div className="h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13px] whitespace-nowrap min-w-0">
-              <Link href="/" className="lg:hidden rf-grad text-[15px] font-light uppercase tracking-[0.12em] mr-1">
-                MOURA HUB
+              <Link href="/" className="lg:hidden mr-1 shrink-0" aria-label="Moura Hub">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/moura-hub-icon.png" alt="Moura Hub" width={28} height={28} className="h-7 w-7 rounded-md" />
               </Link>
               <span className="hidden lg:inline text-[#A8B5B3]">Hub</span>
               <span className="hidden lg:inline text-[#A8B5B3]" aria-hidden="true">/</span>
@@ -440,7 +439,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* RODAPÉ DISCRETO E CENTRALIZADO */}
         <footer className="py-8 px-6 text-center border-t border-white/[.06]">
-          <div className="rf-grad text-[13px] font-light uppercase tracking-[0.12em]">MOURA HUB</div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/moura-hub-logo.png" alt="Moura Hub" width={943} height={218} className="mx-auto h-auto w-[120px]" />
           <div className="mt-1 text-[13px] text-[#A8B5B3]">© 2026 · Moura Digital</div>
         </footer>
       </div>
