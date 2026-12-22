@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 /** E-mail de suporte exibido nas páginas legais (precisa ser o MESMO da tela de consentimento do Google). */
-export const SUPPORT_EMAIL = "ola@rafaelmoura.net";
+export const SUPPORT_EMAIL = "rafa.moura.br@gmail.com";
 export const LEGAL_UPDATED_AT = "21 de dezembro de 2026";
 
 /**
