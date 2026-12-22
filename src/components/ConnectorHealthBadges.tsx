@@ -8,7 +8,9 @@ import {
   formatDayMonth,
   type ConnectorHealth,
   type ConnectorHealthStatus,
+  type GoogleExpiry,
 } from "@/lib/connector-health";
+import { HelpTooltip } from "@/components/HelpTooltip";
 
 const STYLE: Record<ConnectorHealthStatus, { dot: string; chip: string; text: string }> = {
   ok: {
@@ -38,6 +40,54 @@ function detail(h: ConnectorHealth): string {
   if (h.status === "atencao") return `Sem sync há +${STALE_AFTER_HOURS}h (último ${formatDayMonth(h.lastOkAt)})`;
   if (h.status === "caido") return `Desatualizado desde ${formatDayMonth(h.lastOkAt)}`;
   return "Configure no onboarding";
+}
+
+/** Aviso de expiração da conexão Google (modo Teste: vence em 7 dias). Some quando está tudo certo. */
+export function GoogleExpiryNotice({
+  expiry,
+  showReconnect = true,
+}: {
+  expiry: GoogleExpiry | null | undefined;
+  showReconnect?: boolean;
+}) {
+  if (!expiry || expiry.state === "ok") return null;
+  // Conexão antiga sem data: só o admin precisa saber.
+  if (expiry.state === "desconhecida" && !showReconnect) return null;
+
+  const expired = expiry.state === "expirada";
+  const text =
+    expiry.state === "desconhecida"
+      ? "Data da conexão Google desconhecida: reconecte uma vez para ativar o aviso de expiração."
+      : expired
+        ? "Conexão com o Google expirada: os números não atualizam até reconectar."
+        : `Conexão com o Google expira em ${expiry.daysLeft} ${expiry.daysLeft === 1 ? "dia" : "dias"} (${formatDayMonth(expiry.expiresAt)}).`;
+
+  return (
+    <div
+      role="status"
+      className={`w-full flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-[12px] ${
+        expired
+          ? "border-[#E06C5F]/70 bg-[#E06C5F]/15 text-[#F4B3AA]"
+          : "border-[#F0A868]/60 bg-[#F0A868]/12 text-[#F6BA85]"
+      }`}
+    >
+      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+      <span>{text}</span>
+      <HelpTooltip helpKey="conectores.expiracao" align="left" />
+      {showReconnect ? (
+        <Link
+          href="/onboarding"
+          className="ml-auto h-7 px-3 rounded-full border border-[#D77E36]/60 text-[12px] text-[#F6BA85] hover:bg-[#D77E36]/15 inline-flex items-center gap-1.5"
+        >
+          <PlugZap className="h-3.5 w-3.5" />
+          Reconectar Google
+          <HelpTooltip helpKey="conectores.reconectar" align="right" />
+        </Link>
+      ) : (
+        <span className="ml-auto text-[11px] opacity-80">Fale com a Moura Digital para renovar.</span>
+      )}
+    </div>
+  );
 }
 
 /** Selos de saúde por conector (Dark Glass). `compact` = só os chips, para o Painel. */

@@ -30,6 +30,8 @@ export interface GoogleOAuthConnectionStatus {
   ga4LastError?: string | null;
   gscLastOkAt?: string | null;
   gscLastError?: string | null;
+  /** Quando a conta foi (re)conectada (null = conexão antiga ou migração 0008 pendente). */
+  connectedAt?: string | null;
 }
 
 export interface DiscoveredGa4Property {
@@ -547,6 +549,8 @@ export interface ControlledTaxonomyRecord {
 export interface DashboardPayload {
   /** Saúde de GA4/GSC (null = não foi possível calcular). */
   connectorHealth?: import("./connector-health").ConnectorHealth[] | null;
+  /** Aviso de expiração da conexão Google (app em modo Teste). */
+  googleExpiry?: import("./connector-health").GoogleExpiry | null;
   site: SiteRecord;
   sites: SiteRecord[];
   ga4Checklist: Ga4ChecklistItem[];

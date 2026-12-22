@@ -223,6 +223,16 @@ export async function saveGoogleOAuthConnection(params: {
     throw new Error(`Erro ao salvar conexão Google OAuth: ${error.message}`);
   }
 
+  // Data da (re)conexão, à parte: se a migração 0008 ainda não rodou, a conexão segue funcionando.
+  try {
+    await admin
+      .from("google_oauth_connections")
+      .update({ connected_at: now })
+      .eq("site_id", params.siteId);
+  } catch {
+    // non-fatal
+  }
+
   await admin
     .from("integration_tasks")
     .update({
@@ -468,7 +478,15 @@ export async function getGoogleConnectionStatus(
       .eq("site_id", siteId)
       .maybeSingle();
 
+    // Coluna da migração 0008, também lida à parte.
+    const { data: conn } = await admin
+      .from("google_oauth_connections")
+      .select("connected_at")
+      .eq("site_id", siteId)
+      .maybeSingle();
+
     return {
+      connectedAt: (conn?.connected_at as string | null | undefined) ?? null,
       connected: status === "connected",
       googleEmail: data.google_email || null,
       status,

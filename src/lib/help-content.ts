@@ -39,6 +39,20 @@ export const HELP = {
     // REVISAR
     text: "Mostra se o Google Analytics e o Search Console estão enviando dados. Verde está em dia; laranja está atrasado; vermelho parou e os números podem estar velhos.",
   },
+  "conectores.expiracao": {
+    screen: "painel",
+    anchor: "conexao-google",
+    title: "Conexão com o Google",
+    // REVISAR
+    text: "Por enquanto o app do Hub está em modo de teste no Google, e nesse modo a conexão com o Analytics e o Search Console vence a cada 7 dias. O aviso aparece 2 dias antes. Quando vencer, os números param de atualizar até você clicar em Reconectar e autorizar de novo (leva 1 minuto).",
+  },
+  "conectores.reconectar": {
+    screen: "painel",
+    anchor: "conexao-google",
+    title: "Botão Reconectar Google",
+    // REVISAR
+    text: "Leva ao Onboarding para autorizar a conta Google outra vez. Renova a conexão por mais 7 dias e os números voltam a atualizar sozinhos.",
+  },
   "onboarding.vertical": {
     screen: "onboarding",
     anchor: "vertical",

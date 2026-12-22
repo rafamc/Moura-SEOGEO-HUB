@@ -2,8 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import ConnectorHealthBadges from "@/components/ConnectorHealthBadges";
-import { getConnectorHealth } from "@/lib/connector-health";
+import ConnectorHealthBadges, { GoogleExpiryNotice } from "@/components/ConnectorHealthBadges";
+import { getConnectorHealth, getGoogleExpiry } from "@/lib/connector-health";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
@@ -518,6 +518,7 @@ export function IntegrationsPanel({
       }),
     [googleOAuth, ga4PropertyId, gscSiteUrl]
   );
+  const googleExpiry = useMemo(() => getGoogleExpiry(googleOAuth), [googleOAuth]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -563,6 +564,7 @@ export function IntegrationsPanel({
               Saúde dos conectores
             </span>
             <ConnectorHealthBadges health={connectorHealth} />
+            <GoogleExpiryNotice expiry={googleExpiry} />
             {connectorHealth
               .filter((h) => h.status === "caido" && h.lastError)
               .map((h) => (

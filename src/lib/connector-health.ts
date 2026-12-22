@@ -87,6 +87,42 @@ export function getConnectorHealth(
   });
 }
 
+/** App do Google em modo Teste: o refresh_token vence em 7 dias. */
+export const GOOGLE_TEST_TOKEN_DAYS = 7;
+/** A partir de quantos dias de conexão o aviso aparece (faltam 2 dias). */
+export const GOOGLE_WARN_FROM_DAY = 5;
+
+export interface GoogleExpiry {
+  /** ok = sem aviso; aviso = vence em breve; expirada = venceu ou o Google já recusou; desconhecida = conexão antiga sem data. */
+  state: "ok" | "aviso" | "expirada" | "desconhecida";
+  /** Dias restantes (arredondado p/ cima); null se não dá para calcular. */
+  daysLeft: number | null;
+  /** Data ISO prevista do vencimento. */
+  expiresAt: string | null;
+}
+
+/** Calcula o aviso de expiração. Retorna null se não há conexão Google. */
+export function getGoogleExpiry(
+  oauth: GoogleOAuthConnectionStatus,
+  now: Date = new Date()
+): GoogleExpiry | null {
+  if (!oauth.status) return null;
+  const connectedMs = oauth.connectedAt ? new Date(oauth.connectedAt).getTime() : NaN;
+  const expiresMs = Number.isNaN(connectedMs) ? null : connectedMs + GOOGLE_TEST_TOKEN_DAYS * 86_400_000;
+  const expiresAt = expiresMs ? new Date(expiresMs).toISOString() : null;
+  const daysLeft = expiresMs ? Math.ceil((expiresMs - now.getTime()) / 86_400_000) : null;
+
+  // O Google já recusou o token: expirou de fato.
+  if (oauth.status === "revoked") return { state: "expirada", daysLeft, expiresAt };
+  if (oauth.status === "error") return null; // erro de rede/config não é expiração
+  if (daysLeft === null) return { state: "desconhecida", daysLeft: null, expiresAt: null };
+  if (daysLeft <= 0) return { state: "expirada", daysLeft: 0, expiresAt };
+  if (GOOGLE_TEST_TOKEN_DAYS - daysLeft >= GOOGLE_WARN_FROM_DAY) {
+    return { state: "aviso", daysLeft, expiresAt };
+  }
+  return { state: "ok", daysLeft, expiresAt };
+}
+
 /** Remove qualquer coisa com cara de token antes de mostrar na tela. */
 function sanitizeError(msg: string): string {
   return msg

@@ -34,7 +34,7 @@ import {
 } from "recharts";
 import { useAppContext } from "@/components/AppProvider";
 import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
-import ConnectorHealthBadges, { StaleKpi } from "@/components/ConnectorHealthBadges";
+import ConnectorHealthBadges, { GoogleExpiryNotice, StaleKpi } from "@/components/ConnectorHealthBadges";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import type { DashboardPayload, SiteAnnotationRecord } from "@/lib/types";
 
@@ -450,6 +450,7 @@ export default function DashboardPage() {
           </span>
           <HelpTooltip helpKey="conectores.saude" align="left" />
           <ConnectorHealthBadges health={connectorHealth} compact={isClientView} showReconnect={isAdmin} />
+          <GoogleExpiryNotice expiry={data.googleExpiry} showReconnect={isAdmin} />
         </div>
       )}
 
