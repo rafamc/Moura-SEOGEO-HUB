@@ -1480,6 +1480,96 @@ export async function runLiveAudit(
   };
 }
 
+export interface SecurityRefreshResult {
+  checkedAt: string;
+  found: number;
+  autoResolved: number;
+  reopened: number;
+}
+
+/**
+ * Botão "Atualizar" da /seguranca: roda SÓ as checagens security.* (sem crawler de SEO,
+ * sem nova linha em audit_runs, sem mexer nas notas). Mesma regra de segurança da
+ * auditoria: só fecha o alerta se o teste rodou de verdade. Analogia WP: "rodar de novo"
+ * só a aba Segurança do Site Health.
+ */
+export async function runSecurityRefresh(
+  supabase: SupabaseClient,
+  siteId: string
+): Promise<SecurityRefreshResult> {
+  const { data: site } = await supabase
+    .from("sites")
+    .select("id, slug, domain")
+    .eq("id", siteId)
+    .maybeSingle();
+  if (!site) throw new Error("Site não encontrado.");
+  const base = String(site.domain || "").replace(/\/$/, "");
+  const expectedDomain = normalizeDomain(site.domain || site.slug);
+  const nowIso = new Date().toISOString();
+
+  const out = await runBasicSecurityChecks(base);
+
+  const { data: existing } = await supabase
+    .from("audit_findings")
+    .select("stable_id, status, url, vertical_rule_key, source")
+    .eq("site_id", siteId);
+  const rows = (existing || []) as Array<{
+    stable_id: string;
+    status: FindingStatus;
+    url: string;
+    vertical_rule_key: string | null;
+    source: string | null;
+  }>;
+  const prev = new Map(rows.map((r) => [r.stable_id, r.status]));
+
+  let reopened = 0;
+  const current = new Map<string, (typeof out.findings)[number] & { status: FindingStatus }>();
+  for (const f of out.findings) {
+    const stableId = buildStableFindingId(expectedDomain, f.url, f.category, f.title);
+    if (current.has(stableId)) continue;
+    const before = prev.get(stableId);
+    if (before === "resolvida") reopened += 1;
+    current.set(stableId, { ...f, status: before === "em_correcao" ? "em_correcao" : "aberta" });
+  }
+
+  if (current.size > 0) {
+    const upsertRows = Array.from(current.entries()).map(([stableId, f]) => ({
+      site_id: siteId,
+      stable_id: stableId,
+      area: f.area,
+      vertical_rule_key: f.ruleKey,
+      severity: f.severity,
+      category: f.category,
+      url: f.url,
+      title: f.title,
+      details: f.details,
+      recommendation: f.recommendation,
+      status: f.status,
+      source: "live_audit",
+      updated_at: nowIso,
+    }));
+    const { error } = await supabase
+      .from("audit_findings")
+      .upsert(upsertRows, { onConflict: "site_id,stable_id" });
+    if (error) throw new Error(`Erro ao salvar alertas de segurança: ${error.message}`);
+  }
+
+  const scope = buildScope("site_core", [], [], out.testedRules);
+  const toResolve = rows
+    .filter((r) => r.status !== "resolvida" && !current.has(r.stable_id) && isFindingInScope(r, scope))
+    .map((r) => r.stable_id);
+  for (let i = 0; i < toResolve.length; i += 100) {
+    const { error } = await supabase
+      .from("audit_findings")
+      .update({ status: "resolvida", updated_at: nowIso })
+      .eq("site_id", siteId)
+      .in("stable_id", toResolve.slice(i, i + 100));
+    if (error) throw new Error(`Erro ao fechar alertas resolvidos: ${error.message}`);
+  }
+
+  return { checkedAt: nowIso, found: current.size, autoResolved: toResolve.length, reopened };
+}
+
 export type ReverifyResult = "resolvida" | "persiste" | "reaberta" | "inconclusivo" | "nao_suportado";
 
 const UNIVERSAL_PAGE_RULES = new Set([

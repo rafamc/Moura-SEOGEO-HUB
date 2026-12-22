@@ -466,6 +466,13 @@ export const HELP = {
     // REVISAR
     text: "Os alertas ficam agrupados por tipo de checagem (HTTPS e certificado, cabeçalhos, exposição do WordPress). Novas checagens vão ganhar a sua própria seção aqui.",
   },
+  "seguranca.atualizar": {
+    screen: "seguranca",
+    anchor: "seguranca-atualizar",
+    title: "Atualizar verificação",
+    // REVISAR
+    text: "Roda de novo só as checagens de segurança básica, sem a auditoria inteira de SEO/GEO e sem mexer nas notas. Alerta que sumiu vira Resolvido; um que voltou é reaberto. Se o site não respondeu, nada muda.",
+  },
 } satisfies Record<string, HelpEntry>;
 
 export type HelpKey = keyof typeof HELP;

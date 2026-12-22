@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, ExternalLink, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import type { AuditFindingRecord, FindingSeverity, SiteRecord } from "@/lib/types";
@@ -39,6 +39,8 @@ export default function SegurancaPage() {
   const [filter, setFilter] = useState<"open" | "resolvida" | "all">("open");
   const [reverifyingId, setReverifyingId] = useState<string | null>(null);
   const [reverifyMsg, setReverifyMsg] = useState<Record<string, string>>({});
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!activeSiteId) return;
@@ -55,6 +57,29 @@ export default function SegurancaPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function refresh() {
+    if (!isAdmin) return;
+    setRefreshing(true);
+    setRefreshMsg(null);
+    try {
+      const res = await fetch("/api/seguranca/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: activeSiteId }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Falha ao verificar.");
+      setRefreshMsg(
+        `Verificado: ${json.found} alerta(s) encontrado(s), ${json.autoResolved} resolvido(s), ${json.reopened} reaberto(s).`
+      );
+      await load();
+    } catch (err) {
+      setRefreshMsg(err instanceof Error ? err.message : "Falha ao verificar.");
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   async function reverify(id: string) {
     if (!isAdmin) return;
@@ -109,12 +134,31 @@ export default function SegurancaPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <section>
-        <p className="rf-label text-[#A8B5B3] mb-2">Segurança · {data.site.slug}</p>
-        <h1 className="rf-display text-[#F4F7F6] mb-2">Verificação básica de segurança</h1>
-        <p className="text-[14px] text-sec max-w-[640px]">
-          O Hub olha o site de fora, como um visitante, e avisa o que está fora do padrão.
-        </p>
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <p className="rf-label text-[#A8B5B3] mb-2">Segurança · {data.site.slug}</p>
+          <h1 className="rf-display text-[#F4F7F6] mb-2">Verificação básica de segurança</h1>
+          <p className="text-[14px] text-sec max-w-[640px]">
+            O Hub olha o site de fora, como um visitante, e avisa o que está fora do padrão.
+          </p>
+        </div>
+        {isAdmin && (
+          <div className="flex flex-col items-start md:items-end gap-2 shrink-0">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={refreshing}
+                onClick={() => void refresh()}
+                className="btn-amber h-10 px-5 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+                <span>{refreshing ? "Verificando..." : "Atualizar verificação"}</span>
+              </button>
+              <HelpTooltip helpKey="seguranca.atualizar" align="right" />
+            </div>
+            {refreshMsg && <p className="text-[12px] text-sec max-w-[360px] md:text-right">{refreshMsg}</p>}
+          </div>
+        )}
       </section>
 
       <div className="rounded-xl border border-[#D77E36]/50 bg-[#D77E36]/10 p-4 flex items-start gap-3 text-[13px] text-[#F6BA85] leading-relaxed">
@@ -161,7 +205,7 @@ export default function SegurancaPage() {
 
         {security.length === 0 ? (
           <p className="py-8 text-center text-[14px] text-sec">
-            Nenhuma verificação registrada ainda. Rode a auditoria na tela Auditoria SEO/GEO para gerar os alertas.
+            Nenhuma verificação registrada ainda. Use o botão Atualizar verificação para gerar os alertas.
           </p>
         ) : grouped.length === 0 ? (
           <p className="py-8 text-center text-[14px] text-sec">Nenhum alerta neste filtro.</p>
