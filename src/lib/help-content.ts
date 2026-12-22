@@ -394,7 +394,7 @@ export const HELP = {
     anchor: "seguranca-basica",
     title: "Verificação básica de segurança",
     // REVISAR
-    text: "Olha o site de fora, só lendo, como um visitante: HTTPS, certificado, cabeçalhos de proteção, conteúdo misto, arquivos expostos (.env, .git, listagem de pastas) e, em sites WordPress, portas comuns do WordPress. Não é um teste de invasão nem garante que o site é seguro. Esses alertas não mexem nas notas de SEO, GEO e Conversão.",
+    text: "Olha o site de fora, só lendo, como um visitante: HTTPS, certificado, cabeçalhos de proteção, conteúdo misto, arquivos expostos (.env, .git, listagem de pastas) e, conforme a plataforma detectada (WordPress, React/Next, Python), regras específicas dela. Não é um teste de invasão nem garante que o site é seguro. Esses alertas não mexem nas notas de SEO, GEO e Conversão.",
   },
   "auditoria.seg-https": {
     screen: "seguranca",

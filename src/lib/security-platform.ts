@@ -124,7 +124,14 @@ export async function detectSecurityPlatform(base: string, host: string, home: H
     hits.add("wordpress");
   }
   if (html.includes("/_next/") || poweredBy.includes("next.js")) hits.add("nextjs");
-  if (/<div id=["']root["']/.test(html) && /\/assets\/index-[\w-]+\.js/.test(html)) hits.add("spa");
+  // SPA clássica (Vite na raiz): <div id="root"> + /assets/index-HASH.js.
+  const classicSpa = /<div id=["']root["']/.test(html) && /\/assets\/index-[\w-]+\.js/.test(html);
+  // Ilhas React dentro de um tema WordPress (ex.: tema filho com bundle Vite em /assets/dist/):
+  // <script type="module" crossorigin src="...-HASH.js"> + um contêiner "...root" (id="rm-preview-root").
+  const viteIsland =
+    /<script[^>]+type=["']module["'][^>]+crossorigin[^>]+src=["'][^"']*-[\w-]{6,}\.js/.test(html) &&
+    /<div[^>]+id=["'][\w-]*root["']/.test(html);
+  if (classicSpa || viteIsland) hits.add("spa");
 
   const pyServer = /gunicorn|uvicorn|werkzeug|daphne|hypercorn|waitress/.test(server);
   const djangoCookie = /(^|[\s,;])(csrftoken|sessionid)=/.test(cookies);
