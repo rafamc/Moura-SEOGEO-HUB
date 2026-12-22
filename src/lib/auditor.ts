@@ -1487,6 +1487,8 @@ export interface SecurityRefreshResult {
   reopened: number;
   /** Plataforma detectada nesta verificação (não é salva). */
   platform: { platforms: string[]; subtype: string | null };
+  /** Home não respondeu: nada foi gravado e nenhum alerta antigo foi fechado. */
+  unreachable?: boolean;
 }
 
 /**
@@ -1510,6 +1512,12 @@ export async function runSecurityRefresh(
   const nowIso = new Date().toISOString();
 
   const out = await runBasicSecurityChecks(base);
+
+  // Home inacessível = verificação incompleta. Não grava nada e não fecha alertas antigos
+  // (senão pareceria "passou limpa").
+  if (out.unreachable) {
+    return { checkedAt: nowIso, found: 0, autoResolved: 0, reopened: 0, platform: out.platform, unreachable: true };
+  }
 
   const { data: existing } = await supabase
     .from("audit_findings")

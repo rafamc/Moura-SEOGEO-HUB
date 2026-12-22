@@ -578,6 +578,13 @@ export const HELP = {
     // REVISAR
     text: "O Hub tenta descobrir se o site é WordPress, Next.js, React (SPA) ou Python olhando pistas públicas, a cada verificação (nada é salvo). Site híbrido mostra as duas, como \"WordPress + React (SPA)\", e as checagens de ambas rodam. Se a pista for fraca ou contraditória (ex.: WordPress e Next.js juntos), aparece Desconhecido e rodam só as checagens universais. O subtipo Python (Django, Flask...) é só informação.",
   },
+  "seguranca.inacessivel": {
+    screen: "seguranca",
+    anchor: "seguranca-inacessivel",
+    title: "Site inacessível",
+    // REVISAR
+    text: "O Hub não conseguiu abrir a Home do site (DNS falhando, demora demais para responder ou redirecionamento para outro domínio). Sem a Home, a plataforma não pode ser detectada e quase nenhuma checagem roda, então esta verificação básica ficou incompleta. Nada foi gravado e nenhum alerta antigo foi fechado. Não significa que está tudo certo: tente de novo mais tarde.",
+  },
   "seguranca.nao-se-aplica": {
     screen: "seguranca",
     anchor: "seguranca-nao-se-aplica",

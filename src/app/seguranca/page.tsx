@@ -46,6 +46,7 @@ export default function SegurancaPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
   const [platform, setPlatform] = useState<PlatformInfo | null>(null);
+  const [unreachable, setUnreachable] = useState(false);
 
   const load = useCallback(async () => {
     if (!activeSiteId) return;
@@ -74,10 +75,13 @@ export default function SegurancaPage() {
     if (!activeSiteId) return;
     let cancelled = false;
     setPlatform(null);
+    setUnreachable(false);
     fetch(`/api/seguranca/plataforma?siteId=${activeSiteId}`, { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<PlatformInfo>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<PlatformInfo & { unreachable?: boolean }>) : null))
       .then((p) => {
-        if (!cancelled) setPlatform(p ?? { platforms: ["desconhecido"], subtype: null });
+        if (cancelled) return;
+        setPlatform(p ?? { platforms: ["desconhecido"], subtype: null });
+        setUnreachable(Boolean(p?.unreachable));
       })
       .catch(() => {
         if (!cancelled) setPlatform({ platforms: ["desconhecido"], subtype: null });
@@ -99,6 +103,11 @@ export default function SegurancaPage() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Falha ao verificar.");
+      setUnreachable(Boolean(json.unreachable));
+      if (json.unreachable) {
+        setRefreshMsg("Site inacessível: verificação incompleta, tente de novo. Nada foi gravado.");
+        return;
+      }
       setRefreshMsg(
         `Verificado: ${json.found} alerta(s) encontrado(s), ${json.autoResolved} resolvido(s), ${json.reopened} reaberto(s).`
       );
@@ -206,13 +215,25 @@ export default function SegurancaPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-sec">
-        <span className="px-3 py-1 rounded-full glass-tile text-[#F4F7F6] inline-flex items-center gap-1.5">
-          <span className="text-sec">Detectado:</span>
-          <strong className="font-medium">
-            {platform === null ? "verificando..." : platformLabel(platform)}
-          </strong>
-        </span>
-        <HelpTooltip helpKey="seguranca.plataforma" align="left" />
+        {unreachable ? (
+          <>
+            <span className="px-3 py-1 rounded-full border border-[#D77E36]/50 bg-[#D77E36]/10 text-[#F6BA85] inline-flex items-center gap-1.5">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              <strong className="font-medium">Site inacessível: verificação incompleta, tente de novo</strong>
+            </span>
+            <HelpTooltip helpKey="seguranca.inacessivel" align="left" />
+          </>
+        ) : (
+          <>
+            <span className="px-3 py-1 rounded-full glass-tile text-[#F4F7F6] inline-flex items-center gap-1.5">
+              <span className="text-sec">Detectado:</span>
+              <strong className="font-medium">
+                {platform === null ? "verificando..." : platformLabel(platform)}
+              </strong>
+            </span>
+            <HelpTooltip helpKey="seguranca.plataforma" align="left" />
+          </>
+        )}
       </div>
 
       <section className="grid grid-cols-2 gap-4 max-w-[480px]">
@@ -248,6 +269,12 @@ export default function SegurancaPage() {
           <HelpTooltip helpKey="seguranca.secoes" align="left" />
         </div>
 
+        {unreachable ? (
+          <p className="py-4 text-center text-[14px] text-sec">
+            Não foi possível ler o site agora. Os alertas abaixo (se houver) são da última verificação completa; não
+            significa que está tudo certo.
+          </p>
+        ) : null}
         {security.length === 0 ? (
           <p className="py-4 text-center text-[14px] text-sec">
             Nenhuma verificação registrada ainda. Use o botão Atualizar verificação para gerar os alertas.

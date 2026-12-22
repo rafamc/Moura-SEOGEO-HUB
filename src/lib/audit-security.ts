@@ -56,7 +56,15 @@ export interface SecurityOutcome {
   testedRules: Set<string>;
   /** Plataforma detectada nesta verificação (não é salva). */
   platform: PlatformInfo;
+  /**
+   * true = a Home não respondeu (DNS, timeout, erro de rede ou redirecionou para outro domínio).
+   * Aí "Desconhecido" não é "plataforma indefinida": é verificação incompleta. Nunca tratar como "sem achados".
+   */
+  unreachable: boolean;
 }
+
+/** Detecção de plataforma + aviso de Home inacessível (selo da /seguranca). */
+export type PlatformDetection = PlatformInfo & { unreachable: boolean };
 
 const UNKNOWN_PLATFORM: PlatformInfo = { platforms: ["desconhecido"], subtype: null };
 
@@ -173,7 +181,7 @@ export async function runBasicSecurityChecks(
   try {
     host = new URL(base).hostname;
   } catch {
-    return { findings, testedRules, platform: UNKNOWN_PLATFORM };
+    return { findings, testedRules, platform: UNKNOWN_PLATFORM, unreachable: false };
   }
   // `want` = pedida (botão/Reverificar). `run` (abaixo) = pedida E dentro do escopo da plataforma.
   const want = (k: SecurityRuleKey) => !only || only.has(k);
@@ -488,7 +496,7 @@ export async function runBasicSecurityChecks(
   // 8) Regras específicas de plataforma (WordPress extra, front-end React/Next, Python)
   await runPlatformRules({ base, host, homeText, run, findings, testedRules });
 
-  return { findings, testedRules, platform };
+  return { findings, testedRules, platform, unreachable: needsHome && !home };
 }
 
 /* ───────────── Regras por plataforma (só GET passivo; valida CONTEÚDO; nunca guarda o conteúdo) ───────────── */
@@ -811,13 +819,14 @@ export async function runPlatformRules(ctx: {
 }
 
 /** Só descobre a plataforma (selo da /seguranca). Não roda nenhuma regra nem grava nada. */
-export async function detectSitePlatform(base: string): Promise<PlatformInfo> {
+export async function detectSitePlatform(base: string): Promise<PlatformDetection> {
   let host: string;
   try {
     host = new URL(base).hostname;
   } catch {
-    return UNKNOWN_PLATFORM;
+    return { ...UNKNOWN_PLATFORM, unreachable: false };
   }
   const home = await safeGet(`https://${new URL(base).host}/`, host);
-  return detectSecurityPlatform(base, host, home);
+  const info = await detectSecurityPlatform(base, host, home);
+  return { ...info, unreachable: !home };
 }
