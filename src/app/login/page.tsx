@@ -279,7 +279,16 @@ function LoginFormInner() {
         </div>
       </main>
 
-      <footer className="py-6 px-6 text-center text-[13px] text-sec">© 2026 · Moura Digital</footer>
+      <footer className="py-6 px-6 text-center text-[13px] text-sec">
+        © 2026 · Moura Digital ·{" "}
+        <a href="/privacidade" className="underline hover:text-[#F4F7F6]">
+          Privacidade
+        </a>{" "}
+        ·{" "}
+        <a href="/termos" className="underline hover:text-[#F4F7F6]">
+          Termos
+        </a>
+      </footer>
     </div>
   );
 }

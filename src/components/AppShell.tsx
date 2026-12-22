@@ -196,7 +196,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Login renderiza em tela cheia, sem casca
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/privacidade" || pathname === "/termos") {
     return <>{children}</>;
   }
 
