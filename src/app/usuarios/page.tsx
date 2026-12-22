@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { KeyRound, Plus, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
+import { KeyRound, Mail, Plus,ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import type { HubUserView } from "@/app/api/users/route";
@@ -40,6 +40,30 @@ export default function UsuariosPage() {
   // Ações por usuário
   const [pwdEdit, setPwdEdit] = useState<{ userId: string; value: string } | null>(null);
   const [addSite, setAddSite] = useState<{ userId: string; siteId: string } | null>(null);
+  // Resultado do envio do link, mostrado no cartão de cada usuário
+  const [sendResult, setSendResult] = useState<Record<string, Notice>>({});
+
+  async function sendAccess(userId: string, userEmail: string) {
+    if (!confirm(`Enviar um e-mail com link de acesso para ${userEmail}?`)) return;
+    setBusy(true);
+    setSendResult((cur) => ({ ...cur, [userId]: null }));
+    let result: Notice;
+    try {
+      const res = await fetch("/api/users/send-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Erro ao enviar.");
+      const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      result = { type: "ok", text: `Enviado às ${hora}.` };
+    } catch (err) {
+      result = { type: "error", text: `Falhou. ${err instanceof Error ? err.message : String(err)}` };
+    }
+    setSendResult((cur) => ({ ...cur, [userId]: result }));
+    setBusy(false);
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -298,9 +322,23 @@ export default function UsuariosPage() {
                             <KeyRound className="h-3.5 w-3.5" /> Trocar senha
                           </button>
                           <HelpTooltip helpKey="usuarios.trocar_senha" />
+                          <button type="button" disabled={busy} onClick={() => sendAccess(u.id, u.email)}
+                            className="btn-secondary h-8 px-3 text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40">
+                            <Mail className="h-3.5 w-3.5" /> Enviar acesso por e-mail
+                          </button>
+                          <HelpTooltip helpKey="usuarios.enviar_acesso" />
                         </>
                       )}
                     </div>
+
+                    {sendResult[u.id] && (
+                      <p role="status" className={`flex items-center gap-1.5 text-[12px] ${
+                        sendResult[u.id]?.type === "ok" ? "text-emerald-200" : "text-[#F0A868]"
+                      }`}>
+                        {sendResult[u.id]?.text}
+                        <HelpTooltip helpKey="usuarios.resultado_envio" />
+                      </p>
+                    )}
                   </>
                 )}
               </li>

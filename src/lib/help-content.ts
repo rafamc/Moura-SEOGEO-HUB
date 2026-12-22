@@ -344,6 +344,20 @@ export const HELP = {
     // REVISAR
     text: "Define uma senha nova para o cliente que esqueceu a dele. A senha antiga deixa de funcionar na hora. Senhas de administradores não podem ser trocadas por aqui.",
   },
+  "usuarios.enviar_acesso": {
+    screen: "usuarios",
+    anchor: "enviar-acesso",
+    title: "Enviar acesso por e-mail",
+    // REVISAR
+    text: "Manda para o e-mail do cliente um link que entra no Hub sem senha. O link vale uma vez só e expira; se ele não usar a tempo, envie outro. A senha atual continua valendo.",
+  },
+  "usuarios.resultado_envio": {
+    screen: "usuarios",
+    anchor: "resultado-envio",
+    title: "Resultado do envio",
+    // REVISAR
+    text: "\"Enviado\" quer dizer que o servidor de e-mail aceitou a mensagem, não que ela chegou. Se o cliente não achar, peça para olhar o spam. \"Falhou\" mostra o motivo; como alternativa, troque a senha e mande pelo WhatsApp.",
+  },
 
   // ─── AUDITORIA: reverificação e verificação básica de segurança ───
   "auditoria.reverificar": {
