@@ -38,6 +38,7 @@
     "parse5-parser-stream": "^8.1.1",
     "next": {
       "postcss": "^8.5.18"
-    }
+    },
+    "css-what": "^8.1.0"
   }
 }
