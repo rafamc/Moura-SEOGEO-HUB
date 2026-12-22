@@ -1,0 +1,238 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Check, ExternalLink, ShieldCheck } from "lucide-react";
+import { useAppContext } from "@/components/AppProvider";
+import { HelpTooltip } from "@/components/HelpTooltip";
+import type { AuditFindingRecord, FindingSeverity, SiteRecord } from "@/lib/types";
+import {
+  SECURITY_HELP_BY_RULE,
+  SECURITY_OTHER_SECTION,
+  SECURITY_SECTIONS,
+  isSecurityFinding,
+  type SecuritySection,
+} from "@/lib/security-areas";
+
+interface AuditResponse {
+  site: SiteRecord;
+  findings: AuditFindingRecord[];
+}
+
+const SEVERITY_STYLES: Record<FindingSeverity, string> = {
+  critico: "bg-[#D77E36] text-[#141A1C] border border-[#D77E36]",
+  alto: "border border-[#D77E36] text-[#F6BA85] bg-transparent",
+  medio: "bg-[#3E7788] text-[#F4F7F6] border border-[#3E7788]",
+  baixo: "glass-tile text-sec",
+};
+const SEVERITY_LABEL: Record<FindingSeverity, string> = {
+  critico: "Crítico",
+  alto: "Alto",
+  medio: "Médio",
+  baixo: "Baixo",
+};
+
+export default function SegurancaPage() {
+  const { activeSiteId, role } = useAppContext();
+  const isAdmin = role === "admin";
+  const [data, setData] = useState<AuditResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<"open" | "resolvida" | "all">("open");
+  const [reverifyingId, setReverifyingId] = useState<string | null>(null);
+  const [reverifyMsg, setReverifyMsg] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
+    if (!activeSiteId) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/audit?siteId=${activeSiteId}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("Erro ao carregar achados.");
+      setData((await res.json()) as AuditResponse);
+    } finally {
+      setLoading(false);
+    }
+  }, [activeSiteId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function reverify(id: string) {
+    if (!isAdmin) return;
+    setReverifyingId(id);
+    try {
+      const res = await fetch("/api/audit/reverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const json = await res.json();
+      setReverifyMsg((m) => ({ ...m, [id]: res.ok ? json.message : json.error || "Falha ao reverificar." }));
+      if (res.ok) await load();
+    } catch {
+      setReverifyMsg((m) => ({ ...m, [id]: "Falha ao reverificar." }));
+    } finally {
+      setReverifyingId(null);
+    }
+  }
+
+  const security = useMemo(() => (data ? data.findings.filter(isSecurityFinding) : []), [data]);
+  const openCount = security.filter((f) => f.status !== "resolvida").length;
+  const resolvedCount = security.filter((f) => f.status === "resolvida").length;
+
+  const visible = security.filter((f) =>
+    filter === "all" ? true : filter === "resolvida" ? f.status === "resolvida" : f.status !== "resolvida"
+  );
+
+  // Agrupa por seção; regra sem seção cai em "Outras checagens".
+  const grouped = useMemo(() => {
+    const list: { section: SecuritySection; items: AuditFindingRecord[] }[] = [];
+    const known = new Set(SECURITY_SECTIONS.flatMap((s) => s.ruleKeys));
+    for (const section of SECURITY_SECTIONS) {
+      list.push({ section, items: visible.filter((f) => f.vertical_rule_key && section.ruleKeys.includes(f.vertical_rule_key)) });
+    }
+    list.push({
+      section: SECURITY_OTHER_SECTION,
+      items: visible.filter((f) => !f.vertical_rule_key || !known.has(f.vertical_rule_key)),
+    });
+    return list.filter((g) => g.items.length > 0);
+  }, [visible]);
+
+  if (loading && !data) return <div className="p-8 text-[14px] text-sec">Carregando verificação de segurança...</div>;
+  if (!data) return null;
+
+  const pill = (active: boolean) =>
+    `px-3.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+      active
+        ? "bg-[#234048] border border-white/20 text-[#F4F7F6]"
+        : "bg-[#0B1417] border border-white/[.08] text-sec hover:text-[#F4F7F6]"
+    }`;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <section>
+        <p className="rf-label text-[#A8B5B3] mb-2">Segurança · {data.site.slug}</p>
+        <h1 className="rf-display text-[#F4F7F6] mb-2">Verificação básica de segurança</h1>
+        <p className="text-[14px] text-sec max-w-[640px]">
+          O Hub olha o site de fora, como um visitante, e avisa o que está fora do padrão.
+        </p>
+      </section>
+
+      <div className="rounded-xl border border-[#D77E36]/50 bg-[#D77E36]/10 p-4 flex items-start gap-3 text-[13px] text-[#F6BA85] leading-relaxed">
+        <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+        <p>
+          <strong className="font-medium">Verificação básica, não garantia.</strong> Esta tela nunca significa
+          &ldquo;site seguro&rdquo;: só mostra o que estas checagens simples encontraram.
+          <HelpTooltip helpKey="auditoria.seguranca-basica" align="left" />
+        </p>
+      </div>
+
+      <section className="grid grid-cols-2 gap-4 max-w-[480px]">
+        <div className="glass-tile rounded-xl p-4">
+          <div className="flex items-center gap-1.5 text-[12px] text-sec">
+            <span>Abertos</span>
+            <HelpTooltip helpKey="seguranca.abertos" align="left" />
+          </div>
+          <p className="rf-kpi text-[#F4F7F6] mt-1">{openCount}</p>
+        </div>
+        <div className="glass-tile rounded-xl p-4">
+          <div className="flex items-center gap-1.5 text-[12px] text-sec">
+            <span>Resolvidos</span>
+            <HelpTooltip helpKey="seguranca.resolvidos" align="left" />
+          </div>
+          <p className="rf-kpi text-[#F4F7F6] mt-1">{resolvedCount}</p>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: "open", label: "Abertos" },
+              { id: "resolvida", label: "Resolvidos" },
+              { id: "all", label: "Todos" },
+            ] as const
+          ).map((t) => (
+            <button key={t.id} type="button" onClick={() => setFilter(t.id)} className={pill(filter === t.id)}>
+              {t.label}
+            </button>
+          ))}
+          <HelpTooltip helpKey="seguranca.secoes" align="left" />
+        </div>
+
+        {security.length === 0 ? (
+          <p className="py-8 text-center text-[14px] text-sec">
+            Nenhuma verificação registrada ainda. Rode a auditoria na tela Auditoria SEO/GEO para gerar os alertas.
+          </p>
+        ) : grouped.length === 0 ? (
+          <p className="py-8 text-center text-[14px] text-sec">Nenhum alerta neste filtro.</p>
+        ) : (
+          grouped.map(({ section, items }) => (
+            <div key={section.id} className="glass-tile rounded-2xl p-5 flex flex-col gap-4">
+              <div>
+                <h2 className="flex items-center gap-2 text-[16px] heading-tight text-[#F4F7F6]">
+                  <ShieldCheck className="h-4 w-4 text-[#F0A868]" />
+                  <span>{section.label}</span>
+                </h2>
+                <p className="text-[13px] text-sec mt-1">{section.description}</p>
+              </div>
+              <ul className="divide-y divide-white/[.08]">
+                {items.map((f) => (
+                  <li key={f.id} className="py-4 first:pt-0 last:pb-0 flex flex-col gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${SEVERITY_STYLES[f.severity]}`}>
+                        {SEVERITY_LABEL[f.severity]}
+                      </span>
+                      {f.vertical_rule_key && SECURITY_HELP_BY_RULE[f.vertical_rule_key] && (
+                        <HelpTooltip helpKey={SECURITY_HELP_BY_RULE[f.vertical_rule_key]} align="left" />
+                      )}
+                      {f.status === "resolvida" ? (
+                        <span className="px-2.5 py-0.5 rounded-full glass-tile text-[#F4F7F6] text-[11px] font-medium inline-flex items-center gap-1.5">
+                          <Check className="h-3 w-3 text-[#3E7788]" />
+                          <span>Resolvido</span>
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[#F4F7F6] text-[11px] font-medium">
+                          {f.status === "em_correcao" ? "Em correção" : "Aberto"}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-[15px] text-[#F4F7F6]">{f.title.replace(/^Verificação básica:\s*/, "")}</h3>
+                    <a
+                      href={`${data.site.domain.replace(/\/$/, "")}${f.url}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-mono-code text-[12px] text-[#A8B5B3] hover:text-[#F0A868] hover:underline break-all"
+                    >
+                      <span>{f.url}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" />
+                    </a>
+                    <p className="text-[13px] text-sec leading-relaxed">{f.details}</p>
+                    {f.recommendation && (
+                      <div className="rounded-xl bg-[#0B1417] border border-white/[.08] p-3 text-[13px] text-sec leading-relaxed">
+                        <strong className="font-medium text-[#F4F7F6]">Ação recomendada:</strong> {f.recommendation}
+                      </div>
+                    )}
+                    {isAdmin && f.source === "live_audit" && (
+                      <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                        <button
+                          type="button"
+                          disabled={reverifyingId === f.id}
+                          onClick={() => void reverify(f.id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/[.12] text-[#F4F7F6] hover:border-[#F0A868] cursor-pointer disabled:opacity-50"
+                        >
+                          <span>{reverifyingId === f.id ? "Testando..." : "Reverificar"}</span>
+                        </button>
+                        <HelpTooltip helpKey="auditoria.reverificar" align="left" />
+                        {reverifyMsg[f.id] && <span className="text-sec">{reverifyMsg[f.id]}</span>}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        )}
+      </section>
+    </div>
+  );
+}

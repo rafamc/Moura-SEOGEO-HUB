@@ -11,6 +11,7 @@ import {
   ChevronDown,
   LayoutDashboard,
   LifeBuoy,
+  ShieldCheck,
   LogOut,
   PlugZap,
   Plus,
@@ -66,6 +67,13 @@ const ADMIN_NAV_ITEMS = [
     help: "Red flags técnicas ao vivo (JSON-LD, llms.txt, sitemap, H1) e checklist guiado de integrações GA4/Search Console.",
   },
   {
+    href: "/seguranca",
+    label: "Segurança",
+    shortLabel: "Segurança",
+    icon: ShieldCheck,
+    help: "Verificação básica de segurança do site (HTTPS, certificado, cabeçalhos, portas do WordPress). Não é garantia de site seguro.",
+  },
+  {
     href: "/looker",
     label: "Painéis BI",
     shortLabel: "BI",
@@ -116,6 +124,13 @@ const CLIENT_NAV_ITEMS = [
     shortLabel: "Auditoria",
     icon: CheckSquare,
     help: "Acompanhe os achados técnicos de SEO e buscas generativas (GEO) do seu site.",
+  },
+  {
+    href: "/seguranca",
+    label: "Segurança",
+    shortLabel: "Segurança",
+    icon: ShieldCheck,
+    help: "Verificação básica de segurança do seu site. Não é garantia de site seguro.",
   },
   {
     href: "/looker",

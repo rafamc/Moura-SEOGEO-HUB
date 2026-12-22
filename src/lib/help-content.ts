@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -28,6 +28,7 @@ export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = 
   { id: "outbound", label: "Outbound", intro: "Prospecção de novos clientes a partir de diagnósticos gratuitos." }, // REVISAR
   { id: "onboarding", label: "Onboarding", intro: "Como conectar o Google e o WordPress ao Hub." }, // REVISAR
   { id: "usuarios", label: "Usuários", intro: "Quem tem acesso ao Hub e a quais sites (só o administrador vê)." }, // REVISAR
+  { id: "seguranca", label: "Segurança", intro: "Verificação básica do site, olhando de fora como um visitante. Não é garantia de site seguro." }, // REVISAR
 ];
 
 export const HELP = {
@@ -389,60 +390,81 @@ export const HELP = {
     text: "A cada auditoria, um alerta que não aparece mais é marcado como Resolvido, mas só se aquela checagem rodou de verdade. Se o site não respondeu, o alerta fica como estava. Um Resolvido que volta a aparecer é reaberto.",
   },
   "auditoria.seguranca-basica": {
-    screen: "auditoria",
+    screen: "seguranca",
     anchor: "seguranca-basica",
     title: "Verificação básica de segurança",
     // REVISAR
     text: "Olha o site de fora, só lendo, como um visitante: HTTPS, certificado, cabeçalhos de proteção, conteúdo misto e portas comuns do WordPress. Não é um teste de invasão nem garante que o site é seguro. Esses alertas não mexem nas notas de SEO, GEO e Conversão.",
   },
   "auditoria.seg-https": {
-    screen: "auditoria",
+    screen: "seguranca",
     anchor: "seg-https",
     title: "HTTPS e redirecionamento",
     // REVISAR
     text: "O site precisa abrir com https:// (cadeado) e mandar quem entra por http:// para a versão segura. Sem isso, os dados trafegam sem criptografia e o Google pode penalizar.",
   },
   "auditoria.seg-certificado": {
-    screen: "auditoria",
+    screen: "seguranca",
     anchor: "seg-certificado",
     title: "Certificado HTTPS",
     // REVISAR
     text: "O certificado é o cadeado do site. Vencido ou errado, o navegador mostra aviso de site inseguro. Perto de vencer, a renovação automática da hospedagem pode ter falhado.",
   },
   "auditoria.seg-hsts": {
-    screen: "auditoria",
+    screen: "seguranca",
     anchor: "seg-hsts",
     title: "Header HSTS",
     // REVISAR
     text: "Header que manda o navegador usar sempre HTTPS neste site. É como um plugin de segurança configurando uma regra fixa no servidor.",
   },
   "auditoria.seg-csp": {
-    screen: "auditoria",
+    screen: "seguranca",
     anchor: "seg-csp",
     title: "Header CSP",
     // REVISAR
     text: "Lista o que a página pode carregar (scripts, imagens, fontes). É uma camada extra e comum de faltar no WordPress; configure com cuidado, porque um CSP rígido demais quebra o site.",
   },
   "auditoria.seg-conteudo-misto": {
-    screen: "auditoria",
+    screen: "seguranca",
     anchor: "seg-conteudo-misto",
     title: "Conteúdo misto",
     // REVISAR
     text: "A página abre em https, mas carrega imagens ou scripts por http. O navegador pode bloquear ou avisar. Costuma ser URL antiga que ficou no banco do WordPress.",
   },
   "auditoria.seg-xmlrpc": {
-    screen: "auditoria",
+    screen: "seguranca",
     anchor: "seg-xmlrpc",
     title: "xmlrpc.php exposto",
     // REVISAR
     text: "Arquivo antigo do WordPress que robôs usam para tentar adivinhar senhas. Se nenhum app ou Jetpack depende dele, vale desativar.",
   },
   "auditoria.seg-usuarios": {
-    screen: "auditoria",
+    screen: "seguranca",
     anchor: "seg-usuarios",
     title: "Lista de usuários pública",
     // REVISAR
     text: "A REST API do WordPress mostra os logins do site para qualquer visitante (/wp-json/wp/v2/users). Isso facilita ataques de senha. O Hub só detecta, não guarda os nomes.",
+  },
+  "seguranca.abertos": {
+    screen: "seguranca",
+    anchor: "seguranca-abertos",
+    title: "Alertas abertos",
+    // REVISAR
+    text: "Quantos problemas de segurança básica a última verificação encontrou e ainda não foram resolvidos. Zero não significa site seguro: só que estas checagens simples não acharam nada.",
+  },
+  "seguranca.resolvidos": {
+    screen: "seguranca",
+    anchor: "seguranca-resolvidos",
+    title: "Alertas resolvidos",
+    // REVISAR
+    text: "Problemas que já foram corrigidos (ou que sumiram numa nova verificação). Ficam guardados como histórico; se o problema voltar, o alerta é reaberto.",
+  },
+  "seguranca.secoes": {
+    screen: "seguranca",
+    anchor: "seguranca-secoes",
+    title: "Seções da verificação",
+    // REVISAR
+    text: "Os alertas ficam agrupados por tipo de checagem (HTTPS e certificado, cabeçalhos, exposição do WordPress). Novas checagens vão ganhar a sua própria seção aqui.",
   },
 } satisfies Record<string, HelpEntry>;
 

@@ -17,13 +17,14 @@ import {
   PlugZap,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
   Wrench,
 } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { IntegrationsPanel } from "@/components/IntegrationsPanel";
 import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import { HelpTooltip } from "@/components/HelpTooltip";
-import type { HelpKey } from "@/lib/help-content";
+import { isSecurityFinding } from "@/lib/security-areas";
 import type {
   AuditFindingRecord,
   AuditRunRecord,
@@ -76,18 +77,6 @@ interface LiveRunSummary {
   autoResolved?: number;
   reopened?: number;
 }
-
-const SECURITY_HELP_BY_RULE: Record<string, HelpKey> = {
-  "security.https_missing": "auditoria.seg-https",
-  "security.https_redirect_missing": "auditoria.seg-https",
-  "security.cert_invalid": "auditoria.seg-certificado",
-  "security.cert_expiring": "auditoria.seg-certificado",
-  "security.hsts_missing": "auditoria.seg-hsts",
-  "security.csp_missing": "auditoria.seg-csp",
-  "security.mixed_content": "auditoria.seg-conteudo-misto",
-  "security.xmlrpc_exposed": "auditoria.seg-xmlrpc",
-  "security.users_endpoint_exposed": "auditoria.seg-usuarios",
-};
 
 const AREA_META: Record<BridgeFindingArea, { label: string; badgeClass: string }> = {
   seo: {
@@ -263,6 +252,7 @@ function AuditoriaContent() {
   const [exportingBridge, setExportingBridge] = useState(false);
   const [reverifyingId, setReverifyingId] = useState<string | null>(null);
   const [reverifyMsg, setReverifyMsg] = useState<Record<string, string>>({});
+  const [securityOpen, setSecurityOpen] = useState(0);
 
   // Integrations Checklist state
   const [integrations, setIntegrations] = useState<IntegrationsResponse | null>(null);
@@ -279,7 +269,10 @@ function AuditoriaContent() {
       const res = await fetch(`/api/audit?siteId=${activeSiteId}`, { cache: "no-store" });
       if (!res.ok) throw new Error("Erro ao carregar achados.");
       const json = (await res.json()) as AuditResponse;
-      setData(json);
+      // Alertas de segurança vivem só em /seguranca; aqui ficam só SEO/GEO/Conversão.
+      const security = json.findings.filter(isSecurityFinding);
+      setSecurityOpen(security.filter((f) => f.status !== "resolvida").length);
+      setData({ ...json, findings: json.findings.filter((f) => !isSecurityFinding(f)) });
     } finally {
       setLoading(false);
     }
@@ -520,6 +513,17 @@ function AuditoriaContent() {
               ? `Validação ao vivo em lote controlado: crawler de sitemap, saúde técnica, Schema/GEO para ${verticalDef.label} e sinais de conversão.`
               : `Conecte o Google OAuth 2.0, configure GA4 e Search Console com teste ao vivo e acompanhe o checklist de ${data.site.slug}.`}
           </p>
+          {activeTab === "seo" && securityOpen > 0 && (
+            <Link
+              href="/seguranca"
+              className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-[#F0A868] hover:underline"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>
+                {securityOpen} {securityOpen === 1 ? "alerta de segurança aberto" : "alertas de segurança abertos"} → ver em Segurança
+              </span>
+            </Link>
+          )}
 
           {isAdmin && (
             <div
@@ -802,12 +806,6 @@ function AuditoriaContent() {
                             <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[#F4F7F6] text-[11px] font-medium">
                               {f.category}
                             </span>
-                            {f.category.startsWith("Segurança") && (
-                              <HelpTooltip helpKey="auditoria.seguranca-basica" align="left" />
-                            )}
-                            {f.vertical_rule_key && SECURITY_HELP_BY_RULE[f.vertical_rule_key] && (
-                              <HelpTooltip helpKey={SECURITY_HELP_BY_RULE[f.vertical_rule_key]} align="left" />
-                            )}
                             {f.status === "resolvida" && (
                               <span className="px-2.5 py-0.5 rounded-full glass-tile text-[#F4F7F6] text-[11px] font-medium inline-flex items-center gap-1.5">
                                 <Check className="h-3 w-3 text-[#3E7788]" />
