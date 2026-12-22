@@ -1485,6 +1485,8 @@ export interface SecurityRefreshResult {
   found: number;
   autoResolved: number;
   reopened: number;
+  /** Plataforma detectada nesta verificação (não é salva). */
+  platform: { platform: string; subtype: string | null };
 }
 
 /**
@@ -1567,7 +1569,7 @@ export async function runSecurityRefresh(
     if (error) throw new Error(`Erro ao fechar alertas resolvidos: ${error.message}`);
   }
 
-  return { checkedAt: nowIso, found: current.size, autoResolved: toResolve.length, reopened };
+  return { checkedAt: nowIso, found: current.size, autoResolved: toResolve.length, reopened, platform: out.platform };
 }
 
 export type ReverifyResult = "resolvida" | "persiste" | "reaberta" | "inconclusivo" | "nao_suportado";

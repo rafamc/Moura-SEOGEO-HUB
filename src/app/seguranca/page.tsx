@@ -6,10 +6,14 @@ import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import type { AuditFindingRecord, FindingSeverity, SiteRecord } from "@/lib/types";
 import {
+  PLATFORM_LABEL,
+  PYTHON_FLAVOR_LABEL,
   SECURITY_HELP_BY_RULE,
   SECURITY_OTHER_SECTION,
   SECURITY_SECTIONS,
   isSecurityFinding,
+  ruleAppliesTo,
+  type PlatformInfo,
   type SecuritySection,
 } from "@/lib/security-areas";
 
@@ -41,6 +45,7 @@ export default function SegurancaPage() {
   const [reverifyMsg, setReverifyMsg] = useState<Record<string, string>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
+  const [platform, setPlatform] = useState<PlatformInfo | null>(null);
 
   const load = useCallback(async () => {
     if (!activeSiteId) return;
@@ -58,6 +63,24 @@ export default function SegurancaPage() {
     void load();
   }, [load]);
 
+  // Selo "Detectado": descoberto ao abrir a tela (nada é salvo no banco). null = ainda detectando.
+  useEffect(() => {
+    if (!activeSiteId) return;
+    let cancelled = false;
+    setPlatform(null);
+    fetch(`/api/seguranca/plataforma?siteId=${activeSiteId}`, { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<PlatformInfo>) : null))
+      .then((p) => {
+        if (!cancelled) setPlatform(p ?? { platform: "desconhecido", subtype: null });
+      })
+      .catch(() => {
+        if (!cancelled) setPlatform({ platform: "desconhecido", subtype: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSiteId]);
+
   async function refresh() {
     if (!isAdmin) return;
     setRefreshing(true);
@@ -73,6 +96,7 @@ export default function SegurancaPage() {
       setRefreshMsg(
         `Verificado: ${json.found} alerta(s) encontrado(s), ${json.autoResolved} resolvido(s), ${json.reopened} reaberto(s).`
       );
+      if (json.platform) setPlatform(json.platform as PlatformInfo);
       await load();
     } catch (err) {
       setRefreshMsg(err instanceof Error ? err.message : "Falha ao verificar.");
@@ -109,18 +133,23 @@ export default function SegurancaPage() {
   );
 
   // Agrupa por seção; regra sem seção cai em "Outras checagens".
+  // Seção sem nenhuma regra aplicável à plataforma detectada e sem alertas = "Não se aplica a este site".
   const grouped = useMemo(() => {
-    const list: { section: SecuritySection; items: AuditFindingRecord[] }[] = [];
+    const list: { section: SecuritySection; items: AuditFindingRecord[]; notApplicable: boolean }[] = [];
     const known = new Set(SECURITY_SECTIONS.flatMap((s) => s.ruleKeys));
     for (const section of SECURITY_SECTIONS) {
-      list.push({ section, items: visible.filter((f) => f.vertical_rule_key && section.ruleKeys.includes(f.vertical_rule_key)) });
+      const items = visible.filter((f) => f.vertical_rule_key && section.ruleKeys.includes(f.vertical_rule_key));
+      const notApplicable =
+        platform !== null && !section.ruleKeys.some((k) => ruleAppliesTo(k, platform.platform));
+      list.push({ section, items, notApplicable });
     }
     list.push({
       section: SECURITY_OTHER_SECTION,
       items: visible.filter((f) => !f.vertical_rule_key || !known.has(f.vertical_rule_key)),
+      notApplicable: false,
     });
-    return list.filter((g) => g.items.length > 0);
-  }, [visible]);
+    return list.filter((g) => g.items.length > 0 || g.notApplicable);
+  }, [visible, platform]);
 
   if (loading && !data) return <div className="p-8 text-[14px] text-sec">Carregando verificação de segurança...</div>;
   if (!data) return null;
@@ -170,6 +199,20 @@ export default function SegurancaPage() {
         </p>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 text-[13px] text-sec">
+        <span className="px-3 py-1 rounded-full glass-tile text-[#F4F7F6] inline-flex items-center gap-1.5">
+          <span className="text-sec">Detectado:</span>
+          <strong className="font-medium">
+            {platform === null
+              ? "verificando..."
+              : platform.subtype
+                ? `${PLATFORM_LABEL[platform.platform]} (${PYTHON_FLAVOR_LABEL[platform.subtype]})`
+                : PLATFORM_LABEL[platform.platform]}
+          </strong>
+        </span>
+        <HelpTooltip helpKey="seguranca.plataforma" align="left" />
+      </div>
+
       <section className="grid grid-cols-2 gap-4 max-w-[480px]">
         <div className="glass-tile rounded-xl p-4">
           <div className="flex items-center gap-1.5 text-[12px] text-sec">
@@ -204,18 +247,36 @@ export default function SegurancaPage() {
         </div>
 
         {security.length === 0 ? (
-          <p className="py-8 text-center text-[14px] text-sec">
+          <p className="py-4 text-center text-[14px] text-sec">
             Nenhuma verificação registrada ainda. Use o botão Atualizar verificação para gerar os alertas.
           </p>
-        ) : grouped.length === 0 ? (
-          <p className="py-8 text-center text-[14px] text-sec">Nenhum alerta neste filtro.</p>
-        ) : (
-          grouped.map(({ section, items }) => (
+        ) : visible.length === 0 ? (
+          <p className="py-4 text-center text-[14px] text-sec">Nenhum alerta neste filtro.</p>
+        ) : null}
+        {grouped.map(({ section, items, notApplicable }) =>
+          items.length === 0 ? (
+            <div key={section.id} className="glass-tile rounded-2xl p-5 flex flex-col gap-1 opacity-70">
+              <h2 className="flex items-center gap-2 text-[16px] heading-tight text-[#F4F7F6]">
+                <ShieldCheck className="h-4 w-4 text-[#A8B5B3]" />
+                <span>{section.label}</span>
+                <span className="px-2.5 py-0.5 rounded-full glass-tile text-sec text-[11px] font-medium">
+                  Não se aplica a este site
+                </span>
+                <HelpTooltip helpKey="seguranca.nao-se-aplica" align="left" />
+              </h2>
+              <p className="text-[13px] text-sec">{section.description}</p>
+            </div>
+          ) : (
             <div key={section.id} className="glass-tile rounded-2xl p-5 flex flex-col gap-4">
               <div>
                 <h2 className="flex items-center gap-2 text-[16px] heading-tight text-[#F4F7F6]">
                   <ShieldCheck className="h-4 w-4 text-[#F0A868]" />
                   <span>{section.label}</span>
+                  {notApplicable && (
+                    <span className="px-2.5 py-0.5 rounded-full glass-tile text-sec text-[11px] font-medium">
+                      Não se aplica a este site
+                    </span>
+                  )}
                 </h2>
                 <p className="text-[13px] text-sec mt-1">{section.description}</p>
               </div>
@@ -274,7 +335,7 @@ export default function SegurancaPage() {
                 ))}
               </ul>
             </div>
-          ))
+          )
         )}
       </section>
     </div>

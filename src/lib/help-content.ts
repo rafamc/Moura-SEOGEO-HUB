@@ -394,7 +394,7 @@ export const HELP = {
     anchor: "seguranca-basica",
     title: "Verificação básica de segurança",
     // REVISAR
-    text: "Olha o site de fora, só lendo, como um visitante: HTTPS, certificado, cabeçalhos de proteção, conteúdo misto e portas comuns do WordPress. Não é um teste de invasão nem garante que o site é seguro. Esses alertas não mexem nas notas de SEO, GEO e Conversão.",
+    text: "Olha o site de fora, só lendo, como um visitante: HTTPS, certificado, cabeçalhos de proteção, conteúdo misto, arquivos expostos (.env, .git, listagem de pastas) e, em sites WordPress, portas comuns do WordPress. Não é um teste de invasão nem garante que o site é seguro. Esses alertas não mexem nas notas de SEO, GEO e Conversão.",
   },
   "auditoria.seg-https": {
     screen: "seguranca",
@@ -445,6 +445,69 @@ export const HELP = {
     // REVISAR
     text: "A REST API do WordPress mostra os logins do site para qualquer visitante (/wp-json/wp/v2/users). Isso facilita ataques de senha. O Hub só detecta, não guarda os nomes.",
   },
+  "auditoria.seg-xfo": {
+    screen: "seguranca",
+    anchor: "seg-xfo",
+    title: "Header X-Frame-Options",
+    // REVISAR
+    text: "Impede que outro site embuta a sua página dentro de um iframe para enganar o visitante (clickjacking). É como travar a porta para ninguém \"emoldurar\" o seu site. Um CSP com frame-ancestors também vale.",
+  },
+  "auditoria.seg-nosniff": {
+    screen: "seguranca",
+    anchor: "seg-nosniff",
+    title: "Header X-Content-Type-Options",
+    // REVISAR
+    text: "Com o valor nosniff, o navegador respeita o tipo declarado de cada arquivo em vez de adivinhar. Evita que um arquivo \"disfarçado\" seja executado como script.",
+  },
+  "auditoria.seg-referrer": {
+    screen: "seguranca",
+    anchor: "seg-referrer",
+    title: "Header Referrer-Policy",
+    // REVISAR
+    text: "Define quanto do seu endereço é enviado a outros sites quando o visitante clica num link. Sem ela, o navegador escolhe sozinho e pode entregar a URL completa.",
+  },
+  "auditoria.seg-permissions": {
+    screen: "seguranca",
+    anchor: "seg-permissions",
+    title: "Header Permissions-Policy",
+    // REVISAR
+    text: "Lista quais recursos do navegador (câmera, microfone, localização) a página pode usar. Se o site não usa, o ideal é declarar que está tudo desligado.",
+  },
+  "auditoria.seg-env": {
+    screen: "seguranca",
+    anchor: "seg-env",
+    title: ".env acessível",
+    // REVISAR
+    text: "O .env guarda senhas e chaves do projeto. Se abre no navegador, qualquer pessoa pode ler. É o equivalente a deixar o wp-config.php público. O Hub só confirma o formato do arquivo; não lê nem guarda o conteúdo. Se estiver exposto, troque as chaves.",
+  },
+  "auditoria.seg-git": {
+    screen: "seguranca",
+    anchor: "seg-git",
+    title: "Pasta .git acessível",
+    // REVISAR
+    text: "A pasta .git é o histórico completo do código. Se abre pelo navegador, terceiros conseguem baixar o código-fonte e achar segredos antigos. O Hub só lê o arquivo HEAD para confirmar.",
+  },
+  "auditoria.seg-listagem": {
+    screen: "seguranca",
+    anchor: "seg-listagem",
+    title: "Listagem de diretório",
+    // REVISAR
+    text: "Quando uma pasta não tem arquivo index, alguns servidores mostram a lista de tudo que está dentro (\"Index of /\"). É como deixar a biblioteca de mídia do WordPress navegável por qualquer um. O Hub só conta se o texto \"Index of\" aparece, diferente da Home.",
+  },
+  "seguranca.plataforma": {
+    screen: "seguranca",
+    anchor: "seguranca-plataforma",
+    title: "Plataforma detectada",
+    // REVISAR
+    text: "O Hub tenta descobrir se o site é WordPress, Next.js, React (SPA) ou Python olhando pistas públicas, a cada verificação (nada é salvo). Serve para rodar só as checagens que fazem sentido. Se a pista for fraca ou contraditória, aparece Desconhecido e rodam só as checagens universais. O subtipo Python (Django, Flask...) é só informação.",
+  },
+  "seguranca.nao-se-aplica": {
+    screen: "seguranca",
+    anchor: "seguranca-nao-se-aplica",
+    title: "Não se aplica a este site",
+    // REVISAR
+    text: "As checagens desta seção só fazem sentido em outra plataforma (por exemplo, xmlrpc.php só existe no WordPress). Elas não rodam neste site, não geram alertas e não contam como \"tudo certo\".",
+  },
   "seguranca.abertos": {
     screen: "seguranca",
     anchor: "seguranca-abertos",
@@ -464,7 +527,7 @@ export const HELP = {
     anchor: "seguranca-secoes",
     title: "Seções da verificação",
     // REVISAR
-    text: "Os alertas ficam agrupados por tipo de checagem (HTTPS e certificado, cabeçalhos, exposição do WordPress). Novas checagens vão ganhar a sua própria seção aqui.",
+    text: "Os alertas ficam agrupados por tipo de checagem (HTTPS e certificado, cabeçalhos, arquivos expostos, exposição do WordPress). Novas checagens vão ganhar a sua própria seção aqui.",
   },
   "seguranca.atualizar": {
     screen: "seguranca",
