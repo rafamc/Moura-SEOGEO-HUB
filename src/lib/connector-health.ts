@@ -114,7 +114,13 @@ export function getGoogleExpiry(
 
   // O Google já recusou o token: expirou de fato.
   if (oauth.status === "revoked") return { state: "expirada", daysLeft, expiresAt };
-  if (oauth.status === "error") return null; // erro de rede/config não é expiração
+  if (oauth.status === "error") {
+    // invalid_grant/expired com status "error" também é o Google recusando o token.
+    if (/invalid_grant|expired|revoked/i.test(oauth.lastError ?? "")) {
+      return { state: "expirada", daysLeft, expiresAt };
+    }
+    return null; // erro de rede/config não é expiração
+  }
   if (daysLeft === null) return { state: "desconhecida", daysLeft: null, expiresAt: null };
   if (daysLeft <= 0) return { state: "expirada", daysLeft: 0, expiresAt };
   if (GOOGLE_TEST_TOKEN_DAYS - daysLeft >= GOOGLE_WARN_FROM_DAY) {

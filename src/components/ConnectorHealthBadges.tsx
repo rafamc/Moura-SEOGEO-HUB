@@ -59,8 +59,8 @@ export function GoogleExpiryNotice({
     expiry.state === "desconhecida"
       ? "Data da conexão Google desconhecida: reconecte uma vez para ativar o aviso de expiração."
       : expired
-        ? "Conexão com o Google expirada: os números não atualizam até reconectar."
-        : `Conexão com o Google expira em ${expiry.daysLeft} ${expiry.daysLeft === 1 ? "dia" : "dias"} (${formatDayMonth(expiry.expiresAt)}).`;
+        ? "Verificação básica: a conexão com o Google parece expirada e os números não atualizam até reconectar. Se o Google bloquear o login, o e-mail precisa estar em Usuários de teste."
+        : `Verificação básica: a conexão com o Google deve expirar em ${expiry.daysLeft} ${expiry.daysLeft === 1 ? "dia" : "dias"} (${formatDayMonth(expiry.expiresAt)}).`;
 
   return (
     <div

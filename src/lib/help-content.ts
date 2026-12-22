@@ -45,7 +45,7 @@ export const HELP = {
     anchor: "conexao-google",
     title: "Conexão com o Google",
     // REVISAR
-    text: "Por enquanto o app do Hub está em modo de teste no Google, e nesse modo a conexão com o Analytics e o Search Console vence a cada 7 dias. O aviso aparece 2 dias antes. Quando vencer, os números param de atualizar até você clicar em Reconectar e autorizar de novo (leva 1 minuto).",
+    text: "Verificação básica: por enquanto o app do Hub está em modo de teste no Google, e nesse modo a conexão com o Analytics e o Search Console costuma vencer em 7 dias. O aviso aparece 2 dias antes e também quando o Google recusa a conexão. Quando vencer, os números param de atualizar até você clicar em Reconectar e autorizar de novo (leva 1 minuto). Se o Google bloquear o login, o seu e-mail precisa estar na lista de Usuários de teste: fale com a Moura Digital.",
   },
   "conectores.reconectar": {
     screen: "painel",
