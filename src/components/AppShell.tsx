@@ -399,11 +399,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Mobile: seletor, alternador e navegação em faixa horizontal */}
           <div className="lg:hidden border-t border-white/[.08] px-3 py-2 flex flex-col gap-2">
-            <div className="flex items-center gap-2 overflow-x-auto">
+            <div className="flex items-center gap-2 rf-scroll-x">
               <div className="sm:hidden">{siteSelect}</div>
               <div className="md:hidden">{viewToggle}</div>
             </div>
-            <div className="flex items-center gap-1.5 overflow-x-auto">
+            <div className="flex items-center gap-1.5 rf-scroll-x">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);

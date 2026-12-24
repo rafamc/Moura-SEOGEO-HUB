@@ -42,7 +42,7 @@ export default function NotFound() {
             </div>
             <p className="mt-4 rf-label text-accent-text">Página não encontrada</p>
             <div className="h-px w-12 bg-accent mt-2.5 mb-5" aria-hidden="true" />
-            <h1 className="rf-display text-on-surface max-w-lg">Esse caminho não <em className="accent-word">existe</em> no Hub</h1>
+            <h1 className="rf-display text-on-surface max-w-lg text-balance">Esse caminho não <em className="accent-word">existe</em> no Hub</h1>
             <p className="mt-3 text-[15px] text-on-surface/85 max-w-md">
               O endereço pode ter mudado ou o link estava incompleto.
             </p>
@@ -82,7 +82,7 @@ export default function NotFound() {
                     >
                       <span className="flex items-center gap-3 min-w-0">
                         <Icon className="h-4 w-4 text-positive shrink-0" aria-hidden="true" />
-                        <span className="text-[15px] text-on-surface truncate">{item.label}</span>
+                        <span className="text-[15px] text-on-surface leading-[1.3]">{item.label}</span>
                       </span>
                       <ArrowRight
                         className="h-4 w-4 text-accent-text transition-transform group-hover:translate-x-1 shrink-0"

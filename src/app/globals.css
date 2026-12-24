@@ -219,6 +219,32 @@ h3,
   background-size: 100% 1px;
 }
 
+/* Faixas com rolagem lateral (menu do celular): fio de 2px, sem trilho */
+.rf-scroll-x {
+  overflow-x: auto;
+}
+
+.rf-scroll-x::-webkit-scrollbar {
+  height: 2px;
+}
+
+.rf-scroll-x::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rf-scroll-x::-webkit-scrollbar-thumb {
+  background: rgba(251, 247, 241, .16);
+  border-radius: 999px;
+}
+
+/* Firefox não entende ::-webkit-scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+  .rf-scroll-x {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(251, 247, 241, .16) transparent;
+  }
+}
+
 /* Grão de filme sobre fotos (Box de Luz) */
 .rf-grain::after {
   content: "";
