@@ -23,9 +23,9 @@ interface AuditResponse {
 }
 
 const SEVERITY_STYLES: Record<FindingSeverity, string> = {
-  critico: "bg-[#D77E36] text-[#141A1C] border border-[#D77E36]",
-  alto: "border border-[#D77E36] text-[#F6BA85] bg-transparent",
-  medio: "bg-[#3E7788] text-[#F4F7F6] border border-[#3E7788]",
+  critico: "bg-accent text-on-accent border border-accent",
+  alto: "border border-warning text-warning bg-transparent",
+  medio: "bg-outline text-on-surface border border-outline",
   baixo: "glass-tile text-sec",
 };
 const SEVERITY_LABEL: Record<FindingSeverity, string> = {
@@ -172,16 +172,16 @@ export default function SegurancaPage() {
   const pill = (active: boolean) =>
     `px-3.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${
       active
-        ? "bg-[#234048] border border-white/20 text-[#F4F7F6]"
-        : "bg-[#0B1417] border border-white/[.08] text-sec hover:text-[#F4F7F6]"
+        ? "bg-primary border border-white/20 text-on-surface"
+        : "bg-surface-deep border border-white/[.08] text-sec hover:text-on-surface"
     }`;
 
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <p className="rf-label text-[#A8B5B3] mb-2">Segurança · {data.site.slug}</p>
-          <h1 className="rf-display text-[#F4F7F6] mb-2">Verificação básica de segurança</h1>
+          <p className="rf-label text-on-surface-variant mb-2">Segurança · {data.site.slug}</p>
+          <h1 className="rf-display text-on-surface mb-2">Verificação básica de <em className="accent-word">segurança</em></h1>
           <p className="text-[14px] text-sec max-w-[640px]">
             O Hub olha o site de fora, como um visitante, e avisa o que está fora do padrão.
           </p>
@@ -205,7 +205,7 @@ export default function SegurancaPage() {
         )}
       </section>
 
-      <div className="rounded-xl border border-[#D77E36]/50 bg-[#D77E36]/10 p-4 flex items-start gap-3 text-[13px] text-[#F6BA85] leading-relaxed">
+      <div className="rounded-xl border border-accent/50 bg-accent/10 p-4 flex items-start gap-3 text-[13px] text-accent-text-hover leading-relaxed">
         <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
         <p>
           <strong className="font-medium">Verificação básica, não garantia.</strong> Esta tela nunca significa
@@ -217,7 +217,7 @@ export default function SegurancaPage() {
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-sec">
         {unreachable ? (
           <>
-            <span className="px-3 py-1 rounded-full border border-[#D77E36]/50 bg-[#D77E36]/10 text-[#F6BA85] inline-flex items-center gap-1.5">
+            <span className="px-3 py-1 rounded-full border border-accent/50 bg-accent/10 text-accent-text-hover inline-flex items-center gap-1.5">
               <AlertTriangle className="h-3.5 w-3.5" />
               <strong className="font-medium">Site inacessível: verificação incompleta, tente de novo</strong>
             </span>
@@ -225,7 +225,7 @@ export default function SegurancaPage() {
           </>
         ) : (
           <>
-            <span className="px-3 py-1 rounded-full glass-tile text-[#F4F7F6] inline-flex items-center gap-1.5">
+            <span className="px-3 py-1 rounded-full glass-tile text-on-surface inline-flex items-center gap-1.5">
               <span className="text-sec">Detectado:</span>
               <strong className="font-medium">
                 {platform === null ? "verificando..." : platformLabel(platform)}
@@ -242,14 +242,14 @@ export default function SegurancaPage() {
             <span>Abertos</span>
             <HelpTooltip helpKey="seguranca.abertos" align="left" />
           </div>
-          <p className="rf-kpi text-[#F4F7F6] mt-1">{openCount}</p>
+          <p className="rf-kpi text-on-surface mt-1">{openCount}</p>
         </div>
         <div className="glass-tile rounded-xl p-4">
           <div className="flex items-center gap-1.5 text-[12px] text-sec">
             <span>Resolvidos</span>
             <HelpTooltip helpKey="seguranca.resolvidos" align="left" />
           </div>
-          <p className="rf-kpi text-[#F4F7F6] mt-1">{resolvedCount}</p>
+          <p className="rf-kpi text-on-surface mt-1">{resolvedCount}</p>
         </div>
       </section>
 
@@ -285,8 +285,8 @@ export default function SegurancaPage() {
         {grouped.map(({ section, items, notApplicable }) =>
           items.length === 0 ? (
             <div key={section.id} className="glass-tile rounded-2xl p-5 flex flex-col gap-1 opacity-70">
-              <h2 className="flex items-center gap-2 text-[16px] heading-tight text-[#F4F7F6]">
-                <ShieldCheck className="h-4 w-4 text-[#A8B5B3]" />
+              <h2 className="flex items-center gap-2 text-[16px] heading-tight text-on-surface">
+                <ShieldCheck className="h-4 w-4 text-on-surface-variant" />
                 <span>{section.label}</span>
                 <span className="px-2.5 py-0.5 rounded-full glass-tile text-sec text-[11px] font-medium">
                   Não se aplica a este site
@@ -298,8 +298,8 @@ export default function SegurancaPage() {
           ) : (
             <div key={section.id} className="glass-tile rounded-2xl p-5 flex flex-col gap-4">
               <div>
-                <h2 className="flex items-center gap-2 text-[16px] heading-tight text-[#F4F7F6]">
-                  <ShieldCheck className="h-4 w-4 text-[#F0A868]" />
+                <h2 className="flex items-center gap-2 text-[16px] heading-tight text-on-surface">
+                  <ShieldCheck className="h-4 w-4 text-accent-text" />
                   <span>{section.label}</span>
                   {notApplicable && (
                     <span className="px-2.5 py-0.5 rounded-full glass-tile text-sec text-[11px] font-medium">
@@ -320,52 +320,52 @@ export default function SegurancaPage() {
                         <HelpTooltip helpKey={SECURITY_HELP_BY_RULE[f.vertical_rule_key]} align="left" />
                       )}
                       {f.status === "resolvida" ? (
-                        <span className="px-2.5 py-0.5 rounded-full glass-tile text-[#F4F7F6] text-[11px] font-medium inline-flex items-center gap-1.5">
-                          <Check className="h-3 w-3 text-[#3E7788]" />
+                        <span className="px-2.5 py-0.5 rounded-full glass-tile text-on-surface text-[11px] font-medium inline-flex items-center gap-1.5">
+                          <Check className="h-3 w-3 text-outline" />
                           <span>Resolvido</span>
                         </span>
                       ) : (
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[#F4F7F6] text-[11px] font-medium">
+                        <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-surface text-[11px] font-medium">
                           {f.status === "em_correcao" ? "Em correção" : "Aberto"}
                         </span>
                       )}
                     </div>
-                    <h3 className="text-[15px] text-[#F4F7F6]">{f.title.replace(/^Verificação básica:\s*/, "")}</h3>
+                    <h3 className="text-[15px] text-on-surface">{f.title.replace(/^Verificação básica:\s*/, "")}</h3>
                     <a
                       href={`${data.site.domain.replace(/\/$/, "")}${f.url}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-mono-code text-[12px] text-[#A8B5B3] hover:text-[#F0A868] hover:underline break-all"
+                      className="inline-flex items-center gap-1 font-mono-code text-[12px] text-on-surface-variant hover:text-accent-text hover:underline break-all"
                     >
                       <span>{f.url}</span>
                       <ExternalLink className="h-3 w-3 shrink-0" />
                     </a>
                     <p className="text-[13px] text-sec leading-relaxed">{f.details}</p>
                     {f.recommendation && (
-                      <div className="rounded-xl bg-[#0B1417] border border-white/[.08] p-3 text-[13px] text-sec leading-relaxed">
-                        <strong className="font-medium text-[#F4F7F6]">Ação recomendada:</strong> {f.recommendation}
+                      <div className="rounded-xl bg-surface-deep border border-white/[.08] p-3 text-[13px] text-sec leading-relaxed">
+                        <strong className="font-medium text-on-surface">Ação recomendada:</strong> {f.recommendation}
                       </div>
                     )}
                     {f.status !== "resolvida" && platform !== null && f.vertical_rule_key && (() => {
                       const guides = getFixGuides(f.vertical_rule_key, platform.platforms);
                       if (guides.length === 0) return null;
                       return (
-                        <details className="rounded-xl bg-[#0B1417] border border-white/[.08] p-3 text-[13px] text-sec group">
-                          <summary className="cursor-pointer text-[#F4F7F6] font-medium inline-flex items-center gap-2 select-none">
+                        <details className="rounded-xl bg-surface-deep border border-white/[.08] p-3 text-[13px] text-sec group">
+                          <summary className="cursor-pointer text-on-surface font-medium inline-flex items-center gap-2 select-none">
                             <span>Como corrigir</span>
                             <HelpTooltip helpKey="seguranca.como-corrigir" align="left" />
                           </summary>
                           <div className="mt-3 flex flex-col gap-4">
                             {guides.map((g) => (
                               <div key={g.id} className="flex flex-col gap-2">
-                                <p className="text-[#F0A868] text-[12px] font-medium">{g.title}</p>
+                                <p className="text-accent-text text-[12px] font-medium">{g.title}</p>
                                 <ol className="list-decimal pl-5 flex flex-col gap-1 leading-relaxed">
                                   {g.steps.map((s, i) => (
                                     <li key={i}>{s}</li>
                                   ))}
                                 </ol>
                                 {g.code && (
-                                  <pre className="font-mono-code text-[12px] text-[#F4F7F6] bg-black/30 rounded-lg p-3 overflow-x-auto whitespace-pre">
+                                  <pre className="font-mono-code text-[12px] text-on-surface bg-black/30 rounded-lg p-3 overflow-x-auto whitespace-pre">
                                     {g.code}
                                   </pre>
                                 )}
@@ -381,7 +381,7 @@ export default function SegurancaPage() {
                           type="button"
                           disabled={reverifyingId === f.id}
                           onClick={() => void reverify(f.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/[.12] text-[#F4F7F6] hover:border-[#F0A868] cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/[.12] text-on-surface hover:border-accent-text cursor-pointer disabled:opacity-50"
                         >
                           <span>{reverifyingId === f.id ? "Testando..." : "Reverificar"}</span>
                         </button>

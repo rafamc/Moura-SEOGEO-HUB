@@ -44,19 +44,19 @@ const VEREDITO_META: Record<
 > = {
   util: {
     label: "Útil",
-    badgeClass: "bg-[#3E7788] text-[#F4F7F6] border border-[#3E7788]",
+    badgeClass: "bg-outline text-on-surface border border-outline",
   },
   ja_sabia: {
     label: "Já sabia",
-    badgeClass: "bg-[#234048] text-[#F4F7F6] border border-[rgba(255,255,255,0.22)]",
+    badgeClass: "bg-primary text-on-surface border border-[rgba(255,255,255,0.22)]",
   },
   ruido: {
     label: "Ruído",
-    badgeClass: "border border-[#D77E36] text-[#F6BA85] bg-[#D77E36]/10",
+    badgeClass: "border border-accent text-accent-text-hover bg-accent/10",
   },
   falso: {
     label: "Falso",
-    badgeClass: "bg-[#D77E36] text-[#141A1C] border border-[#D77E36]",
+    badgeClass: "bg-accent text-on-accent border border-accent",
   },
 };
 
@@ -324,24 +324,24 @@ export function ClaudeBridgePanel({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="h-10 w-10 rounded-xl glass-tile flex items-center justify-center shrink-0 mt-0.5">
-            <ArrowLeftRight className="h-5 w-5 text-[#F0A868]" />
+            <ArrowLeftRight className="h-5 w-5 text-accent-text" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[17px] heading-tight text-[#F4F7F6]">
+              <h2 className="text-[17px] heading-tight text-on-surface">
                 Ponte JSON ↔ Claude (
-                <code className="font-mono-code text-[14px] text-[#F0A868]">
+                <code className="font-mono-code text-[14px] text-accent-text">
                   moura-ponte
                 </code>{" "}
                 v1)
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#234048] border border-[rgba(255,255,255,0.18)] text-[11px] font-medium text-[#F4F7F6] tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-full bg-primary border border-[rgba(255,255,255,0.18)] text-[11px] font-medium text-on-surface tabular-nums">
                 {evaluationsCount} avaliações · {openActionsCount} ações abertas
               </span>
             </div>
             <p className="text-[13px] text-sec mt-1">
               Exporte achados técnicos e métricas reais (
-              <code className="font-mono-code text-[12px] text-[#F6BA85]">
+              <code className="font-mono-code text-[12px] text-accent-text-hover">
                 valor: null
               </code>{" "}
               quando não medido) para o Claude, e importe vereditos e ações
@@ -360,10 +360,10 @@ export function ClaudeBridgePanel({
             }
             className="input-dark rounded-full text-[12px] px-3.5 py-2 cursor-pointer"
           >
-            <option value="active" className="bg-[#0F1B1F] text-[#F4F7F6]">
+            <option value="active" className="bg-surface text-on-surface">
               Site ativo ({activeSite?.slug ?? `#${activeSiteId}`})
             </option>
-            <option value="all" className="bg-[#0F1B1F] text-[#F4F7F6]">
+            <option value="all" className="bg-surface text-on-surface">
               Todos os sites
             </option>
           </select>
@@ -396,14 +396,14 @@ export function ClaudeBridgePanel({
         <div
           className={`text-[12px] flex items-center gap-2 px-3.5 py-2.5 rounded-xl ${
             exportFeedback.ok
-              ? "glass-tile border-[#3E7788] text-[#F4F7F6]"
-              : "border border-[#D77E36]/60 bg-[#D77E36]/15 text-[#F6BA85]"
+              ? "glass-tile border-outline text-on-surface"
+              : "border border-accent/60 bg-accent/15 text-accent-text-hover"
           }`}
         >
           {exportFeedback.ok ? (
-            <CheckCircle2 className="h-4 w-4 text-[#3E7788] shrink-0" />
+            <CheckCircle2 className="h-4 w-4 text-outline shrink-0" />
           ) : (
-            <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+            <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
           )}
           <span>{exportFeedback.message}</span>
         </div>
@@ -415,24 +415,24 @@ export function ClaudeBridgePanel({
         <div className="lg:col-span-7 solid-panel p-5 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <FileJson className="h-4 w-4 text-[#F0A868]" />
-              <h3 className="text-[14px] heading-tight text-[#F4F7F6]">
+              <FileJson className="h-4 w-4 text-accent-text" />
+              <h3 className="text-[14px] heading-tight text-on-surface">
                 Importar do Claude (
-                <code className="font-mono-code text-[12px] text-[#F0A868]">
+                <code className="font-mono-code text-[12px] text-accent-text">
                   moura-ponte-retorno
                 </code>
                 )
               </h3>
             </div>
-            <span className="text-[11px] text-[#A8B5B3]">
+            <span className="text-[11px] text-on-surface-variant">
               Idempotente · não-destrutivo
             </span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <label className="flex-1 rounded-xl border border-dashed border-[rgba(255,255,255,0.22)] bg-[#0F1B1F]/40 px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer hover:border-[rgba(255,255,255,0.34)] transition-colors">
+            <label className="flex-1 rounded-xl border border-dashed border-[rgba(255,255,255,0.22)] bg-surface/40 px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer hover:border-[rgba(255,255,255,0.34)] transition-colors">
               <span className="inline-flex items-center gap-2 text-[12px] text-sec truncate">
-                <Upload className="h-4 w-4 text-[#F0A868] shrink-0" />
+                <Upload className="h-4 w-4 text-accent-text shrink-0" />
                 <span className="truncate">
                   {jsonInput.trim()
                     ? `Arquivo/JSON carregado (${selectedFilename})`
@@ -445,7 +445,7 @@ export function ClaudeBridgePanel({
                 onChange={(e) => void handleFileSelect(e)}
                 className="sr-only"
               />
-              <span className="px-2.5 py-1 rounded-full bg-[#234048] text-[#F4F7F6] text-[11px] font-medium shrink-0">
+              <span className="px-2.5 py-1 rounded-full bg-primary text-on-surface text-[11px] font-medium shrink-0">
                 Escolher .json
               </span>
             </label>
@@ -465,7 +465,7 @@ export function ClaudeBridgePanel({
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] text-[#A8B5B3]">
+            <span className="text-[11px] text-on-surface-variant">
               Valida formato, versão, vereditos e duplicatas antes de gravar.
             </span>
             <div className="flex flex-wrap items-center gap-2">
@@ -489,7 +489,7 @@ export function ClaudeBridgePanel({
                 onClick={() => void handleValidatePreview()}
                 className="btn-secondary h-9 px-4 text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <Eye className="h-3.5 w-3.5 text-[#F0A868]" />
+                <Eye className="h-3.5 w-3.5 text-accent-text" />
                 <span>
                   {validating ? "Validando..." : "Validar e Pré-visualizar"}
                 </span>
@@ -502,17 +502,17 @@ export function ClaudeBridgePanel({
             <div
               className={`rounded-xl p-4 flex flex-col gap-3 ${
                 preview.valid
-                  ? "glass-tile border-[#3E7788]"
-                  : "border border-[#D77E36]/70 bg-[#D77E36]/12"
+                  ? "glass-tile border-outline"
+                  : "border border-accent/70 bg-accent/12"
               }`}
             >
               {!preview.valid ? (
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2 text-[13px] font-medium text-[#F6BA85]">
-                    <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+                  <div className="flex items-center gap-2 text-[13px] font-medium text-accent-text-hover">
+                    <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
                     <span>JSON rejeitado na validação ({preview.errors.length})</span>
                   </div>
-                  <ul className="list-disc list-inside text-[12px] text-[#F6BA85] space-y-1">
+                  <ul className="list-disc list-inside text-[12px] text-accent-text-hover space-y-1">
                     {preview.errors.map((err, i) => (
                       <li key={i}>{err}</li>
                     ))}
@@ -521,59 +521,59 @@ export function ClaudeBridgePanel({
               ) : (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-[13px] font-medium text-[#F4F7F6]">
-                      <Sparkles className="h-4 w-4 text-[#F0A868]" />
+                    <div className="flex items-center gap-2 text-[13px] font-medium text-on-surface">
+                      <Sparkles className="h-4 w-4 text-accent-text" />
                       <span>Pré-visualização pronta (nenhum dado alterado ainda)</span>
                     </div>
-                    <span className="text-[11px] font-mono-code text-[#A8B5B3]">
+                    <span className="text-[11px] font-mono-code text-on-surface-variant">
                       moura-ponte-retorno v1
                     </span>
                   </div>
 
                   {/* Summary Counters Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 tabular-nums text-[12px]">
-                    <div className="rounded-lg bg-[#0F1B1F]/70 border border-[rgba(255,255,255,0.08)] p-2.5">
-                      <div className="text-[#A8B5B3] text-[11px]">Avaliações novas</div>
-                      <div className="text-[18px] font-medium text-[#F4F7F6]">
+                    <div className="rounded-lg bg-surface/70 border border-[rgba(255,255,255,0.08)] p-2.5">
+                      <div className="text-on-surface-variant text-[11px]">Avaliações novas</div>
+                      <div className="text-[18px] font-medium text-on-surface">
                         {preview.summary.avaliacoesNovas}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-[#0F1B1F]/70 border border-[rgba(255,255,255,0.08)] p-2.5">
-                      <div className="text-[#A8B5B3] text-[11px]">Atualizações</div>
-                      <div className="text-[18px] font-medium text-[#F0A868]">
+                    <div className="rounded-lg bg-surface/70 border border-[rgba(255,255,255,0.08)] p-2.5">
+                      <div className="text-on-surface-variant text-[11px]">Atualizações</div>
+                      <div className="text-[18px] font-medium text-accent-text">
                         {preview.summary.avaliacoesAtualizacoes}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-[#0F1B1F]/70 border border-[rgba(255,255,255,0.08)] p-2.5">
-                      <div className="text-[#A8B5B3] text-[11px]">
+                    <div className="rounded-lg bg-surface/70 border border-[rgba(255,255,255,0.08)] p-2.5">
+                      <div className="text-on-surface-variant text-[11px]">
                         Aval. duplicadas (ignoradas)
                       </div>
                       <div className="text-[18px] font-medium text-sec">
                         {preview.summary.avaliacoesDuplicadas}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-[#0F1B1F]/70 border border-[rgba(255,255,255,0.08)] p-2.5">
-                      <div className="text-[#A8B5B3] text-[11px]">
+                    <div className="rounded-lg bg-surface/70 border border-[rgba(255,255,255,0.08)] p-2.5">
+                      <div className="text-on-surface-variant text-[11px]">
                         IDs não encontrados
                       </div>
                       <div
                         className={`text-[18px] font-medium ${
                           preview.summary.avaliacoesNaoEncontradas > 0
-                            ? "text-[#F6BA85]"
+                            ? "text-accent-text-hover"
                             : "text-sec"
                         }`}
                       >
                         {preview.summary.avaliacoesNaoEncontradas}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-[#0F1B1F]/70 border border-[rgba(255,255,255,0.08)] p-2.5">
-                      <div className="text-[#A8B5B3] text-[11px]">Ações novas</div>
-                      <div className="text-[18px] font-medium text-[#F4F7F6]">
+                    <div className="rounded-lg bg-surface/70 border border-[rgba(255,255,255,0.08)] p-2.5">
+                      <div className="text-on-surface-variant text-[11px]">Ações novas</div>
+                      <div className="text-[18px] font-medium text-on-surface">
                         {preview.summary.acoesNovas}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-[#0F1B1F]/70 border border-[rgba(255,255,255,0.08)] p-2.5">
-                      <div className="text-[#A8B5B3] text-[11px]">
+                    <div className="rounded-lg bg-surface/70 border border-[rgba(255,255,255,0.08)] p-2.5">
+                      <div className="text-on-surface-variant text-[11px]">
                         Ações duplicadas (ignoradas)
                       </div>
                       <div className="text-[18px] font-medium text-sec">
@@ -588,7 +588,7 @@ export function ClaudeBridgePanel({
                       {preview.avaliacoes.map((ev, idx) => (
                         <div
                           key={`${ev.achado_id}-${idx}`}
-                          className="rounded-lg bg-[#0F1B1F]/65 border border-[rgba(255,255,255,0.08)] px-3 py-2 flex flex-col gap-1"
+                          className="rounded-lg bg-surface/65 border border-[rgba(255,255,255,0.08)] px-3 py-2 flex flex-col gap-1"
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             <span
@@ -601,10 +601,10 @@ export function ClaudeBridgePanel({
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
                                 ev.action === "duplicada"
-                                  ? "glass-tile text-[#A8B5B3]"
+                                  ? "glass-tile text-on-surface-variant"
                                   : ev.action === "atualizacao"
-                                    ? "border border-[#F0A868]/60 text-[#F0A868]"
-                                    : "bg-[#234048] text-[#F4F7F6]"
+                                    ? "border border-accent-text/60 text-accent-text"
+                                    : "bg-primary text-on-surface"
                               }`}
                             >
                               {ev.action === "duplicada"
@@ -614,12 +614,12 @@ export function ClaudeBridgePanel({
                                   : "Nova"}
                             </span>
                             {!ev.matched && (
-                              <span className="px-2 py-0.5 rounded-full border border-[#D77E36]/60 text-[#F6BA85] text-[10px]">
+                              <span className="px-2 py-0.5 rounded-full border border-accent/60 text-accent-text-hover text-[10px]">
                                 ID não encontrado no banco atual
                               </span>
                             )}
                           </div>
-                          <div className="font-mono-code text-[11px] text-[#F4F7F6] break-all">
+                          <div className="font-mono-code text-[11px] text-on-surface break-all">
                             {ev.findingTitle ? `${ev.findingTitle} (${ev.achado_id})` : ev.achado_id}
                           </div>
                           {ev.nota && (
@@ -631,26 +631,26 @@ export function ClaudeBridgePanel({
                       {preview.acoes.map((act, idx) => (
                         <div
                           key={`${act.dedupeKey}-${idx}`}
-                          className="rounded-lg bg-[#0F1B1F]/65 border border-[rgba(255,255,255,0.08)] px-3 py-2 flex items-start justify-between gap-2"
+                          className="rounded-lg bg-surface/65 border border-[rgba(255,255,255,0.08)] px-3 py-2 flex items-start justify-between gap-2"
                         >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono-code text-[11px] text-[#F0A868]">
+                              <span className="font-mono-code text-[11px] text-accent-text">
                                 {act.dominio}
                               </span>
-                              <span className="font-mono-code text-[11px] text-[#A8B5B3] tabular-nums">
+                              <span className="font-mono-code text-[11px] text-on-surface-variant tabular-nums">
                                 {formatDateBr(act.data)}
                               </span>
                             </div>
-                            <div className="text-[12px] text-[#F4F7F6] mt-0.5">
+                            <div className="text-[12px] text-on-surface mt-0.5">
                               {act.acao}
                             </div>
                           </div>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0 ${
                               act.action === "duplicada"
-                                ? "glass-tile text-[#A8B5B3]"
-                                : "bg-[#3E7788] text-[#F4F7F6]"
+                                ? "glass-tile text-on-surface-variant"
+                                : "bg-outline text-on-surface"
                             }`}
                           >
                             {act.action === "duplicada"
@@ -693,14 +693,14 @@ export function ClaudeBridgePanel({
             <div
               className={`text-[12px] flex items-center gap-2 px-3.5 py-2.5 rounded-xl ${
                 applyFeedback.ok
-                  ? "glass-tile border-[#3E7788] text-[#F4F7F6]"
-                  : "border border-[#D77E36]/60 bg-[#D77E36]/15 text-[#F6BA85]"
+                  ? "glass-tile border-outline text-on-surface"
+                  : "border border-accent/60 bg-accent/15 text-accent-text-hover"
               }`}
             >
               {applyFeedback.ok ? (
-                <CheckCircle2 className="h-4 w-4 text-[#3E7788] shrink-0" />
+                <CheckCircle2 className="h-4 w-4 text-outline shrink-0" />
               ) : (
-                <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+                <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
               )}
               <span>{applyFeedback.message}</span>
             </div>
@@ -711,12 +711,12 @@ export function ClaudeBridgePanel({
         <div className="lg:col-span-5 solid-panel p-5 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <ListChecks className="h-4 w-4 text-[#F0A868]" />
-              <h3 className="text-[14px] heading-tight text-[#F4F7F6] tabular-nums">
+              <ListChecks className="h-4 w-4 text-accent-text" />
+              <h3 className="text-[14px] heading-tight text-on-surface tabular-nums">
                 Ações Validadas pelo Claude ({actions.length})
               </h3>
             </div>
-            <span className="text-[11px] text-[#A8B5B3]">
+            <span className="text-[11px] text-on-surface-variant">
               {exportScope === "all" ? "Todos os sites" : activeSite?.slug ?? "Site ativo"}
             </span>
           </div>
@@ -724,9 +724,9 @@ export function ClaudeBridgePanel({
           {actions.length === 0 ? (
             <div className="rounded-xl glass-tile p-5 text-[12px] text-sec leading-relaxed">
               Nenhuma ação importada ainda para este escopo. Exporte o JSON{" "}
-              <code className="font-mono-code text-[#F0A868]">moura-ponte</code>{" "}
+              <code className="font-mono-code text-accent-text">moura-ponte</code>{" "}
               para o Claude e importe o arquivo{" "}
-              <code className="font-mono-code text-[#F0A868]">
+              <code className="font-mono-code text-accent-text">
                 moura-ponte-retorno
               </code>{" "}
               para registrar aqui as decisões validadas.
@@ -739,10 +739,10 @@ export function ClaudeBridgePanel({
                   className="rounded-xl glass-tile p-3.5 flex flex-col gap-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono-code text-[11px] text-[#F0A868]">
+                    <span className="font-mono-code text-[11px] text-accent-text">
                       {act.dominio}
                     </span>
-                    <span className="font-mono-code text-[11px] text-[#A8B5B3] tabular-nums">
+                    <span className="font-mono-code text-[11px] text-on-surface-variant tabular-nums">
                       {formatDateBr(act.action_date)}
                     </span>
                   </div>
@@ -750,15 +750,15 @@ export function ClaudeBridgePanel({
                   <p
                     className={`text-[13px] leading-relaxed ${
                       act.status === "concluida"
-                        ? "line-through text-[#A8B5B3]"
-                        : "text-[#F4F7F6]"
+                        ? "line-through text-on-surface-variant"
+                        : "text-on-surface"
                     }`}
                   >
                     {act.acao}
                   </p>
 
                   {/* 3-State Status Toggle */}
-                  <div className="p-0.5 rounded-full bg-[#0F1B1F]/70 border border-[rgba(255,255,255,0.10)] inline-flex items-center self-start">
+                  <div className="p-0.5 rounded-full bg-surface/70 border border-[rgba(255,255,255,0.10)] inline-flex items-center self-start">
                     {(
                       [
                         { key: "aberta", label: "Aberta", icon: Clock },
@@ -779,11 +779,11 @@ export function ClaudeBridgePanel({
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors duration-150 disabled:opacity-60 ${
                             isActive
                               ? st.key === "em_andamento"
-                                ? "bg-[#D77E36] text-[#141A1C]"
+                                ? "bg-accent text-on-accent"
                                 : st.key === "concluida"
-                                  ? "bg-[#3E7788] text-[#F4F7F6]"
-                                  : "bg-[#234048] text-[#F4F7F6] border border-[rgba(255,255,255,0.18)]"
-                              : "text-sec hover:text-[#F4F7F6]"
+                                  ? "bg-outline text-on-surface"
+                                  : "bg-primary text-on-surface border border-[rgba(255,255,255,0.18)]"
+                              : "text-sec hover:text-on-surface"
                           }`}
                         >
                           <Icon className="h-3 w-3" />
@@ -800,24 +800,24 @@ export function ClaudeBridgePanel({
           {/* Compact Recent Bridge Log */}
           {bridgeState && bridgeState.history.length > 0 && (
             <div className="pt-3 border-t border-[rgba(255,255,255,0.08)] flex flex-col gap-2">
-              <span className="text-[11px] uppercase tracking-wider text-[#A8B5B3]">
+              <span className="text-[11px] uppercase tracking-wider text-on-surface-variant">
                 Últimas trocas da ponte
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {bridgeState.history.slice(0, 4).map((h) => (
                   <span
                     key={h.id}
-                    className="px-2.5 py-1 rounded-full bg-[#0F1B1F]/70 border border-[rgba(255,255,255,0.10)] text-[11px] text-sec inline-flex items-center gap-1.5"
+                    className="px-2.5 py-1 rounded-full bg-surface/70 border border-[rgba(255,255,255,0.10)] text-[11px] text-sec inline-flex items-center gap-1.5"
                   >
                     <span
                       className={`h-1.5 w-1.5 rounded-full ${
-                        h.direction === "export" ? "bg-[#F0A868]" : "bg-[#3E7788]"
+                        h.direction === "export" ? "bg-accent-text" : "bg-outline"
                       }`}
                     />
-                    <span className="uppercase text-[10px] text-[#A8B5B3]">
+                    <span className="uppercase text-[10px] text-on-surface-variant">
                       {h.direction === "export" ? "EXP" : "IMP"}
                     </span>
-                    <span className="font-mono-code text-[#F4F7F6] truncate max-w-[150px]">
+                    <span className="font-mono-code text-on-surface truncate max-w-[150px]">
                       {h.filename}
                     </span>
                   </span>

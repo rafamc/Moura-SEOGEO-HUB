@@ -84,8 +84,8 @@ function DarkOrganicClicksChart({
         <AreaChart data={series} margin={{ top: 18, right: 16, left: -12, bottom: 4 }}>
           <defs>
             <linearGradient id="darkTealClicksFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3E7788" stopOpacity={0.45} />
-              <stop offset="100%" stopColor="#3E7788" stopOpacity={0.0} />
+              <stop offset="0%" stopColor="#6B5FA8" stopOpacity={0.45} />
+              <stop offset="100%" stopColor="#6B5FA8" stopOpacity={0.0} />
             </linearGradient>
           </defs>
           <CartesianGrid
@@ -96,28 +96,28 @@ function DarkOrganicClicksChart({
           <XAxis
             dataKey="date"
             tickFormatter={formatShortDate}
-            tick={{ fontSize: 11, fill: "rgba(244,247,246,0.66)" }}
+            tick={{ fontSize: 11, fill: "rgba(251,247,241,0.66)" }}
             tickLine={false}
             axisLine={{ stroke: "rgba(255,255,255,0.12)" }}
             minTickGap={24}
           />
           <YAxis
-            tick={{ fontSize: 11, fill: "rgba(244,247,246,0.66)" }}
+            tick={{ fontSize: 11, fill: "rgba(251,247,241,0.66)" }}
             tickLine={false}
             axisLine={false}
             allowDecimals={false}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: "#111E23",
+              backgroundColor: "#181430",
               border: "1px solid rgba(255,255,255,0.14)",
               borderRadius: "10px",
               fontSize: "12px",
-              color: "#F4F7F6",
+              color: "#FBF7F1",
               boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
             }}
-            labelStyle={{ color: "#A8B5B3", marginBottom: "4px" }}
-            itemStyle={{ color: "#F4F7F6" }}
+            labelStyle={{ color: "#B9B3D1", marginBottom: "4px" }}
+            itemStyle={{ color: "#FBF7F1" }}
             labelFormatter={(label) => `Data: ${formatShortDate(String(label))}`}
             formatter={(value: unknown) => [
               `${Number(value).toLocaleString("pt-BR")} cliques`,
@@ -127,22 +127,22 @@ function DarkOrganicClicksChart({
           <Area
             type="monotone"
             dataKey="clicks"
-            stroke="#3E7788"
+            stroke="#6B5FA8"
             strokeWidth={2.2}
             fill="url(#darkTealClicksFill)"
-            activeDot={{ r: 5, fill: "#D77E36", stroke: "#0F1B1F", strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: "#FF8A65", stroke: "#14112B", strokeWidth: 2 }}
           />
           {visibleAnnotations.map((ann) => (
             <ReferenceLine
               key={ann.id}
               x={ann.event_date}
-              stroke="#D77E36"
+              stroke="#FF8A65"
               strokeDasharray="4 3"
               strokeWidth={1.4}
               label={{
                 value: `${formatShortDate(ann.event_date)} · ${ann.category.toUpperCase()}`,
                 position: "insideTopRight",
-                fill: "#F0A868",
+                fill: "#FF8A65",
                 fontSize: 10,
                 fontWeight: 500,
               }}
@@ -178,7 +178,7 @@ function DarkAiSessionsChart({
           />
           <XAxis
             type="number"
-            tick={{ fontSize: 11, fill: "rgba(244,247,246,0.66)" }}
+            tick={{ fontSize: 11, fill: "rgba(251,247,241,0.66)" }}
             axisLine={{ stroke: "rgba(255,255,255,0.12)" }}
             tickLine={false}
             allowDecimals={false}
@@ -187,29 +187,29 @@ function DarkAiSessionsChart({
             type="category"
             dataKey="sourceName"
             width={136}
-            tick={{ fontSize: 11, fill: "#F4F7F6" }}
+            tick={{ fontSize: 11, fill: "#FBF7F1" }}
             axisLine={false}
             tickLine={false}
           />
           <Tooltip
             cursor={{ fill: "rgba(255,255,255,0.04)" }}
             contentStyle={{
-              backgroundColor: "#111E23",
+              backgroundColor: "#181430",
               border: "1px solid rgba(255,255,255,0.14)",
               borderRadius: "10px",
               fontSize: "12px",
-              color: "#F4F7F6",
+              color: "#FBF7F1",
               boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
             }}
-            labelStyle={{ color: "#A8B5B3", marginBottom: "4px" }}
-            itemStyle={{ color: "#F4F7F6" }}
+            labelStyle={{ color: "#B9B3D1", marginBottom: "4px" }}
+            itemStyle={{ color: "#FBF7F1" }}
             formatter={(value: unknown, name: unknown) => [
               Number(value).toLocaleString("pt-BR"),
               name === "sessions" ? "Sessões" : "Eventos de contato",
             ]}
           />
-          <Bar dataKey="sessions" fill="#3E7788" radius={[0, 6, 6, 0]} barSize={16} />
-          <Bar dataKey="contactEvents" fill="#D77E36" radius={[0, 6, 6, 0]} barSize={16} />
+          <Bar dataKey="sessions" fill="#6B5FA8" radius={[0, 6, 6, 0]} barSize={16} />
+          <Bar dataKey="contactEvents" fill="#FF8A65" radius={[0, 6, 6, 0]} barSize={16} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -219,7 +219,7 @@ function DarkAiSessionsChart({
 function ClientSparkline({
   values,
   id,
-  accent = "#3E7788",
+  accent = "#6B5FA8",
 }: {
   values: number[];
   id: string;
@@ -338,8 +338,8 @@ export default function DashboardPage() {
   if (error || !data) {
     return (
       <div className="solid-panel p-8 text-center space-y-4">
-        <AlertTriangle className="h-8 w-8 text-[#D77E36] mx-auto" />
-        <p className="text-[14px] font-medium text-[#F4F7F6]">
+        <AlertTriangle className="h-8 w-8 text-accent mx-auto" />
+        <p className="text-[14px] font-medium text-on-surface">
           {error ?? "Painel indisponível."}
         </p>
         <button
@@ -386,9 +386,9 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-6">
       {/* Explicit Fictional Demo Strip */}
       {data.isDemoData && (
-        <div className="solid-panel border-l-[3px] border-l-[#D77E36] px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="solid-panel border-l-[3px] border-l-accent px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#D77E36] text-[#141A1C] text-[12px] font-medium tracking-wide">
+            <span className="px-2.5 py-0.5 rounded-full bg-accent text-on-accent text-[12px] font-medium tracking-wide">
               DADOS FICTÍCIOS DE DEMO
             </span>
             <span className="text-sec">
@@ -414,11 +414,11 @@ export default function DashboardPage() {
       {/* Page Header — rótulo + display 40/300 (Stitch) */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <p className="rf-label text-[#A8B5B3] mb-2">
+          <p className="rf-label text-on-surface-variant mb-2">
             {isClientView ? "Resumo de resultados do site" : `Visão estratégica · ${data.site.slug}`}
           </p>
-          <h1 className="rf-display text-[#F4F7F6] mb-2">
-            {isClientView ? "Resumo de Resultados do Site" : "Painel Principal"}
+          <h1 className="rf-display text-on-surface mb-2">
+            {isClientView ? <>Resumo de <em className="accent-word">Resultados</em> do Site</> : <>Painel <em className="accent-word">Principal</em></>}
           </h1>
           <p className="text-[14px] text-sec">
             {isClientView
@@ -428,7 +428,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="px-3 py-1.5 rounded-full bg-[#1A2E36] border border-white/15 text-[12px] font-medium text-sec tabular-nums">
+          <span className="px-3 py-1.5 rounded-full bg-teal-mid border border-white/15 text-[12px] font-medium text-sec tabular-nums">
             Janela: 30 dias
           </span>
           {!isClientView && (
@@ -445,7 +445,7 @@ export default function DashboardPage() {
 
       {connectorHealth.length > 0 && (
         <div className="glass-surface rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-[#A8B5B3]">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">
             Fontes de dados
           </span>
           <HelpTooltip helpKey="conectores.saude" align="left" />
@@ -467,19 +467,19 @@ export default function DashboardPage() {
             className="lg:col-span-7 min-h-[340px]"
           >
             <div>
-              <p className="rf-label text-[#F4F7F6]/85 flex items-center gap-1.5">Cliques vindos do Google <HelpTooltip helpKey="painel.cliques" align="left" /></p>
-              <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
+              <p className="rf-label text-on-surface/85 flex items-center gap-1.5">Cliques vindos do Google <HelpTooltip helpKey="painel.cliques" align="left" /></p>
+              <div className="h-px w-12 bg-accent mt-2.5" />
               <div className="mt-5 flex flex-wrap items-baseline gap-3">
                 <StaleKpi health={gscHealth}>
-                  <span className="rf-kpi text-[#F4F7F6]">
+                  <span className="rf-kpi text-on-surface">
                     {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
                   </span>
-                  <span className="text-[13px] text-[#F4F7F6]/80">cliques orgânicos</span>
+                  <span className="text-[13px] text-on-surface/80">cliques orgânicos</span>
                 </StaleKpi>
                 {clicksDelta !== null && (
                   <span
-                    className={`inline-flex items-center rounded-full bg-[#0F1B1F]/70 border border-white/15 px-2.5 py-0.5 text-[13px] font-medium tabular-nums whitespace-nowrap ${
-                      clicksDelta >= 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"
+                    className={`inline-flex items-center rounded-full bg-surface/70 border border-white/15 px-2.5 py-0.5 text-[13px] font-medium tabular-nums whitespace-nowrap ${
+                      clicksDelta >= 0 ? "text-positive" : "text-accent-text"
                     }`}
                   >
                     {clicksDelta >= 0 ? "↑ +" : "↓ "}
@@ -488,19 +488,19 @@ export default function DashboardPage() {
                 )}
               </div>
               <div className={`mt-4 flex flex-wrap items-center gap-2.5 tabular-nums ${gscDown ? "hidden" : ""}`}>
-                <span className="inline-flex items-center rounded-full bg-[#0F1B1F]/55 border border-white/15 px-3.5 py-1 text-[13px] text-[#F4F7F6] whitespace-nowrap">
+                <span className="inline-flex items-center rounded-full bg-surface/55 border border-white/15 px-3.5 py-1 text-[13px] text-on-surface whitespace-nowrap">
                   Sem marca {data.metrics.brandSplit.nonBrandPct}%
                 </span>
-                <span className="inline-flex items-center rounded-full bg-[#0F1B1F]/55 border border-white/15 px-3.5 py-1 text-[13px] text-[#F4F7F6] whitespace-nowrap">
+                <span className="inline-flex items-center rounded-full bg-surface/55 border border-white/15 px-3.5 py-1 text-[13px] text-on-surface whitespace-nowrap">
                   Com marca {data.metrics.brandSplit.brandPct}%
                 </span>
               </div>
             </div>
             <div className="flex items-end justify-between gap-4">
-              <p className="text-[12px] text-[#F4F7F6]/75 max-w-[220px]">
+              <p className="text-[12px] text-on-surface/75 max-w-[220px]">
                 Tendência dos últimos 14 dias · série completa com marcos no painel 1 abaixo.
               </p>
-              <ClientSparkline values={sparklineClicks} id="lightboxSparkClicks" accent="#E8924A" />
+              <ClientSparkline values={sparklineClicks} id="lightboxSparkClicks" accent="#FF8A65" />
             </div>
           </LightBox>
 
@@ -509,39 +509,39 @@ export default function DashboardPage() {
             <article className="glass-2 rf-card flex-1 p-6 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-[16px] font-medium text-[#F4F7F6] flex items-center gap-1.5">Contatos gerados pelo site <HelpTooltip helpKey="painel.contatos" align="left" /></h2>
+                  <h2 className="text-[16px] font-medium text-on-surface flex items-center gap-1.5">Contatos gerados pelo site <HelpTooltip helpKey="painel.contatos" align="left" /></h2>
                   <Link
                     href="/dados#checklist-ga4"
                     title="Checklist de Confiabilidade GA4"
                     className={`text-[12px] font-medium tabular-nums whitespace-nowrap ${
-                      ga4FullyTrusted ? "text-[#7FB8C9]" : "text-[#F0A868]"
+                      ga4FullyTrusted ? "text-positive" : "text-accent-text"
                     }`}
                   >
                     GA4 {ga4CheckedCount}/{data.ga4Checklist.length}
                   </Link>
                 </div>
-                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                <div className="h-px w-12 bg-accent mt-2" />
                 <div className="mt-4 flex items-baseline gap-2.5">
                   <StaleKpi health={ga4Health}>
-                    <span className="rf-kpi text-[#F4F7F6]">
+                    <span className="rf-kpi text-on-surface">
                       {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
                     </span>
-                    <span className="text-[13px] text-[#F4F7F6]/80">contatos no período</span>
+                    <span className="text-[13px] text-on-surface/80">contatos no período</span>
                   </StaleKpi>
                 </div>
               </div>
               <div className={`mt-5 grid grid-cols-3 gap-3 pt-4 border-t border-white/10 tabular-nums ${ga4Down ? "hidden" : ""}`}>
                 <div>
-                  <div className="text-[13px] text-[#F4F7F6]/75">WhatsApp</div>
-                  <div className="text-[20px] text-[#F4F7F6] mt-0.5">{whatsappCount}</div>
+                  <div className="text-[13px] text-on-surface/75">WhatsApp</div>
+                  <div className="text-[20px] text-on-surface mt-0.5">{whatsappCount}</div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-[#F4F7F6]/75">Formulário</div>
-                  <div className="text-[20px] text-[#F4F7F6] mt-0.5">{formCount}</div>
+                  <div className="text-[13px] text-on-surface/75">Formulário</div>
+                  <div className="text-[20px] text-on-surface mt-0.5">{formCount}</div>
                 </div>
                 <div>
-                  <div className="text-[13px] text-[#F4F7F6]/75">Total</div>
-                  <div className="text-[20px] text-[#F0A868] mt-0.5">
+                  <div className="text-[13px] text-on-surface/75">Total</div>
+                  <div className="text-[20px] text-accent-text mt-0.5">
                     {data.metrics.contactEvents.total}
                   </div>
                 </div>
@@ -552,24 +552,24 @@ export default function DashboardPage() {
             <article className="glass-2 rf-card flex-1 p-6 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-[16px] font-medium text-[#F4F7F6] flex items-center gap-1.5">Sessões vindas de IAs <HelpTooltip helpKey="painel.sessoes-ia" align="left" /></h2>
-                  <span className="inline-flex items-center rounded-full bg-[#1A2E36] border border-[#7FB8C9]/40 px-2.5 py-0.5 text-[12px] font-medium text-[#7FB8C9]">
+                  <h2 className="text-[16px] font-medium text-on-surface flex items-center gap-1.5">Sessões vindas de IAs <HelpTooltip helpKey="painel.sessoes-ia" align="left" /></h2>
+                  <span className="inline-flex items-center rounded-full bg-teal-mid border border-positive/40 px-2.5 py-0.5 text-[12px] font-medium text-positive">
                     GEO
                   </span>
                 </div>
-                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                <div className="h-px w-12 bg-accent mt-2" />
               </div>
               <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
                 <StaleKpi health={ga4Health}>
-                  <span className="rf-kpi text-[#F4F7F6]">
+                  <span className="rf-kpi text-on-surface">
                     {data.metrics.aiSessions.totalSessions.toLocaleString("pt-BR")}
                   </span>
-                  <span className="text-[13px] text-[#F4F7F6]/80">sessões de ChatGPT, Gemini & cia.</span>
+                  <span className="text-[13px] text-on-surface/80">sessões de ChatGPT, Gemini & cia.</span>
                 </StaleKpi>
               </div>
-              <div className={`mt-3 flex items-center justify-between text-[13px] text-[#F4F7F6]/80 tabular-nums ${ga4Down ? "hidden" : ""}`}>
+              <div className={`mt-3 flex items-center justify-between text-[13px] text-on-surface/80 tabular-nums ${ga4Down ? "hidden" : ""}`}>
                 <span>{data.metrics.aiSessions.bySource.length} fontes de IA identificadas</span>
-                <span className="text-[#F0A868] whitespace-nowrap">
+                <span className="text-accent-text whitespace-nowrap">
                   {data.metrics.aiSessions.totalContacts} contatos
                 </span>
               </div>
@@ -587,15 +587,15 @@ export default function DashboardPage() {
           {/* Cadência Editorial */}
           <article className="lg:col-span-5 solid-panel rf-card p-6 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
+              <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface">
                 Cadência Editorial ({data.cadence.cadenceLabel}) <HelpTooltip helpKey="painel.cadencia" align="left" />
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6] tabular-nums">
+              <span className="px-2.5 py-0.5 rounded-full bg-primary text-[12px] font-medium text-on-surface tabular-nums">
                 30d
               </span>
             </div>
             <div className="flex items-baseline gap-2.5 tabular-nums">
-              <span className="text-[32px] leading-[36px] font-medium text-[#F4F7F6]">
+              <span className="text-[32px] leading-[36px] font-medium text-on-surface">
                 {String(data.cadence.postsLast30Days).padStart(2, "0")}
               </span>
               <span className="text-[13px] text-sec">posts publicados</span>
@@ -603,23 +603,23 @@ export default function DashboardPage() {
             <div className="text-[13px] text-sec flex flex-col gap-1">
               <span className="line-clamp-1">
                 Último:{" "}
-                <strong className="font-medium text-[#F4F7F6] tabular-nums">
+                <strong className="font-medium text-on-surface tabular-nums">
                   {formatShortDate(data.cadence.lastPublishedDate ?? "")}
                 </strong>{" "}
                 · {data.cadence.lastPublishedTitle ?? "Nenhum artigo"}
               </span>
               <span className="tabular-nums">
                 Pautas agendadas:{" "}
-                <strong className="font-medium text-[#F4F7F6]">
+                <strong className="font-medium text-on-surface">
                   {data.cadence.upcomingPlanned.length}
                 </strong>{" "}
                 · Caixa de Ideias:{" "}
-                <strong className="font-medium text-[#F4F7F6]">
+                <strong className="font-medium text-on-surface">
                   {data.cadence.ideasCount}
                 </strong>
               </span>
               {data.cadence.daysSinceLastPost !== null && data.cadence.daysSinceLastPost > 7 && (
-                <span className="text-[12px] font-medium text-[#F0A868] flex items-center gap-1.5 mt-0.5">
+                <span className="text-[12px] font-medium text-accent-text flex items-center gap-1.5 mt-0.5">
                   <Calendar className="h-3.5 w-3.5 shrink-0" />
                   Ritmo pausado há {data.cadence.daysSinceLastPost} dias
                 </span>
@@ -627,7 +627,7 @@ export default function DashboardPage() {
             </div>
             <Link
               href="/conteudo"
-              className="pt-2.5 border-t border-[rgba(255,255,255,0.10)] text-[12px] font-medium text-[#F0A868] hover:underline flex items-center justify-between"
+              className="pt-2.5 border-t border-[rgba(255,255,255,0.10)] text-[12px] font-medium text-accent-text hover:underline flex items-center justify-between"
             >
               <span>Abrir silos e pautas</span>
               <span>→</span>
@@ -637,14 +637,14 @@ export default function DashboardPage() {
           {/* Red Flags SEO/GEO — painel sólido mais escuro */}
           <article className="lg:col-span-4 solid-deep rf-card p-6 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6] flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-[#D77E36]" />
+              <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface flex items-center gap-2">
+                <ShieldAlert className="h-4 w-4 text-accent" />
                 <span>Red Flags SEO/GEO</span>
                 <HelpTooltip helpKey="painel.red-flags" align="left" />
               </h2>
               <Link
                 href="/auditoria"
-                className="text-[12px] font-medium text-[#F0A868] hover:underline shrink-0"
+                className="text-[12px] font-medium text-accent-text hover:underline shrink-0"
               >
                 Abrir /auditoria →
               </Link>
@@ -652,19 +652,19 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center gap-2 tabular-nums">
               <Link
                 href="/auditoria"
-                className="px-3 py-1.5 rounded-full bg-[#D77E36] text-[#141A1C] text-[13px] font-medium"
+                className="px-3 py-1.5 rounded-full bg-accent text-on-accent text-[13px] font-medium"
               >
                 Crítico · {data.auditSummary.critico}
               </Link>
               <Link
                 href="/auditoria"
-                className="px-3 py-1.5 rounded-full border border-[#D77E36] text-[#F0A868] text-[13px] font-medium"
+                className="px-3 py-1.5 rounded-full border border-accent text-accent-text text-[13px] font-medium"
               >
                 Alto · {data.auditSummary.alto}
               </Link>
               <Link
                 href="/auditoria"
-                className="px-3 py-1.5 rounded-full bg-[#3E7788] text-[#F4F7F6] text-[13px] font-medium"
+                className="px-3 py-1.5 rounded-full bg-outline text-on-surface text-[13px] font-medium"
               >
                 Médio · {data.auditSummary.medio}
               </Link>
@@ -677,13 +677,13 @@ export default function DashboardPage() {
               className="pt-2.5 border-t border-[rgba(255,255,255,0.10)] text-[12px] font-medium flex items-center justify-between gap-2 group tabular-nums"
             >
               <span className="inline-flex items-center gap-2 min-w-0">
-                <PlugZap className="h-3.5 w-3.5 text-[#F0A868] shrink-0" />
-                <span className="text-[#F4F7F6] truncate">Integrações GA4/GSC:</span>
+                <PlugZap className="h-3.5 w-3.5 text-accent-text shrink-0" />
+                <span className="text-on-surface truncate">Integrações GA4/GSC:</span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${
                     pendingIntegrations > 0
-                      ? "bg-[#D77E36]/20 border border-[#D77E36]/60 text-[#F6BA85]"
-                      : "bg-[#3E7788]/30 border border-[#3E7788] text-[#F4F7F6]"
+                      ? "bg-accent/20 border border-accent/60 text-accent-text-hover"
+                      : "bg-outline/30 border border-outline text-on-surface"
                   }`}
                 >
                   {pendingIntegrations > 0
@@ -691,21 +691,21 @@ export default function DashboardPage() {
                     : `${data.integrationsSummary?.resolved ?? 0}/${data.integrationsSummary?.total ?? 8} OK`}
                 </span>
               </span>
-              <span className="text-[#F0A868] group-hover:underline shrink-0">→</span>
+              <span className="text-accent-text group-hover:underline shrink-0">→</span>
             </Link>
           </article>
 
           {/* Marcos Históricos */}
           <article className="md:col-span-2 lg:col-span-3 solid-panel rf-card p-6 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6] flex items-center gap-2">
-                <Info className="h-4 w-4 text-[#3E7788]" />
+              <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface flex items-center gap-2">
+                <Info className="h-4 w-4 text-outline" />
                 <span>Marcos Históricos ({data.annotations.length})</span>
                 <HelpTooltip helpKey="painel.marcos" align="left" />
               </h2>
               <Link
                 href="/dados"
-                className="text-[12px] font-medium text-sec hover:text-[#F4F7F6]"
+                className="text-[12px] font-medium text-sec hover:text-on-surface"
               >
                 Editar
               </Link>
@@ -715,12 +715,12 @@ export default function DashboardPage() {
                 <li key={ann.id} className="flex items-center justify-between gap-3">
                   <span
                     className={`font-mono-code text-[12px] shrink-0 ${
-                      idx === 0 || ann.category === "coleta" ? "text-[#F0A868]" : "text-sec"
+                      idx === 0 || ann.category === "coleta" ? "text-accent-text" : "text-sec"
                     }`}
                   >
                     {formatShortDate(ann.event_date)}
                   </span>
-                  <span className="text-[#F4F7F6] truncate text-right">{ann.title}</span>
+                  <span className="text-on-surface truncate text-right">{ann.title}</span>
                 </li>
               ))}
             </ul>
@@ -732,12 +732,12 @@ export default function DashboardPage() {
       {!isClientView && data.site.commercial_alarm_text && (
         <div
           role="alert"
-          className="solid-panel border-l-[3px] border-l-[#D77E36] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="solid-panel border-l-[3px] border-l-accent px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div className="flex items-start sm:items-center gap-3 text-[13px]">
-            <AlertTriangle className="h-[18px] w-[18px] text-[#D77E36] shrink-0 mt-0.5 sm:mt-0" />
-            <p className="text-[#F4F7F6]">
-              <strong className="font-medium text-[#F0A868]">
+            <AlertTriangle className="h-[18px] w-[18px] text-accent shrink-0 mt-0.5 sm:mt-0" />
+            <p className="text-on-surface">
+              <strong className="font-medium text-accent-text">
                 Alerta comercial e de coleta:
               </strong>{" "}
               {data.site.commercial_alarm_text}
@@ -745,7 +745,7 @@ export default function DashboardPage() {
           </div>
           <Link
             href="/auditoria"
-            className="text-[13px] font-medium text-[#F0A868] hover:underline shrink-0"
+            className="text-[13px] font-medium text-accent-text hover:underline shrink-0"
           >
             Revisar ({data.auditSummary.totalOpen}) →
           </Link>
@@ -765,12 +765,12 @@ export default function DashboardPage() {
             className="lg:col-span-7 min-h-[340px]"
           >
             <div>
-              <p className="rf-label text-[#F4F7F6]/85">Site sem dados de tráfego</p>
-              <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
-              <h2 className="mt-5 text-[22px] leading-[28px] heading-tight text-[#F4F7F6] max-w-[460px]">
+              <p className="rf-label text-on-surface/85">Site sem dados de tráfego</p>
+              <div className="h-px w-12 bg-accent mt-2.5" />
+              <h2 className="mt-5 text-[22px] leading-[28px] heading-tight text-on-surface max-w-[460px]">
                 Aguardando conexão das APIs (GA4 / Search Console) ou CSVs
               </h2>
-              <p className="mt-3 text-[14px] text-[#F4F7F6]/80 leading-relaxed max-w-[460px]">
+              <p className="mt-3 text-[14px] text-on-surface/80 leading-relaxed max-w-[460px]">
                 Nenhum número de tráfego ou conversão é inventado. Conecte as APIs gratuitas no
                 Onboarding guiado, importe CSVs manuais ou carregue o conjunto de demonstração
                 sinalizado.
@@ -799,7 +799,7 @@ export default function DashboardPage() {
                     onClick={() => void handleDemoAction("load")}
                     className="btn-secondary h-10 px-5 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
-                    <FlaskConical className="h-4 w-4 text-[#F0A868]" />
+                    <FlaskConical className="h-4 w-4 text-accent-text" />
                     <span>{busyDemo ? "Carregando..." : "Carregar demo (fictício)"}</span>
                   </button>
                 </>
@@ -810,12 +810,12 @@ export default function DashboardPage() {
           {/* Sólido profundo: o que já existe de verdade neste site */}
           <article className="solid-deep lg:col-span-5 rounded-[20px] p-6 sm:p-7 flex flex-col gap-5">
             <div>
-              <p className="rf-label text-[#A8B5B3]">Já disponível neste site</p>
+              <p className="rf-label text-on-surface-variant">Já disponível neste site</p>
               <p className="text-[13px] text-sec mt-2">
                 Dados editoriais e de auditoria que não dependem do GA4 nem do Search Console.
               </p>
             </div>
-            <ul className="flex flex-col divide-y divide-white/10 text-[14px] text-[#F4F7F6] tabular-nums">
+            <ul className="flex flex-col divide-y divide-white/10 text-[14px] text-on-surface tabular-nums">
               {[
                 { label: "Marcos históricos", value: data.annotations.length, href: "/dados" },
                 { label: "Achados de auditoria abertos", value: data.auditSummary.totalOpen, href: "/auditoria" },
@@ -835,10 +835,10 @@ export default function DashboardPage() {
                   {isAdmin ? (
                     <Link
                       href={item.href}
-                      className="flex items-baseline justify-between gap-3 hover:text-[#F0A868] transition-colors"
+                      className="flex items-baseline justify-between gap-3 hover:text-accent-text transition-colors"
                     >
                       <span>{item.label}</span>
-                      <span className="text-[#F4F7F6] font-medium shrink-0">{item.value} →</span>
+                      <span className="text-on-surface font-medium shrink-0">{item.value} →</span>
                     </Link>
                   ) : (
                     <span className="flex items-baseline justify-between gap-3">
@@ -866,25 +866,25 @@ export default function DashboardPage() {
               className="lg:col-span-7 min-h-[300px]"
             >
               <div>
-                <p className="rf-label text-[#F4F7F6]/85 flex items-center gap-1.5">Cliques vindos do Google <HelpTooltip helpKey="painel.cliques" align="left" /></p>
-                <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
-                <p className="text-[13px] text-[#F4F7F6]/80 mt-3">
+                <p className="rf-label text-on-surface/85 flex items-center gap-1.5">Cliques vindos do Google <HelpTooltip helpKey="painel.cliques" align="left" /></p>
+                <div className="h-px w-12 bg-accent mt-2.5" />
+                <p className="text-[13px] text-on-surface/80 mt-3">
                   Visitas orgânicas recebidas nos últimos 30 dias
                 </p>
                 <div className="mt-4 flex flex-wrap items-baseline gap-3 tabular-nums">
                   <StaleKpi health={gscHealth}>
-                    <span className="rf-kpi text-[#F4F7F6]">
+                    <span className="rf-kpi text-on-surface">
                       {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
                     </span>
-                    <span className="text-[13px] text-[#F4F7F6]/80">visitas</span>
+                    <span className="text-[13px] text-on-surface/80">visitas</span>
                   </StaleKpi>
                 </div>
               </div>
               <div className="flex items-end justify-between gap-4">
                 {clicksDelta !== null ? (
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full bg-[#0F1B1F]/70 border border-white/15 px-3 py-1 text-[13px] font-medium tabular-nums ${
-                      clicksDelta >= 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"
+                    className={`inline-flex items-center gap-1 rounded-full bg-surface/70 border border-white/15 px-3 py-1 text-[13px] font-medium tabular-nums ${
+                      clicksDelta >= 0 ? "text-positive" : "text-accent-text"
                     }`}
                   >
                     {clicksDelta >= 0 ? (
@@ -897,26 +897,26 @@ export default function DashboardPage() {
                       : `${clicksDelta.toFixed(1).replace(".", ",")}% vs período anterior`}
                   </span>
                 ) : (
-                  <span className="text-[12px] text-[#F4F7F6]/75">
+                  <span className="text-[12px] text-on-surface/75">
                     Sem período anterior para comparar.
                   </span>
                 )}
-                <ClientSparkline values={sparklineClicks} id="clientSparkClicks" accent="#E8924A" />
+                <ClientSparkline values={sparklineClicks} id="clientSparkClicks" accent="#FF8A65" />
               </div>
             </LightBox>
 
             {/* Vidro 2.0: Contatos (só dados reais do GA4 — sem série inventada) */}
             <article className="glass-2 rf-card lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-6">
               <div>
-                <h2 className="text-[16px] font-medium text-[#F4F7F6] flex items-center gap-1.5">Contatos gerados pelo site <HelpTooltip helpKey="painel.contatos" align="left" /></h2>
-                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                <h2 className="text-[16px] font-medium text-on-surface flex items-center gap-1.5">Contatos gerados pelo site <HelpTooltip helpKey="painel.contatos" align="left" /></h2>
+                <div className="h-px w-12 bg-accent mt-2" />
                 <p className="text-[13px] text-sec mt-3">Cliques no WhatsApp e envios de formulário</p>
                 <div className="mt-4 flex items-baseline gap-2.5 tabular-nums">
                   <StaleKpi health={ga4Health}>
-                    <span className="rf-kpi text-[#F0A868]">
+                    <span className="rf-kpi text-accent-text">
                       {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
                     </span>
-                    <span className="text-[13px] text-[#F4F7F6]/80">contatos</span>
+                    <span className="text-[13px] text-on-surface/80">contatos</span>
                   </StaleKpi>
                 </div>
               </div>
@@ -928,24 +928,24 @@ export default function DashboardPage() {
                     aria-label={`${whatsappCount} pelo WhatsApp e ${Math.max(0, formCount)} por formulário`}
                   >
                     <div
-                      className="h-full bg-[#3E7788]"
+                      className="h-full bg-outline"
                       style={{ width: `${(whatsappCount / data.metrics.contactEvents.total) * 100}%` }}
                     />
-                    <div className="h-full bg-[#D77E36] flex-1" />
+                    <div className="h-full bg-accent flex-1" />
                   </div>
                 )}
                 <div className="flex items-center justify-between text-[13px]">
-                  <span className="inline-flex items-center gap-1.5 text-[#F4F7F6]">
-                    <span className="h-2 w-2 rounded-full bg-[#3E7788]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 text-on-surface">
+                    <span className="h-2 w-2 rounded-full bg-outline" aria-hidden="true" />
                     WhatsApp {whatsappCount}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-[#F4F7F6]">
-                    <span className="h-2 w-2 rounded-full bg-[#D77E36]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 text-on-surface">
+                    <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
                     Formulários {Math.max(0, formCount)}
                   </span>
                 </div>
                 {!ga4FullyTrusted && (
-                  <span className="text-[12px] text-[#F0A868] inline-flex items-center gap-1.5">
+                  <span className="text-[12px] text-accent-text inline-flex items-center gap-1.5">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                     Coleta GA4 em validação ({ga4CheckedCount}/{data.ga4Checklist.length})
                   </span>
@@ -961,7 +961,7 @@ export default function DashboardPage() {
           >
             <article className="solid-deep lg:col-span-5 rounded-[20px] p-6 sm:p-7 flex flex-col gap-5">
               <div>
-                <p className="rf-label text-[#A8B5B3] flex items-center gap-1.5">Páginas novas no Google <HelpTooltip helpKey="painel.paginas-novas" align="left" /></p>
+                <p className="rf-label text-on-surface-variant flex items-center gap-1.5">Páginas novas no Google <HelpTooltip helpKey="painel.paginas-novas" align="left" /></p>
                 <p className="text-[13px] text-sec mt-2">
                   Conteúdos que começaram a aparecer nas buscas
                 </p>
@@ -972,7 +972,7 @@ export default function DashboardPage() {
                   Nenhuma página estreante identificada nesta comparação de períodos.
                 </p>
               ) : (
-                <ol className="flex flex-col divide-y divide-white/10 text-[14px] text-[#F4F7F6] tabular-nums">
+                <ol className="flex flex-col divide-y divide-white/10 text-[14px] text-on-surface tabular-nums">
                   {data.metrics.firstImpressionPages.slice(0, 4).map((p, i) => (
                     <li
                       key={p.pagePath}
@@ -980,7 +980,7 @@ export default function DashboardPage() {
                       title={p.pagePath}
                     >
                       <span className="truncate">
-                        <span className="text-[#A8B5B3] mr-2">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="text-on-surface-variant mr-2">{String(i + 1).padStart(2, "0")}</span>
                         {p.postTitle ?? p.pagePath}
                       </span>
                       <span className="text-[12px] text-sec shrink-0">{p.clicks} visitas</span>
@@ -992,13 +992,13 @@ export default function DashboardPage() {
 
             <article className="solid-panel lg:col-span-7 p-6 sm:p-7 flex flex-col gap-5">
               <div>
-                <p className="rf-label text-[#A8B5B3] flex items-center gap-1.5">Páginas que mais cresceram e caíram <HelpTooltip helpKey="painel.altas-quedas" align="left" /></p>
+                <p className="rf-label text-on-surface-variant flex items-center gap-1.5">Páginas que mais cresceram e caíram <HelpTooltip helpKey="painel.altas-quedas" align="left" /></p>
                 <p className="text-[13px] text-sec mt-2">Variação de visitas vindas do Google</p>
                 {gscDown && <StaleKpi health={gscHealth} className="mt-3">{null}</StaleKpi>}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 tabular-nums">
                 <div className="flex flex-col gap-2.5">
-                  <span className="text-[12px] font-medium text-[#7FB8C9] flex items-center gap-1.5">
+                  <span className="text-[12px] font-medium text-positive flex items-center gap-1.5">
                     <TrendingUp className="h-3.5 w-3.5" />
                     Em alta
                   </span>
@@ -1008,17 +1008,17 @@ export default function DashboardPage() {
                     data.metrics.pageMovers.risers.slice(0, 3).map((r) => (
                       <p
                         key={r.pagePath}
-                        className="text-[13px] text-[#F4F7F6] flex items-baseline justify-between gap-2"
+                        className="text-[13px] text-on-surface flex items-baseline justify-between gap-2"
                         title={r.pagePath}
                       >
                         <span className="truncate">{r.postTitle ?? r.pagePath}</span>
-                        <span className="text-[#7FB8C9] font-medium shrink-0">+{r.deltaClicks}</span>
+                        <span className="text-positive font-medium shrink-0">+{r.deltaClicks}</span>
                       </p>
                     ))
                   )}
                 </div>
                 <div className="flex flex-col gap-2.5">
-                  <span className="text-[12px] font-medium text-[#F0A868] flex items-center gap-1.5">
+                  <span className="text-[12px] font-medium text-accent-text flex items-center gap-1.5">
                     <ArrowDownRight className="h-3.5 w-3.5" />
                     Em queda
                   </span>
@@ -1028,11 +1028,11 @@ export default function DashboardPage() {
                     data.metrics.pageMovers.fallers.slice(0, 3).map((f) => (
                       <p
                         key={f.pagePath}
-                        className="text-[13px] text-[#F4F7F6] flex items-baseline justify-between gap-2"
+                        className="text-[13px] text-on-surface flex items-baseline justify-between gap-2"
                         title={f.pagePath}
                       >
                         <span className="truncate">{f.postTitle ?? f.pagePath}</span>
-                        <span className="text-[#F0A868] font-medium shrink-0">{f.deltaClicks}</span>
+                        <span className="text-accent-text font-medium shrink-0">{f.deltaClicks}</span>
                       </p>
                     ))
                   )}
@@ -1050,7 +1050,7 @@ export default function DashboardPage() {
             <section className="lg:col-span-7 solid-panel p-6 flex flex-col gap-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
+                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface">
                     1. Cliques orgânicos <HelpTooltip helpKey="painel.cliques" align="left" />
                   </h2>
                   <p className="text-[13px] text-sec">
@@ -1058,13 +1058,13 @@ export default function DashboardPage() {
                   </p>
                 </div>
                 <div className="text-right tabular-nums shrink-0">
-                  <span className="text-[26px] leading-[30px] font-medium text-[#F4F7F6]">
+                  <span className="text-[26px] leading-[30px] font-medium text-on-surface">
                     {data.metrics.totalOrganicClicks.toLocaleString("pt-BR")}
                   </span>
                   {clicksDelta !== null && (
                     <span
                       className={`block text-[12px] font-medium ${
-                        clicksDelta >= 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"
+                        clicksDelta >= 0 ? "text-positive" : "text-accent-text"
                       }`}
                     >
                       {clicksDelta > 0
@@ -1082,10 +1082,10 @@ export default function DashboardPage() {
               />
 
               {noiseAnnotations.length > 0 && (
-                <div className="px-3.5 py-2.5 rounded-lg glass-tile border-l-2 border-l-[#D77E36] text-[12px] text-sec flex items-start gap-2">
-                  <CircleAlert className="h-4 w-4 text-[#D77E36] shrink-0 mt-0.5" />
+                <div className="px-3.5 py-2.5 rounded-lg glass-tile border-l-2 border-l-accent text-[12px] text-sec flex items-start gap-2">
+                  <CircleAlert className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                   <span>
-                    <strong className="font-medium text-[#F4F7F6]">Nota de coleta:</strong>{" "}
+                    <strong className="font-medium text-on-surface">Nota de coleta:</strong>{" "}
                     {noiseAnnotations
                       .map((a) => `${formatDateBr(a.event_date)} — ${a.description}`)
                       .join(" | ")}
@@ -1098,14 +1098,14 @@ export default function DashboardPage() {
                   {data.annotations.map((ann) => (
                     <div key={ann.id} className="rounded-lg glass-tile px-3 py-2 text-[12px]">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="font-mono-code font-medium text-[#F0A868]">
+                        <span className="font-mono-code font-medium text-accent-text">
                           {formatShortDate(ann.event_date)}
                         </span>
-                        <span className="uppercase text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[#234048] text-[#F4F7F6]">
+                        <span className="uppercase text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-primary text-on-surface">
                           {ann.category}
                         </span>
                       </div>
-                      <p className="text-[#F4F7F6] mt-1 line-clamp-1">{ann.title}</p>
+                      <p className="text-on-surface mt-1 line-clamp-1">{ann.title}</p>
                     </div>
                   ))}
                 </div>
@@ -1115,7 +1115,7 @@ export default function DashboardPage() {
             {/* Metric 2: Cliques sem marca vs. com marca */}
             <section className="lg:col-span-5 solid-panel p-6 flex flex-col justify-between gap-4">
               <div>
-                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
+                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface">
                   2. Cliques sem marca vs. com marca <HelpTooltip helpKey="painel.marca" align="left" />
                 </h2>
                 <p className="text-[13px] text-sec">
@@ -1126,7 +1126,7 @@ export default function DashboardPage() {
               <div className="grid grid-cols-2 gap-4 tabular-nums">
                 <div className="p-4 rounded-xl glass-tile">
                   <span className="text-[12px] font-medium text-sec">Sem marca</span>
-                  <p className="text-[28px] leading-[32px] font-medium text-[#F4F7F6] mt-1">
+                  <p className="text-[28px] leading-[32px] font-medium text-on-surface mt-1">
                     {data.metrics.brandSplit.nonBrandClicks.toLocaleString("pt-BR")}
                   </p>
                   <span className="text-[12px] text-sec">
@@ -1134,8 +1134,8 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <div className="p-4 rounded-xl glass-tile">
-                  <span className="text-[12px] font-medium text-[#F0A868]">Com marca</span>
-                  <p className="text-[28px] leading-[32px] font-medium text-[#F4F7F6] mt-1">
+                  <span className="text-[12px] font-medium text-accent-text">Com marca</span>
+                  <p className="text-[28px] leading-[32px] font-medium text-on-surface mt-1">
                     {data.metrics.brandSplit.brandClicks.toLocaleString("pt-BR")}
                   </p>
                   <span className="text-[12px] text-sec">
@@ -1147,12 +1147,12 @@ export default function DashboardPage() {
               <div className="flex flex-col gap-2">
                 <div className="w-full h-3 rounded-full overflow-hidden flex bg-[rgba(255,255,255,0.08)]">
                   <div
-                    className="h-full bg-[#3E7788] transition-all"
+                    className="h-full bg-outline transition-all"
                     style={{ width: `${data.metrics.brandSplit.nonBrandPct}%` }}
                     title={`Sem marca: ${data.metrics.brandSplit.nonBrandPct}%`}
                   />
                   <div
-                    className="h-full bg-[#D77E36] transition-all"
+                    className="h-full bg-accent transition-all"
                     style={{ width: `${data.metrics.brandSplit.brandPct}%` }}
                     title={`Com marca: ${data.metrics.brandSplit.brandPct}%`}
                   />
@@ -1165,7 +1165,7 @@ export default function DashboardPage() {
 
               <div className="pt-3 border-t border-[rgba(255,255,255,0.08)] flex flex-col gap-1.5">
                 <span className="text-[12px] font-medium text-sec">Regex ativa</span>
-                <span className="font-mono-code text-[12px] px-3 py-1.5 rounded-full glass-tile text-[#F4F7F6] self-start break-all">
+                <span className="font-mono-code text-[12px] px-3 py-1.5 rounded-full glass-tile text-on-surface self-start break-all">
                   /{data.site.brand_regex}/i
                 </span>
               </div>
@@ -1178,7 +1178,7 @@ export default function DashboardPage() {
             <section className="lg:col-span-7 solid-panel p-6 flex flex-col gap-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
+                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface">
                     3. Consultas em posição {oppRange === "8-20" ? "8 a 20" : "4 a 15"} <HelpTooltip helpKey="painel.oportunidades" align="left" />
                   </h2>
                   <p className="text-[13px] text-sec">
@@ -1191,8 +1191,8 @@ export default function DashboardPage() {
                     onClick={() => setOppRange("8-20")}
                     className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
                       oppRange === "8-20"
-                        ? "bg-[#234048] text-[#F4F7F6]"
-                        : "text-sec hover:text-[#F4F7F6]"
+                        ? "bg-primary text-on-surface"
+                        : "text-sec hover:text-on-surface"
                     }`}
                   >
                     Pos 8–20
@@ -1202,8 +1202,8 @@ export default function DashboardPage() {
                     onClick={() => setOppRange("4-15")}
                     className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
                       oppRange === "4-15"
-                        ? "bg-[#234048] text-[#F4F7F6]"
-                        : "text-sec hover:text-[#F4F7F6]"
+                        ? "bg-primary text-on-surface"
+                        : "text-sec hover:text-on-surface"
                     }`}
                   >
                     Pos 4–15
@@ -1257,16 +1257,16 @@ export default function DashboardPage() {
                             key={q.query}
                             className="table-row-48 hover:bg-white/[0.03] transition-colors"
                           >
-                            <td className="py-2 pr-3 text-[#F4F7F6]">{q.query}</td>
+                            <td className="py-2 pr-3 text-on-surface">{q.query}</td>
                             <td className="py-2 px-3 text-right">
-                              <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] font-medium text-[#F4F7F6]">
+                              <span className="px-2.5 py-0.5 rounded-full bg-primary text-[12px] font-medium text-on-surface">
                                 {q.position.toFixed(1).replace(".", ",")}
                               </span>
                             </td>
                             <td className="py-2 px-3 text-right text-sec">
                               {q.impressions.toLocaleString("pt-BR")}
                             </td>
-                            <td className="py-2 px-3 text-right text-[#F4F7F6]">{q.clicks}</td>
+                            <td className="py-2 px-3 text-right text-on-surface">{q.clicks}</td>
                             <td className="py-2 pl-3 text-right whitespace-nowrap">
                               <Link
                                 href={`/conteudo?${qs.toString()}#motor-multicanal`}
@@ -1288,7 +1288,7 @@ export default function DashboardPage() {
             <section className="lg:col-span-5 solid-panel p-6 flex flex-col gap-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
+                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface">
                     4. Posição das consultas-alvo <HelpTooltip helpKey="painel.posicao-alvo" align="left" />
                   </h2>
                   <p className="text-[13px] text-sec">
@@ -1297,7 +1297,7 @@ export default function DashboardPage() {
                 </div>
                 <Link
                   href="/dados"
-                  className="text-[12px] font-medium text-[#F0A868] hover:underline shrink-0"
+                  className="text-[12px] font-medium text-accent-text hover:underline shrink-0"
                 >
                   Editar lista →
                 </Link>
@@ -1335,20 +1335,20 @@ export default function DashboardPage() {
                           key={tq.id}
                           className="table-row-48 hover:bg-white/[0.03] transition-colors"
                         >
-                          <td className="py-2 pr-2 text-[#F4F7F6]">{tq.query}</td>
+                          <td className="py-2 pr-2 text-on-surface">{tq.query}</td>
                           <td className="py-2 px-2 text-sec">{tq.siloName ?? "—"}</td>
-                          <td className="py-2 px-2 text-right text-[#F4F7F6]">
+                          <td className="py-2 px-2 text-right text-on-surface">
                             {tq.position !== null ? (
                               tq.position.toFixed(1).replace(".", ",")
                             ) : (
-                              <span className="text-[#A8B5B3]">—</span>
+                              <span className="text-on-surface-variant">—</span>
                             )}
                           </td>
                           <td className="py-2 px-2 text-right font-medium whitespace-nowrap">
                             {posDiff !== null && posDiff !== 0 ? (
                               <span
                                 className={
-                                  posDiff > 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"
+                                  posDiff > 0 ? "text-positive" : "text-accent-text"
                                 }
                               >
                                 {posDiff > 0
@@ -1356,10 +1356,10 @@ export default function DashboardPage() {
                                   : `↓ ${posDiff.toFixed(1).replace(".", ",")}`}
                               </span>
                             ) : (
-                              <span className="text-[#A8B5B3]">—</span>
+                              <span className="text-on-surface-variant">—</span>
                             )}
                           </td>
-                          <td className="py-2 pl-2 text-right text-[#F4F7F6]">
+                          <td className="py-2 pl-2 text-right text-on-surface">
                             {tq.clicks !== null ? tq.clicks : "—"}
                           </td>
                         </tr>
@@ -1397,15 +1397,15 @@ export default function DashboardPage() {
                     onClick={() => setPageTab(t.id)}
                     className={`relative -mb-px px-5 rounded-t-[12px] border text-[13px] font-medium inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors duration-150 ${
                       active
-                        ? "z-10 py-3 bg-[#0F1B1F] border-white/[.12] border-b-[#0F1B1F] text-[#F4F7F6]"
-                        : "py-2.5 bg-[#0B1417] border-white/[.06] text-sec hover:text-[#F4F7F6]"
+                        ? "z-10 py-3 bg-surface border-white/[.12] border-b-surface text-on-surface"
+                        : "py-2.5 bg-surface-deep border-white/[.06] text-sec hover:text-on-surface"
                     }`}
                   >
-                    {active && <span className="absolute top-0 left-4 right-4 h-[2px] rounded-b bg-[#D77E36]" aria-hidden="true" />}
+                    {active && <span className="absolute top-0 left-4 right-4 h-[2px] rounded-b bg-accent" aria-hidden="true" />}
                     <span>{t.label}</span>
                     <span
                       className={`px-1.5 rounded-full text-[11px] tabular-nums ${
-                        active ? "bg-[#234048] text-[#F4F7F6]" : "bg-white/[.06]"
+                        active ? "bg-primary text-on-surface" : "bg-white/[.06]"
                       }`}
                     >
                       {t.count}
@@ -1419,10 +1419,10 @@ export default function DashboardPage() {
               role="tabpanel"
               id="page-panel"
               aria-labelledby={`page-tab-${pageTab}`}
-              className="bg-[#0F1B1F] border border-white/[.12] rounded-[14px] shadow-[0_12px_40px_rgba(0,0,0,.35)] p-6 flex flex-col gap-4"
+              className="bg-surface border border-white/[.12] rounded-[14px] shadow-[0_12px_40px_rgba(0,0,0,.35)] p-6 flex flex-col gap-4"
             >
               <div>
-                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
+                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface">
                   {pageTab === "ctr"
                     ? "CTR em páginas com alta impressão"
                     : pageTab === "movers"
@@ -1432,7 +1432,7 @@ export default function DashboardPage() {
                 </h2>
                 <p className="text-[13px] text-sec">
                   {pageTab === "ctr"
-                    ? "Baixo CTR (<2%) destacado em âmbar suave"
+                    ? "Baixo CTR (<2%) destacado em pêssego suave"
                     : pageTab === "movers"
                       ? "Variação de cliques vs período anterior"
                       : "URLs recém-visíveis no Google"}
@@ -1470,13 +1470,13 @@ export default function DashboardPage() {
                       data.metrics.highImpressionCtrPages.map((p) => {
                         const lowCtr = p.ctr < 0.02;
                         return (
-                          <tr key={p.pagePath} className={`table-row-48 ${lowCtr ? "bg-[rgba(215,126,54,0.10)]" : ""}`}>
+                          <tr key={p.pagePath} className={`table-row-48 ${lowCtr ? "bg-warning/10" : ""}`}>
                             <td className="py-2.5 px-3 max-w-0 w-full" title={p.postTitle ?? p.pagePath}>
-                              <span className="font-mono-code text-[12px] text-[#F4F7F6] block truncate">{p.pagePath}</span>
+                              <span className="font-mono-code text-[12px] text-on-surface block truncate">{p.pagePath}</span>
                               {p.postTitle && <span className="text-[11px] text-sec block truncate">{p.postTitle}</span>}
                             </td>
                             <td className="py-2.5 px-3 text-right text-sec">{p.impressions.toLocaleString("pt-BR")}</td>
-                            <td className={`py-2.5 px-3 text-right font-medium ${lowCtr ? "text-[#F0A868]" : "text-[#F4F7F6]"}`}>
+                            <td className={`py-2.5 px-3 text-right font-medium ${lowCtr ? "text-warning" : "text-on-surface"}`}>
                               {formatPct(p.ctr)}
                             </td>
                           </tr>
@@ -1490,13 +1490,13 @@ export default function DashboardPage() {
                       ].map((r) => (
                         <tr key={`${r.up ? "u" : "d"}-${r.pagePath}`} className="table-row-48">
                           <td className="py-2.5 px-3 max-w-0 w-full" title={r.postTitle ?? r.pagePath}>
-                            <span className="font-mono-code text-[12px] text-[#F4F7F6] block truncate">{r.pagePath}</span>
+                            <span className="font-mono-code text-[12px] text-on-surface block truncate">{r.pagePath}</span>
                             {r.postTitle && <span className="text-[11px] text-sec block truncate">{r.postTitle}</span>}
                           </td>
-                          <td className={`py-2.5 px-3 text-[12px] font-medium ${r.up ? "text-[#7FB8C9]" : "text-[#F0A868]"}`}>
+                          <td className={`py-2.5 px-3 text-[12px] font-medium ${r.up ? "text-positive" : "text-accent-text"}`}>
                             {r.up ? "↑ Alta" : "↓ Queda"}
                           </td>
-                          <td className={`py-2.5 px-3 text-right font-medium ${r.up ? "text-[#7FB8C9]" : "text-[#F0A868]"}`}>
+                          <td className={`py-2.5 px-3 text-right font-medium ${r.up ? "text-positive" : "text-accent-text"}`}>
                             {r.up ? "+" : ""}
                             {r.deltaClicks}
                           </td>
@@ -1507,11 +1507,11 @@ export default function DashboardPage() {
                       data.metrics.firstImpressionPages.map((p) => (
                         <tr key={p.pagePath} className="table-row-48">
                           <td className="py-2.5 px-3 max-w-0 w-full" title={p.postTitle ?? p.pagePath}>
-                            <span className="font-mono-code text-[12px] text-[#F4F7F6] block truncate">{p.pagePath}</span>
+                            <span className="font-mono-code text-[12px] text-on-surface block truncate">{p.pagePath}</span>
                             {p.postTitle && <span className="text-[11px] text-sec block truncate">{p.postTitle}</span>}
                           </td>
                           <td className="py-2.5 px-3 text-[12px] text-sec truncate">{p.siloName ?? "—"}</td>
-                          <td className="py-2.5 px-3 text-right font-medium text-[#F4F7F6]">{p.clicks}</td>
+                          <td className="py-2.5 px-3 text-right font-medium text-on-surface">{p.clicks}</td>
                           <td className="py-2.5 px-3 text-right text-sec">{p.impressions.toLocaleString("pt-BR")}</td>
                         </tr>
                       ))}
@@ -1540,12 +1540,12 @@ export default function DashboardPage() {
             <section className="lg:col-span-5 solid-panel p-6 flex flex-col gap-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
+                  <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface">
                     8. Eventos de contato (GA4) <HelpTooltip helpKey="painel.contatos" align="left" />
                   </h2>
                   <p className="text-[13px] text-sec">Conversões registradas no período</p>
                 </div>
-                <span className="text-[28px] leading-[32px] font-medium text-[#F0A868] tabular-nums">
+                <span className="text-[28px] leading-[32px] font-medium text-accent-text tabular-nums">
                   {data.metrics.contactEvents.total.toLocaleString("pt-BR")}
                 </span>
               </div>
@@ -1553,8 +1553,8 @@ export default function DashboardPage() {
               <div
                 className={`px-3.5 py-2.5 rounded-lg border flex items-center justify-between gap-2 text-[12px] ${
                   ga4FullyTrusted
-                    ? "border-[#3E7788] bg-[#3E7788]/15 text-[#7FB8C9]"
-                    : "border-[#D77E36] bg-[rgba(215,126,54,0.10)] text-[#F0A868]"
+                    ? "border-outline bg-outline/15 text-positive"
+                    : "border-accent bg-warning/10 text-accent-text"
                 }`}
               >
                 <span className="font-medium inline-flex items-center gap-1.5">
@@ -1568,7 +1568,7 @@ export default function DashboardPage() {
                 </span>
                 <Link
                   href="/dados#checklist-ga4"
-                  className="text-[#F4F7F6] hover:underline shrink-0"
+                  className="text-on-surface hover:underline shrink-0"
                 >
                   Abrir
                 </Link>
@@ -1586,8 +1586,8 @@ export default function DashboardPage() {
                     >
                       {ev.eventName}
                     </span>
-                    <span className="text-[22px] font-medium text-[#F4F7F6]">{ev.count}</span>
-                    <span className="text-[11px] text-[#A8B5B3] truncate">{ev.label}</span>
+                    <span className="text-[22px] font-medium text-on-surface">{ev.count}</span>
+                    <span className="text-[11px] text-on-surface-variant truncate">{ev.label}</span>
                   </div>
                 ))}
               </div>
@@ -1596,7 +1596,7 @@ export default function DashboardPage() {
             {/* Metric 9: Contato por página de entrada */}
             <section className="lg:col-span-7 solid-panel p-6 flex flex-col gap-4">
               <div>
-                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
+                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface">
                   9. Contato por página de entrada <HelpTooltip helpKey="painel.contato-por-pagina" align="left" />
                 </h2>
                 <p className="text-[13px] text-sec">
@@ -1628,7 +1628,7 @@ export default function DashboardPage() {
                         className="table-row-48 hover:bg-white/[0.03] transition-colors"
                       >
                         <td className="py-2 pr-3">
-                          <span className="font-mono-code text-[12px] text-[#F4F7F6] block">
+                          <span className="font-mono-code text-[12px] text-on-surface block">
                             {row.landingPage}
                           </span>
                           {row.postTitle && (
@@ -1637,13 +1637,13 @@ export default function DashboardPage() {
                             </span>
                           )}
                         </td>
-                        <td className="py-2 px-3 text-right text-[#F4F7F6]">
+                        <td className="py-2 px-3 text-right text-on-surface">
                           {row.cliqueWhatsapp}
                         </td>
-                        <td className="py-2 px-3 text-right text-[#F4F7F6]">
+                        <td className="py-2 px-3 text-right text-on-surface">
                           {row.generateLead + row.leadContatoSite}
                         </td>
-                        <td className="py-2 pl-3 text-right font-medium text-[#F0A868]">
+                        <td className="py-2 pl-3 text-right font-medium text-accent-text">
                           {row.total}
                         </td>
                       </tr>
@@ -1658,7 +1658,7 @@ export default function DashboardPage() {
           <section className="solid-panel p-6 flex flex-col gap-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-[#F4F7F6]">
+                <h2 className="text-[18px] leading-[26px] font-normal tracking-[-0.2px] text-on-surface">
                   10. Sessões vindas de IAs (GEO) <HelpTooltip helpKey="painel.sessoes-ia" align="left" />
                 </h2>
                 <p className="text-[13px] text-sec">
@@ -1666,10 +1666,10 @@ export default function DashboardPage() {
                 </p>
               </div>
               <div className="text-right tabular-nums shrink-0">
-                <span className="text-[26px] leading-[30px] font-medium text-[#F4F7F6] block">
+                <span className="text-[26px] leading-[30px] font-medium text-on-surface block">
                   {data.metrics.aiSessions.totalSessions.toLocaleString("pt-BR")}
                 </span>
-                <span className="text-[12px] text-[#F0A868]">
+                <span className="text-[12px] text-accent-text">
                   {data.metrics.aiSessions.totalContacts} contatos
                 </span>
               </div>
@@ -1682,19 +1682,19 @@ export default function DashboardPage() {
 
               <div className="lg:col-span-5 flex flex-col gap-3">
                 <div className="p-3.5 rounded-xl glass-tile text-[13px] text-sec flex items-start gap-2.5">
-                  <MessageSquare className="h-4 w-4 text-[#D77E36] shrink-0 mt-0.5" />
+                  <MessageSquare className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                   <span>
-                    <strong className="font-medium text-[#F4F7F6]">Nota de medição:</strong>{" "}
+                    <strong className="font-medium text-on-surface">Nota de medição:</strong>{" "}
                     tráfego de apps mobile de IA chega sem referrer e cai em{" "}
-                    <em className="text-[#F4F7F6]">Direto</em> no GA4 — este painel mostra o piso
+                    <em className="text-on-surface">Direto</em> no GA4 — este painel mostra o piso
                     observável via web.
                   </span>
                 </div>
 
                 {data.metrics.aiSessions.searchAppearance.length > 0 && (
                   <details open className="p-3.5 rounded-xl glass-tile text-[13px]">
-                    <summary className="cursor-pointer font-medium text-[#F4F7F6] inline-flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-[#D77E36]" />
+                    <summary className="cursor-pointer font-medium text-on-surface inline-flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-accent" />
                       <span>AI Overviews / AI Mode (GSC)</span>
                     </summary>
                     <div className="mt-3 space-y-2 tabular-nums">
@@ -1703,9 +1703,9 @@ export default function DashboardPage() {
                           key={sa.appearanceType}
                           className="flex items-center justify-between gap-2 text-[12px] pt-1.5 border-t border-[rgba(255,255,255,0.08)]"
                         >
-                          <span className="text-[#F4F7F6] truncate">{sa.appearanceType}</span>
+                          <span className="text-on-surface truncate">{sa.appearanceType}</span>
                           <span className="text-sec shrink-0">
-                            <strong className="font-medium text-[#F4F7F6]">{sa.clicks}</strong> cl ·{" "}
+                            <strong className="font-medium text-on-surface">{sa.clicks}</strong> cl ·{" "}
                             {sa.impressions.toLocaleString("pt-BR")} imp
                           </span>
                         </div>

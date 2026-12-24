@@ -106,7 +106,7 @@ export default function LookerPage() {
           <p className="rf-label text-sec">
             Relatório executivo{data?.site.slug ? ` · ${data.site.slug}` : ""}
           </p>
-          <h1 className="rf-display text-[#F4F7F6] mt-2">Painéis BI</h1>
+          <h1 className="rf-display text-on-surface mt-2"><em className="accent-word">Painéis</em> BI</h1>
           <p className="text-[14px] text-sec mt-2 max-w-2xl">
             Looker Studio incorporado, com os marcos do site e os alertas de coleta ao lado.
           </p>
@@ -134,15 +134,15 @@ export default function LookerPage() {
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="rf-label text-[#F4F7F6]/80">Cliques orgânicos</p>
-              <div className="h-px w-12 bg-[#D77E36] mt-2" aria-hidden="true" />
+              <p className="rf-label text-on-surface/80">Cliques orgânicos</p>
+              <div className="h-px w-12 bg-accent mt-2" aria-hidden="true" />
             </div>
             <div className="flex items-center gap-2">
               {data?.isDemoData && (
-                <span className="rounded-full bg-[#D77E36] text-[#141A1C] px-2.5 py-0.5 text-[11px] font-medium">DEMO</span>
+                <span className="rounded-full bg-accent text-on-accent px-2.5 py-0.5 text-[11px] font-medium">DEMO</span>
               )}
               {clicksDelta !== null && (
-                <span className="inline-flex items-center rounded-full bg-[#0B1417]/80 border border-[#F0A868]/30 px-2.5 py-0.5 text-[12px] text-[#F0A868] tabular-nums whitespace-nowrap">
+                <span className="inline-flex items-center rounded-full bg-surface-deep/80 border border-accent-text/30 px-2.5 py-0.5 text-[12px] text-accent-text tabular-nums whitespace-nowrap">
                   {clicksDelta >= 0 ? "↑ +" : "↓ "}
                   {clicksDelta.toLocaleString("pt-BR")}%
                 </span>
@@ -150,8 +150,8 @@ export default function LookerPage() {
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="rf-kpi text-[#F4F7F6]">{fmt(clicks)}</span>
-            <span className="text-[13px] text-[#F4F7F6]/75">
+            <span className="rf-kpi text-on-surface">{fmt(clicks)}</span>
+            <span className="text-[13px] text-on-surface/75">
               {clicks === null ? "sem dados do Search Console ainda" : "cliques · últimos 30 dias"}
             </span>
           </div>
@@ -162,7 +162,7 @@ export default function LookerPage() {
             <article key={k.label} className="solid-panel p-5 flex flex-col justify-between gap-4">
               <span className="rf-label text-sec">{k.label}</span>
               <div>
-                <div className="text-[28px] font-light leading-none tracking-[-0.02em] text-[#F4F7F6] tabular-nums">
+                <div className="text-[28px] font-light leading-none tracking-[-0.02em] text-on-surface tabular-nums">
                   {k.value}
                 </div>
                 <div className="text-[12px] text-sec mt-2">{k.hint}</div>
@@ -180,7 +180,7 @@ export default function LookerPage() {
             className="solid-panel p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
           >
             <label htmlFor="looker-url" className="flex items-center gap-2 rf-label text-sec shrink-0">
-              <BarChart3 className="h-4 w-4 text-[#F0A868]" />
+              <BarChart3 className="h-4 w-4 text-accent-text" />
               <span>URL embed</span>
             </label>
             <input
@@ -201,7 +201,7 @@ export default function LookerPage() {
             </button>
           </form>
           {savedMsg && (
-            <div className="text-[12px] text-[#F0A868] flex items-center gap-1.5 px-1">
+            <div className="text-[12px] text-accent-text flex items-center gap-1.5 px-1">
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>{savedMsg}</span>
             </div>
@@ -219,9 +219,9 @@ export default function LookerPage() {
             className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03] transition-colors duration-150 cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <Layers className="h-4 w-4 text-[#F0A868] shrink-0" />
+              <Layers className="h-4 w-4 text-accent-text shrink-0" />
               <div className="min-w-0">
-                <span className="text-[14px] font-medium text-[#F4F7F6] block">
+                <span className="text-[14px] font-medium text-on-surface block">
                   Guia de configuração: 3 conectores nativos + blend &ldquo;SEO + Conversão (Páginas)&rdquo;
                 </span>
                 <span className="block text-[12px] text-sec mt-0.5">
@@ -239,50 +239,50 @@ export default function LookerPage() {
             <div className="px-5 pb-5 pt-4 border-t border-[rgba(255,255,255,0.08)] flex flex-col gap-4 text-[13px]">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="solid-deep p-4 flex flex-col gap-1.5">
-                  <div className="font-medium text-[#F4F7F6]">1. Google Analytics 4 (GA4)</div>
+                  <div className="font-medium text-on-surface">1. Google Analytics 4 (GA4)</div>
                   <p className="text-[12px] text-sec leading-relaxed">
                     Eventos-chave confirmados (
-                    <code className="font-mono-code text-[#F0A868]">clique_whatsapp</code>,{" "}
-                    <code className="font-mono-code text-[#F0A868]">generate_lead</code>,{" "}
-                    <code className="font-mono-code text-[#F0A868]">lead_contato_site</code> e opcionais{" "}
-                    <code className="font-mono-code text-[#F0A868]">analisador_start</code>/
-                    <code className="font-mono-code text-[#F0A868]">analisador_complete</code>),{" "}
-                    <strong className="font-medium text-[#F4F7F6]">Página de destino</strong> e{" "}
-                    <strong className="font-medium text-[#F4F7F6]">Origem da sessão</strong> (IAs).
+                    <code className="font-mono-code text-accent-text">clique_whatsapp</code>,{" "}
+                    <code className="font-mono-code text-accent-text">generate_lead</code>,{" "}
+                    <code className="font-mono-code text-accent-text">lead_contato_site</code> e opcionais{" "}
+                    <code className="font-mono-code text-accent-text">analisador_start</code>/
+                    <code className="font-mono-code text-accent-text">analisador_complete</code>),{" "}
+                    <strong className="font-medium text-on-surface">Página de destino</strong> e{" "}
+                    <strong className="font-medium text-on-surface">Origem da sessão</strong> (IAs).
                   </p>
                 </div>
                 <div className="solid-deep p-4 flex flex-col gap-1.5">
-                  <div className="font-medium text-[#F4F7F6]">2. GSC — Site Impression (Impressão do site)</div>
+                  <div className="font-medium text-on-surface">2. GSC — Site Impression (Impressão do site)</div>
                   <p className="text-[12px] text-sec leading-relaxed">
-                    Série diária de <strong className="font-medium text-[#F4F7F6]">Cliques orgânicos</strong> e tabela de{" "}
-                    <strong className="font-medium text-[#F4F7F6]">Consultas</strong> (sem marca vs. com marca via regex, oportunidades pos. 8–20 e consultas-alvo).
+                    Série diária de <strong className="font-medium text-on-surface">Cliques orgânicos</strong> e tabela de{" "}
+                    <strong className="font-medium text-on-surface">Consultas</strong> (sem marca vs. com marca via regex, oportunidades pos. 8–20 e consultas-alvo).
                   </p>
                 </div>
                 <div className="solid-deep p-4 flex flex-col gap-1.5">
-                  <div className="font-medium text-[#F4F7F6]">3. GSC — URL Impression (Impressão de URL)</div>
+                  <div className="font-medium text-on-surface">3. GSC — URL Impression (Impressão de URL)</div>
                   <p className="text-[12px] text-sec leading-relaxed">
                     Granularidade por URL para{" "}
-                    <strong className="font-medium text-[#F4F7F6]">CTR em alta impressão</strong>,{" "}
-                    <strong className="font-medium text-[#F4F7F6]">Maiores altas/quedas por página</strong> e{" "}
-                    <strong className="font-medium text-[#F4F7F6]">Páginas com primeira impressão</strong>.
+                    <strong className="font-medium text-on-surface">CTR em alta impressão</strong>,{" "}
+                    <strong className="font-medium text-on-surface">Maiores altas/quedas por página</strong> e{" "}
+                    <strong className="font-medium text-on-surface">Páginas com primeira impressão</strong>.
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-[14px] bg-[#0F1B1F]/80 border border-[#D77E36]/45 p-4 flex flex-col gap-1.5">
-                <div className="font-medium text-[#F4F7F6]">
-                  Blend recomendado: <span className="text-[#F0A868]">SEO + Conversão (Páginas)</span> — Left Outer Join
+              <div className="rounded-[14px] bg-surface/80 border border-accent/45 p-4 flex flex-col gap-1.5">
+                <div className="font-medium text-on-surface">
+                  Blend recomendado: <span className="text-accent-text">SEO + Conversão (Páginas)</span> — Left Outer Join
                 </div>
                 <p className="text-[12px] text-sec leading-relaxed">
-                  <strong className="font-medium text-[#F4F7F6]">Tabela esquerda:</strong>{" "}
-                  <code className="font-mono-code text-[#F0A868]">GSC URL Impression</code> (chave: caminho da URL normalizado com{" "}
-                  <code className="font-mono-code text-[#F0A868]">REGEXP_REPLACE</code> removendo domínio e query string) ·{" "}
-                  <strong className="font-medium text-[#F4F7F6]">Tabela direita:</strong>{" "}
-                  <code className="font-mono-code text-[#F0A868]">GA4</code> (chave:{" "}
-                  <code className="font-mono-code text-[#F0A868]">Página de destino</code> normalizada).
+                  <strong className="font-medium text-on-surface">Tabela esquerda:</strong>{" "}
+                  <code className="font-mono-code text-accent-text">GSC URL Impression</code> (chave: caminho da URL normalizado com{" "}
+                  <code className="font-mono-code text-accent-text">REGEXP_REPLACE</code> removendo domínio e query string) ·{" "}
+                  <strong className="font-medium text-on-surface">Tabela direita:</strong>{" "}
+                  <code className="font-mono-code text-accent-text">GA4</code> (chave:{" "}
+                  <code className="font-mono-code text-accent-text">Página de destino</code> normalizada).
                 </p>
-                <p className="text-[12px] text-[#A8B5B3] leading-relaxed">
-                  O <strong className="font-medium text-[#F4F7F6]">Left Outer Join</strong> mantém todas as páginas orgânicas visíveis mesmo quando ainda possuem 0 eventos de contato, revelando artigos com tráfego mas sem conversão.
+                <p className="text-[12px] text-on-surface-variant leading-relaxed">
+                  O <strong className="font-medium text-on-surface">Left Outer Join</strong> mantém todas as páginas orgânicas visíveis mesmo quando ainda possuem 0 eventos de contato, revelando artigos com tráfego mas sem conversão.
                 </p>
               </div>
             </div>
@@ -294,7 +294,7 @@ export default function LookerPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section aria-label="Área do relatório" className="lg:col-span-8 solid-deep overflow-hidden">
           {savedUrl ? (
-            <div className="w-full h-[680px] bg-[#0F1B1F]">
+            <div className="w-full h-[680px] bg-surface">
               <iframe
                 src={savedUrl}
                 title={`Looker Studio — ${data?.site.slug}`}
@@ -305,21 +305,21 @@ export default function LookerPage() {
             </div>
           ) : (
             <div className="p-8 sm:p-12 min-h-[520px] flex flex-col items-center justify-center text-center gap-3.5">
-              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[.04] border border-white/10 text-[#F4F7F6]">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[.04] border border-white/10 text-on-surface">
                 <BarChart3 className="h-6 w-6" />
               </div>
               <p className="rf-label text-sec">Looker Studio</p>
-              <h2 className="text-[20px] heading-tight text-[#F4F7F6]">Nenhum relatório incorporado</h2>
+              <h2 className="text-[20px] heading-tight text-on-surface">Nenhum relatório incorporado</h2>
               <p className="text-[13px] text-sec max-w-lg leading-relaxed">
                 No Looker Studio, abra seu relatório da Ficha SITE, acesse{" "}
-                <strong className="font-medium text-[#F4F7F6]">Arquivo → Incorporar relatório → Ativar incorporação</strong>
+                <strong className="font-medium text-on-surface">Arquivo → Incorporar relatório → Ativar incorporação</strong>
                 , copie a URL do tipo{" "}
-                <code className="font-mono-code text-[12px] bg-white/[.04] border border-white/10 text-[#F0A868] px-2 py-0.5 rounded-md">
+                <code className="font-mono-code text-[12px] bg-white/[.04] border border-white/10 text-accent-text px-2 py-0.5 rounded-md">
                   https://lookerstudio.google.com/embed/reporting/...
                 </code>{" "}
                 e cole na barra acima.
               </p>
-              <p className="text-[12px] text-[#A8B5B3] pt-1 max-w-md">
+              <p className="text-[12px] text-on-surface-variant pt-1 max-w-md">
                 A URL é salva por site no Supabase — cada projeto mantém seu próprio painel executivo do Looker Studio.
               </p>
             </div>
@@ -330,31 +330,31 @@ export default function LookerPage() {
           {/* Alertas de qualidade de dados (Vidro 2.0) */}
           <div className="glass-2 p-6 flex flex-col gap-4">
             <div>
-              <h2 className="text-[20px] heading-tight text-[#F4F7F6]">Alertas de qualidade de dados</h2>
-              <div className="h-px w-12 bg-[#D77E36] mt-2" aria-hidden="true" />
+              <h2 className="text-[20px] heading-tight text-on-surface">Alertas de qualidade de dados</h2>
+              <div className="h-px w-12 bg-accent mt-2" aria-hidden="true" />
             </div>
             <div className="flex flex-col gap-1.5">
               <span
                 className={`self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                   ga4Total > 0 && ga4Checked === ga4Total
-                    ? "bg-emerald-500/15 border border-emerald-400/30 text-emerald-200"
-                    : "bg-[#D77E36]/15 border border-[#F0A868]/30 text-[#F0A868]"
+                    ? "bg-positive/15 border border-positive/30 text-positive"
+                    : "bg-accent/15 border border-accent-text/30 text-accent-text"
                 }`}
               >
                 <AlertTriangle className="h-3 w-3" />
                 <span className="tabular-nums">Checklist GA4: {ga4Checked}/{ga4Total} confirmados</span>
               </span>
-              <p className="text-[13px] text-[#F4F7F6]/85 leading-relaxed">
+              <p className="text-[13px] text-on-surface/85 leading-relaxed">
                 Antes de tirar conclusões sobre eventos de contato no Looker Studio, confirme se GA4/GTM está disparando para visitantes não logados.
               </p>
               {isAdmin && (
-                <Link href="/dados#checklist-ga4" className="rf-lnk self-start text-[13px] font-medium text-[#F0A868]">
+                <Link href="/dados#checklist-ga4" className="rf-lnk self-start text-[13px] font-medium text-accent-text">
                   Abrir checklist GA4 →
                 </Link>
               )}
             </div>
             {data?.site.commercial_alarm_text && (
-              <p className="pt-4 border-t border-white/10 text-[13px] text-[#F4F7F6]/80 leading-relaxed">
+              <p className="pt-4 border-t border-white/10 text-[13px] text-on-surface/80 leading-relaxed">
                 {data.site.commercial_alarm_text}
               </p>
             )}
@@ -364,13 +364,13 @@ export default function LookerPage() {
           <div className="solid-panel p-6 flex flex-col gap-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-[20px] heading-tight text-[#F4F7F6] tabular-nums">
+                <h2 className="text-[20px] heading-tight text-on-surface tabular-nums">
                   Marcos · {data?.annotations.length ?? 0}
                 </h2>
-                <div className="h-px w-12 bg-[#D77E36] mt-2" aria-hidden="true" />
+                <div className="h-px w-12 bg-accent mt-2" aria-hidden="true" />
               </div>
               {isAdmin && (
-                <Link href="/dados" className="rf-lnk text-[13px] font-medium text-[#F0A868] shrink-0">
+                <Link href="/dados" className="rf-lnk text-[13px] font-medium text-accent-text shrink-0">
                   Editar →
                 </Link>
               )}
@@ -383,17 +383,17 @@ export default function LookerPage() {
                 {(data?.annotations ?? []).map((ann) => (
                   <li key={ann.id} className="relative flex flex-col gap-1">
                     <span
-                      className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-[#0F1B1F] ${
-                        ann.category === "coleta" ? "bg-[#D77E36]" : "bg-[#3E7788]"
+                      className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface ${
+                        ann.category === "coleta" ? "bg-accent" : "bg-outline"
                       }`}
                     />
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono-code text-[12px] text-[#F6BA85]">{formatDateBr(ann.event_date)}</span>
-                      <span className="uppercase text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#0B1417] border border-white/10 text-sec">
+                      <span className="font-mono-code text-[12px] text-accent-text-hover">{formatDateBr(ann.event_date)}</span>
+                      <span className="uppercase text-[10px] font-medium px-2 py-0.5 rounded-full bg-surface-deep border border-white/10 text-sec">
                         {ann.category}
                       </span>
                     </div>
-                    <div className="text-[13px] font-medium text-[#F4F7F6]">{ann.title}</div>
+                    <div className="text-[13px] font-medium text-on-surface">{ann.title}</div>
                     <p className="text-[12px] text-sec leading-relaxed">{ann.description}</p>
                   </li>
                 ))}

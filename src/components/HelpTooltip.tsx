@@ -102,8 +102,8 @@ export function HelpTooltip({
       }
       className={`fixed z-[100] w-64 ${side === "top" ? "pb-2" : "pt-2"} ${visible ? "block" : "hidden"}`}
     >
-      <span className="block rounded-[12px] bg-[#0F1B1F] border border-[rgba(255,255,255,0.18)] shadow-[0_12px_32px_rgba(0,0,0,0.45)] p-3 text-left text-[12px] leading-[17px] text-[#F4F7F6] font-normal normal-case tracking-normal">
-        {heading && <span className="block font-medium text-[#F0A868] mb-1">{heading}</span>}
+      <span className="block rounded-[12px] bg-surface border border-[rgba(255,255,255,0.18)] shadow-[0_12px_32px_rgba(0,0,0,0.45)] p-3 text-left text-[12px] leading-[17px] text-on-surface font-normal normal-case tracking-normal">
+        {heading && <span className="block font-medium text-accent-text mb-1">{heading}</span>}
         <span className="block text-sec">{bodyText}</span>
         {anchor && (
           <Link
@@ -112,7 +112,7 @@ export function HelpTooltip({
               e.stopPropagation();
               setOpen(false);
             }}
-            className="mt-2 pt-2 border-t border-white/10 block text-[12px] font-medium text-[#7FB8C9] hover:text-[#F0A868] focus:outline-none focus-visible:underline"
+            className="mt-2 pt-2 border-t border-white/10 block text-[12px] font-medium text-positive hover:text-accent-text focus:outline-none focus-visible:underline"
           >
             Saiba mais →
           </Link>
@@ -140,7 +140,7 @@ export function HelpTooltip({
         aria-label={heading ? `Ajuda: ${heading}` : "Ajuda"}
         aria-expanded={open}
         aria-describedby={mounted ? tooltipId : undefined}
-        className="inline-flex items-center justify-center h-4 w-4 rounded-full text-[#A8B5B3] hover:text-[#F0A868] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#D77E36] transition-colors cursor-pointer"
+        className="inline-flex items-center justify-center h-4 w-4 rounded-full text-on-surface-variant hover:text-accent-text focus:outline-none focus-visible:ring-1 focus-visible:ring-accent transition-colors cursor-pointer"
       >
         <HelpCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
       </button>

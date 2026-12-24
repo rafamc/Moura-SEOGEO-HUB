@@ -73,8 +73,8 @@ function OnboardingContent() {
     <div className="flex flex-col gap-8">
       {/* CABEÇALHO — rótulo + display (Stitch) */}
       <section className="flex flex-col gap-2">
-        <p className="rf-label text-[#A8B5B3]">Integrações · {activeSite.slug}</p>
-        <h1 className="rf-display text-[#F4F7F6]">{isClient ? "Conectar Conta Google" : "Onboarding & APIs"}</h1>
+        <p className="rf-label text-on-surface-variant">Integrações · {activeSite.slug}</p>
+        <h1 className="rf-display text-on-surface">{isClient ? <>Conectar Conta <em className="accent-word">Google</em></> : <><em className="accent-word">Onboarding</em> &amp; APIs</>}</h1>
         <p className="text-[14px] text-sec max-w-[680px]">
           {isClient
             ? "Conecte sua conta do Google Analytics 4 e do Search Console com acesso somente-leitura, selecione suas propriedades e sincronize os dados reais."

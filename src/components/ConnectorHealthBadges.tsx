@@ -14,23 +14,23 @@ import { HelpTooltip } from "@/components/HelpTooltip";
 
 const STYLE: Record<ConnectorHealthStatus, { dot: string; chip: string; text: string }> = {
   ok: {
-    dot: "bg-[#7FB8C9]",
-    chip: "border-[#3E7788] bg-[#3E7788]/25 text-[#F4F7F6]",
+    dot: "bg-positive",
+    chip: "border-outline bg-outline/25 text-on-surface",
     text: "OK",
   },
   atencao: {
-    dot: "bg-[#F0A868]",
-    chip: "border-[#F0A868]/60 bg-[#F0A868]/12 text-[#F6BA85]",
+    dot: "bg-warning",
+    chip: "border-warning/60 bg-warning/12 text-warning",
     text: "Atenção",
   },
   caido: {
-    dot: "bg-[#E06C5F] animate-pulse",
-    chip: "border-[#E06C5F]/70 bg-[#E06C5F]/15 text-[#F4B3AA]",
+    dot: "bg-[#FF8A65] animate-pulse",
+    chip: "border-[#FF8A65]/70 bg-[#FF8A65]/15 text-[#FFB094]",
     text: "Caído",
   },
   nao_conectado: {
-    dot: "bg-[#6B7A78]",
-    chip: "border-[rgba(255,255,255,0.14)] bg-[#0F1B1F]/60 text-[#A8B5B3]",
+    dot: "bg-[#77708F]",
+    chip: "border-[rgba(255,255,255,0.14)] bg-surface/60 text-on-surface-variant",
     text: "Não conectado",
   },
 };
@@ -67,8 +67,8 @@ export function GoogleExpiryNotice({
       role="status"
       className={`w-full flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-[12px] ${
         expired
-          ? "border-[#E06C5F]/70 bg-[#E06C5F]/15 text-[#F4B3AA]"
-          : "border-[#F0A868]/60 bg-[#F0A868]/12 text-[#F6BA85]"
+          ? "border-[#FF8A65]/70 bg-[#FF8A65]/15 text-[#FFB094]"
+          : "border-accent-text/60 bg-accent-text/12 text-accent-text-hover"
       }`}
     >
       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -77,7 +77,7 @@ export function GoogleExpiryNotice({
       {showReconnect ? (
         <Link
           href="/onboarding"
-          className="ml-auto h-7 px-3 rounded-full border border-[#D77E36]/60 text-[12px] text-[#F6BA85] hover:bg-[#D77E36]/15 inline-flex items-center gap-1.5"
+          className="ml-auto h-7 px-3 rounded-full border border-accent/60 text-[12px] text-accent-text-hover hover:bg-accent/15 inline-flex items-center gap-1.5"
         >
           <PlugZap className="h-3.5 w-3.5" />
           Reconectar Google
@@ -105,7 +105,7 @@ export function StaleKpi({
   return (
     <span
       title={health.lastError ?? undefined}
-      className={`inline-flex items-center gap-2 rounded-xl border border-[#E06C5F]/60 bg-[#E06C5F]/12 px-3 py-2 text-[14px] font-medium text-[#F4B3AA] backdrop-blur-md ${className}`}
+      className={`inline-flex items-center gap-2 rounded-xl border border-[#FF8A65]/60 bg-[#FF8A65]/12 px-3 py-2 text-[14px] font-medium text-[#FFB094] backdrop-blur-md ${className}`}
     >
       <AlertTriangle className="h-4 w-4 shrink-0" />
       {health.lastOkAt
@@ -148,7 +148,7 @@ export default function ConnectorHealthBadges({
       {needsReconnect && (
         <Link
           href="/onboarding"
-          className="h-7 px-3 rounded-full border border-[#D77E36]/60 text-[12px] text-[#F6BA85] hover:bg-[#D77E36]/15 inline-flex items-center gap-1.5"
+          className="h-7 px-3 rounded-full border border-accent/60 text-[12px] text-accent-text-hover hover:bg-accent/15 inline-flex items-center gap-1.5"
         >
           <PlugZap className="h-3.5 w-3.5" />
           Reconectar

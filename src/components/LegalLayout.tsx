@@ -10,23 +10,23 @@ export const LEGAL_UPDATED_AT = "21 de dezembro de 2026";
  */
 export function LegalLayout({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-14 text-[15px] leading-relaxed text-[#D6DEDC]">
-      <nav className="mb-10 flex items-center justify-between text-[13px] text-[#A8B5B3]">
-        <Link href="/login" className="hover:text-[#F4F7F6]">
+    <main className="mx-auto max-w-3xl px-6 py-14 text-[15px] leading-relaxed text-[#DDD8EA]">
+      <nav className="mb-10 flex items-center justify-between text-[13px] text-on-surface-variant">
+        <Link href="/login" className="hover:text-on-surface">
           ← Moura Content Hub
         </Link>
         <span className="flex gap-4">
-          <Link href="/privacidade" className="hover:text-[#F4F7F6]">
+          <Link href="/privacidade" className="hover:text-on-surface">
             Privacidade
           </Link>
-          <Link href="/termos" className="hover:text-[#F4F7F6]">
+          <Link href="/termos" className="hover:text-on-surface">
             Termos
           </Link>
         </span>
       </nav>
-      <h1 className="mb-2 text-3xl font-semibold text-[#F4F7F6]">{title}</h1>
-      <p className="mb-10 text-[13px] text-[#A8B5B3]">Última atualização: {LEGAL_UPDATED_AT}</p>
-      <div className="space-y-4 [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-[#F4F7F6] [&_li]:ml-5 [&_li]:list-disc [&_a]:text-[#7FD1C3] [&_a]:underline">
+      <h1 className="mb-2 text-3xl font-semibold text-on-surface">{title}</h1>
+      <p className="mb-10 text-[13px] text-on-surface-variant">Última atualização: {LEGAL_UPDATED_AT}</p>
+      <div className="space-y-4 [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-on-surface [&_li]:ml-5 [&_li]:list-disc [&_a]:text-[#A9B8F5] [&_a]:underline">
         {children}
       </div>
     </main>

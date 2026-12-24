@@ -81,15 +81,15 @@ interface LiveRunSummary {
 const AREA_META: Record<BridgeFindingArea, { label: string; badgeClass: string }> = {
   seo: {
     label: "SEO",
-    badgeClass: "bg-[#234048] text-[#7FB8C9] border border-[#3E7788]/60",
+    badgeClass: "bg-primary text-positive border border-outline/60",
   },
   geo: {
     label: "GEO",
-    badgeClass: "bg-[#D77E36]/15 text-[#F0A868] border border-[#D77E36]/50",
+    badgeClass: "bg-accent/15 text-accent-text border border-accent/50",
   },
   conversao: {
     label: "Conversão",
-    badgeClass: "bg-emerald-500/15 text-emerald-300 border border-emerald-400/35",
+    badgeClass: "bg-positive/15 text-positive border border-positive/35",
   },
 };
 
@@ -109,24 +109,24 @@ function scoreColorClass(score: number | null | undefined): {
   }
   if (score >= 80) {
     return {
-      text: "text-emerald-300",
-      bar: "bg-emerald-400",
-      badge: "bg-emerald-500/15 text-emerald-300 border border-emerald-400/35",
+      text: "text-positive",
+      bar: "bg-positive",
+      badge: "bg-positive/15 text-positive border border-positive/35",
       label: "Saudável",
     };
   }
   if (score >= 55) {
     return {
-      text: "text-[#F0A868]",
-      bar: "bg-[#F0A868]",
-      badge: "bg-[#D77E36]/15 text-[#F0A868] border border-[#D77E36]/50",
+      text: "text-accent-text",
+      bar: "bg-accent-text",
+      badge: "bg-accent/15 text-accent-text border border-accent/50",
       label: "Atenção",
     };
   }
   return {
-    text: "text-[#D77E36]",
-    bar: "bg-[#D77E36]",
-    badge: "bg-[#D77E36] text-[#141A1C] border border-[#D77E36]",
+    text: "text-accent",
+    bar: "bg-accent",
+    badge: "bg-accent text-on-accent border border-accent",
     label: "Crítico",
   };
 }
@@ -147,9 +147,9 @@ function formatRunDateTime(iso: string | null | undefined): string {
 type AuditoriaTab = "seo" | "integracoes";
 
 const SEVERITY_STYLES: Record<FindingSeverity, string> = {
-  critico: "bg-[#D77E36] text-[#141A1C] border border-[#D77E36]",
-  alto: "border border-[#D77E36] text-[#F6BA85] bg-transparent",
-  medio: "bg-[#3E7788] text-[#F4F7F6] border border-[#3E7788]",
+  critico: "bg-accent text-on-accent border border-accent",
+  alto: "border border-warning text-warning bg-transparent",
+  medio: "bg-outline text-on-surface border border-outline",
   baixo: "glass-tile text-sec",
 };
 
@@ -166,19 +166,19 @@ const CLAUDE_VEREDITO_META: Record<
 > = {
   util: {
     label: "Útil",
-    badgeClass: "bg-[#3E7788] text-[#F4F7F6] border border-[#3E7788]",
+    badgeClass: "bg-outline text-on-surface border border-outline",
   },
   ja_sabia: {
     label: "Já sabia",
-    badgeClass: "bg-[#234048] text-[#F4F7F6] border border-[rgba(255,255,255,0.22)]",
+    badgeClass: "bg-primary text-on-surface border border-[rgba(255,255,255,0.22)]",
   },
   ruido: {
     label: "Ruído",
-    badgeClass: "border border-[#D77E36] text-[#F6BA85] bg-[#D77E36]/12",
+    badgeClass: "border border-accent text-accent-text-hover bg-accent/12",
   },
   falso: {
     label: "Falso",
-    badgeClass: "bg-[#D77E36] text-[#141A1C] border border-[#D77E36]",
+    badgeClass: "bg-accent text-on-accent border border-accent",
   },
 };
 
@@ -205,8 +205,8 @@ function ScoreRing({ score, strokeClass }: { score: number | null | undefined; s
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="rf-kpi text-[#F4F7F6]">{score !== null && score !== undefined ? score : "—"}</span>
-        <span className="text-[11px] text-[#F4F7F6]/70">/ 100</span>
+        <span className="rf-kpi text-on-surface">{score !== null && score !== undefined ? score : "—"}</span>
+        <span className="text-[11px] text-on-surface/70">/ 100</span>
       </div>
     </div>
   );
@@ -479,14 +479,14 @@ function AuditoriaContent() {
 
   const tabBtnClass = (active: boolean) =>
     `px-4 py-1.5 rounded-full text-[13px] font-medium inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors duration-150 ${
-      active ? "bg-[#234048] text-[#F4F7F6] border border-white/20" : "text-sec hover:text-[#F4F7F6] border border-transparent"
+      active ? "bg-primary text-on-surface border border-white/20" : "text-sec hover:text-on-surface border border-transparent"
     }`;
 
   const pillClass = (active: boolean) =>
     `px-3.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${
       active
-        ? "bg-[#234048] border border-white/20 text-[#F4F7F6]"
-        : "bg-[#0B1417] border border-white/[.08] text-sec hover:text-[#F4F7F6]"
+        ? "bg-primary border border-white/20 text-on-surface"
+        : "bg-surface-deep border border-white/[.08] text-sec hover:text-on-surface"
     }`;
 
   return (
@@ -495,18 +495,18 @@ function AuditoriaContent() {
       <section className="flex flex-col xl:flex-row xl:items-end justify-between gap-6">
         <div>
           <div className="flex flex-wrap items-center gap-2.5 mb-2">
-            <p className="rf-label text-[#A8B5B3]">
+            <p className="rf-label text-on-surface-variant">
               {activeTab === "seo" ? `Auditoria · ${data.site.slug}` : `Integrações · ${data.site.slug}`}
             </p>
             {activeTab === "seo" && (
-              <span className="px-2.5 py-0.5 rounded-full bg-[#234048] border border-white/15 text-[11px] font-medium text-[#7FB8C9] inline-flex items-center gap-1.5">
+              <span className="px-2.5 py-0.5 rounded-full bg-primary border border-white/15 text-[11px] font-medium text-positive inline-flex items-center gap-1.5">
                 <Layers className="h-3 w-3" />
                 <span>Vertical: {verticalDef.label}</span>
               </span>
             )}
           </div>
-          <h1 className="rf-display text-[#F4F7F6] mb-2">
-            {activeTab === "seo" ? "Auditoria SEO/GEO" : "Integrações & Coleta"}
+          <h1 className="rf-display text-on-surface mb-2">
+            {activeTab === "seo" ? <><em className="accent-word">Auditoria</em> SEO/GEO</> : <>Integrações &amp; <em className="accent-word">Coleta</em></>}
           </h1>
           <p className="text-[14px] text-sec max-w-[640px]">
             {activeTab === "seo"
@@ -516,7 +516,7 @@ function AuditoriaContent() {
           {activeTab === "seo" && securityOpen > 0 && (
             <Link
               href="/seguranca"
-              className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-[#F0A868] hover:underline"
+              className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-accent-text hover:underline"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>
@@ -529,7 +529,7 @@ function AuditoriaContent() {
             <div
               role="tablist"
               aria-label="Seções da auditoria"
-              className="mt-5 inline-flex flex-wrap items-center gap-1 rounded-full bg-[#0B1417] border border-white/[.08] p-1"
+              className="mt-5 inline-flex flex-wrap items-center gap-1 rounded-full bg-surface-deep border border-white/[.08] p-1"
             >
               <button
                 type="button"
@@ -538,9 +538,9 @@ function AuditoriaContent() {
                 onClick={() => handleTabChange("seo")}
                 className={tabBtnClass(activeTab === "seo")}
               >
-                <ShieldAlert className="h-3.5 w-3.5 text-[#D77E36]" />
+                <ShieldAlert className="h-3.5 w-3.5 text-accent" />
                 <span>SEO &amp; GEO</span>
-                <span className="px-1.5 rounded-full bg-[#0F1B1F]/80 text-[11px] tabular-nums">{totalOpenSeo}</span>
+                <span className="px-1.5 rounded-full bg-surface/80 text-[11px] tabular-nums">{totalOpenSeo}</span>
               </button>
               <button
                 type="button"
@@ -549,11 +549,11 @@ function AuditoriaContent() {
                 onClick={() => handleTabChange("integracoes")}
                 className={tabBtnClass(activeTab === "integracoes")}
               >
-                <PlugZap className="h-3.5 w-3.5 text-[#F0A868]" />
+                <PlugZap className="h-3.5 w-3.5 text-accent-text" />
                 <span>Integrações &amp; Coleta</span>
                 <span
                   className={`px-1.5 rounded-full text-[11px] tabular-nums ${
-                    intPendingTotal > 0 ? "bg-[#D77E36] text-[#141A1C]" : "bg-[#3E7788] text-[#F4F7F6]"
+                    intPendingTotal > 0 ? "bg-accent text-on-accent" : "bg-outline text-on-surface"
                   }`}
                 >
                   {intPendingTotal}
@@ -572,14 +572,14 @@ function AuditoriaContent() {
                 onClick={() => void handleExportClaudeJson()}
                 className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
-                <Download className="h-4 w-4 text-[#F0A868]" />
+                <Download className="h-4 w-4 text-accent-text" />
                 <span>{exportingBridge ? "Exportando..." : "Exportar para o Claude"}</span>
               </button>
               <Link
                 href="/dados#ponte-claude"
                 className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-1.5"
               >
-                <ArrowLeftRight className="h-3.5 w-3.5 text-[#F0A868]" />
+                <ArrowLeftRight className="h-3.5 w-3.5 text-accent-text" />
                 <span>Importar retorno</span>
               </Link>
               <button
@@ -609,8 +609,8 @@ function AuditoriaContent() {
         <>
           {/* Retorno da execução ao vivo */}
           {runError && (
-            <div className="rounded-[14px] border border-[#D77E36]/60 bg-[#D77E36]/15 px-4 py-3 text-[13px] text-[#F6BA85] flex items-center gap-2.5">
-              <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+            <div className="rounded-[14px] border border-accent/60 bg-accent/15 px-4 py-3 text-[13px] text-accent-text-hover flex items-center gap-2.5">
+              <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
               <span>{runError}</span>
             </div>
           )}
@@ -618,11 +618,11 @@ function AuditoriaContent() {
           {runSummary && (
             <div className="solid-panel p-5 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[14px] font-medium text-[#F4F7F6]">
-                  <CheckCircle2 className="h-4 w-4 text-[#3E7788]" />
+                <div className="flex items-center gap-2 text-[14px] font-medium text-on-surface">
+                  <CheckCircle2 className="h-4 w-4 text-outline" />
                   <span>Resultado da verificação ao vivo ({runSummary.checksRun.length} alvos checados)</span>
                 </div>
-                <span className="text-[12px] text-[#A8B5B3] tabular-nums">
+                <span className="text-[12px] text-on-surface-variant tabular-nums">
                   {runSummary.savedCount} achados registrados/atualizados · {runSummary.autoResolved ?? 0} resolvidos
                   sozinhos · {runSummary.reopened ?? 0} reabertos{" "}
                   <HelpTooltip helpKey="auditoria.auto-resolvidos" align="right" />
@@ -634,11 +634,11 @@ function AuditoriaContent() {
                     key={chk.url}
                     className={`rounded-xl px-3.5 py-2.5 text-[12px] ${
                       chk.ok
-                        ? "glass-tile text-[#F4F7F6]"
-                        : "border border-[#D77E36]/60 bg-[#D77E36]/10 text-[#F6BA85]"
+                        ? "glass-tile text-on-surface"
+                        : "border border-accent/60 bg-accent/10 text-accent-text-hover"
                     }`}
                   >
-                    <div className="font-mono-code text-[12px] text-[#F4F7F6] break-all">{chk.url}</div>
+                    <div className="font-mono-code text-[12px] text-on-surface break-all">{chk.url}</div>
                     <div className="text-[12px] text-sec mt-0.5">{chk.summary}</div>
                   </div>
                 ))}
@@ -655,12 +655,12 @@ function AuditoriaContent() {
               photo={PHOTO_BY_SCREEN.auditoria}
               alt="Monitor com marcação HTML e telemetria de auditoria SEO"
               priority
-              className={`lg:col-span-6 min-h-[260px] ${areaFilter === "seo" ? "ring-2 ring-[#D77E36]" : ""}`}
+              className={`lg:col-span-6 min-h-[260px] ${areaFilter === "seo" ? "ring-2 ring-accent" : ""}`}
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="rf-label text-[#F4F7F6]/85">Score SEO</p>
-                  <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
+                  <p className="rf-label text-on-surface/85">Score SEO</p>
+                  <div className="h-px w-12 bg-accent mt-2.5" />
                 </div>
                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${seoTone.badge}`}>
                   {seoTone.label}
@@ -669,16 +669,16 @@ function AuditoriaContent() {
               <div className="flex items-center gap-6">
                 <ScoreRing score={displayScores.seo} strokeClass={seoTone.text} />
                 <div className="min-w-0">
-                  <p className="text-[15px] text-[#F4F7F6] mb-1">
+                  <p className="text-[15px] text-on-surface mb-1">
                     {openByArea.seo} achado(s) de SEO aberto(s)
                   </p>
-                  <p className="text-[13px] text-[#F4F7F6]/80">
+                  <p className="text-[13px] text-on-surface/80">
                     HTTP, H1, canonical, indexabilidade, sitemap e meta tags
                   </p>
                   <button
                     type="button"
                     onClick={() => setAreaFilter(areaFilter === "seo" ? "all" : "seo")}
-                    className="mt-3 text-[12px] font-medium text-[#F0A868] hover:underline cursor-pointer"
+                    className="mt-3 text-[12px] font-medium text-accent-text hover:underline cursor-pointer"
                   >
                     {areaFilter === "seo" ? "Mostrar todos os pilares" : "Filtrar achados de SEO →"}
                   </button>
@@ -698,30 +698,30 @@ function AuditoriaContent() {
                   onClick={() => setAreaFilter(active ? "all" : card.key)}
                   aria-pressed={active}
                   className={`glass-2 rf-card lg:col-span-3 p-6 flex flex-col justify-between gap-4 text-left cursor-pointer ${
-                    active ? "ring-2 ring-[#D77E36]" : ""
+                    active ? "ring-2 ring-accent" : ""
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-[16px] font-medium text-[#F4F7F6]">{card.title}</h2>
+                      <h2 className="text-[16px] font-medium text-on-surface">{card.title}</h2>
                       <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${tone.badge}`}>
                         {tone.label}
                       </span>
                     </div>
-                    <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                    <div className="h-px w-12 bg-accent mt-2" />
                     <div className="mt-5 flex items-baseline gap-1.5">
                       <span className={`rf-kpi ${tone.text}`}>
                         {card.score !== null && card.score !== undefined ? card.score : "—"}
                       </span>
-                      <span className="text-[13px] text-[#F4F7F6]/75">/ 100</span>
+                      <span className="text-[13px] text-on-surface/75">/ 100</span>
                     </div>
                     <div className="mt-3 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
                       <div className={`h-full rounded-full transition-all duration-300 ${tone.bar}`} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                   <div className="pt-4 border-t border-white/10">
-                    <p className="text-[12px] text-[#F4F7F6]/80 leading-snug">{card.subtitle}</p>
-                    <p className="text-[11px] text-[#A8B5B3] mt-1">{openByArea[card.key]} achado(s) aberto(s)</p>
+                    <p className="text-[12px] text-on-surface/80 leading-snug">{card.subtitle}</p>
+                    <p className="text-[11px] text-on-surface-variant mt-1">{openByArea[card.key]} achado(s) aberto(s)</p>
                   </div>
                 </button>
               );
@@ -733,8 +733,8 @@ function AuditoriaContent() {
             <article className="solid-panel lg:col-span-8 p-6 flex flex-col gap-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-[22px] font-normal text-[#F4F7F6]">Achados da auditoria</h2>
-                  <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                  <h2 className="text-[22px] font-normal text-on-surface">Achados da auditoria</h2>
+                  <div className="h-px w-12 bg-accent mt-2" />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <select
@@ -743,10 +743,10 @@ function AuditoriaContent() {
                     onChange={(e) => setAreaFilter(e.target.value as "all" | BridgeFindingArea)}
                     className="input-dark rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
                   >
-                    <option value="all" className="bg-[#0F1B1F] text-[#F4F7F6]">Todos os pilares</option>
-                    <option value="seo" className="bg-[#0F1B1F] text-[#F4F7F6]">SEO ({openByArea.seo})</option>
-                    <option value="geo" className="bg-[#0F1B1F] text-[#F4F7F6]">GEO ({openByArea.geo})</option>
-                    <option value="conversao" className="bg-[#0F1B1F] text-[#F4F7F6]">
+                    <option value="all" className="bg-surface text-on-surface">Todos os pilares</option>
+                    <option value="seo" className="bg-surface text-on-surface">SEO ({openByArea.seo})</option>
+                    <option value="geo" className="bg-surface text-on-surface">GEO ({openByArea.geo})</option>
+                    <option value="conversao" className="bg-surface text-on-surface">
                       Conversão ({openByArea.conversao})
                     </option>
                   </select>
@@ -756,11 +756,11 @@ function AuditoriaContent() {
                     onChange={(e) => setSeverityFilter(e.target.value)}
                     className="input-dark rounded-full px-3.5 py-1.5 text-[13px] cursor-pointer"
                   >
-                    <option value="all" className="bg-[#0F1B1F] text-[#F4F7F6]">Severidade: todas</option>
-                    <option value="critico" className="bg-[#0F1B1F] text-[#F4F7F6]">Crítico</option>
-                    <option value="alto" className="bg-[#0F1B1F] text-[#F4F7F6]">Alto</option>
-                    <option value="medio" className="bg-[#0F1B1F] text-[#F4F7F6]">Médio</option>
-                    <option value="baixo" className="bg-[#0F1B1F] text-[#F4F7F6]">Baixo</option>
+                    <option value="all" className="bg-surface text-on-surface">Severidade: todas</option>
+                    <option value="critico" className="bg-surface text-on-surface">Crítico</option>
+                    <option value="alto" className="bg-surface text-on-surface">Alto</option>
+                    <option value="medio" className="bg-surface text-on-surface">Médio</option>
+                    <option value="baixo" className="bg-surface text-on-surface">Baixo</option>
                   </select>
                 </div>
               </div>
@@ -803,12 +803,12 @@ function AuditoriaContent() {
                             <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${AREA_META[f.area || "seo"].badgeClass}`}>
                               {AREA_META[f.area || "seo"].label}
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[#F4F7F6] text-[11px] font-medium">
+                            <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-surface text-[11px] font-medium">
                               {f.category}
                             </span>
                             {f.status === "resolvida" && (
-                              <span className="px-2.5 py-0.5 rounded-full glass-tile text-[#F4F7F6] text-[11px] font-medium inline-flex items-center gap-1.5">
-                                <Check className="h-3 w-3 text-[#3E7788]" />
+                              <span className="px-2.5 py-0.5 rounded-full glass-tile text-on-surface text-[11px] font-medium inline-flex items-center gap-1.5">
+                                <Check className="h-3 w-3 text-outline" />
                                 <span>Resolvido</span>
                               </span>
                             )}
@@ -823,25 +823,25 @@ function AuditoriaContent() {
                               </span>
                             )}
                           </div>
-                          <h3 className="text-[16px] heading-tight text-[#F4F7F6]">{f.title}</h3>
+                          <h3 className="text-[16px] heading-tight text-on-surface">{f.title}</h3>
                           <div className="flex flex-wrap items-center gap-2.5">
                             <a
                               href={`${data.site.domain.replace(/\/$/, "")}${f.url}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 font-mono-code text-[12px] text-[#A8B5B3] hover:text-[#F0A868] hover:underline break-all"
+                              className="inline-flex items-center gap-1 font-mono-code text-[12px] text-on-surface-variant hover:text-accent-text hover:underline break-all"
                             >
                               <span>{f.url}</span>
                               <ExternalLink className="h-3 w-3 shrink-0" />
                             </a>
-                            <span className="text-[11px] text-[#A8B5B3]">
+                            <span className="text-[11px] text-on-surface-variant">
                               {f.source === "live_audit" ? "Auditoria ao vivo" : "Linha de base 08/12/2026"}
                             </span>
                           </div>
                         </div>
 
                         {isAdmin ? (
-                          <div className="p-0.5 rounded-full bg-[#0B1417] border border-white/[.08] inline-flex items-center shrink-0 self-start">
+                          <div className="p-0.5 rounded-full bg-surface-deep border border-white/[.08] inline-flex items-center shrink-0 self-start">
                             {(
                               [
                                 { key: "aberta", label: "Aberta", icon: ShieldAlert },
@@ -859,11 +859,11 @@ function AuditoriaContent() {
                                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-medium cursor-pointer transition-colors duration-150 ${
                                     active
                                       ? st.key === "em_correcao"
-                                        ? "bg-[#D77E36] text-[#141A1C]"
+                                        ? "bg-accent text-on-accent"
                                         : st.key === "resolvida"
-                                          ? "bg-[#3E7788] text-[#F4F7F6]"
-                                          : "bg-[#234048] text-[#F4F7F6]"
-                                      : "text-sec hover:text-[#F4F7F6]"
+                                          ? "bg-outline text-on-surface"
+                                          : "bg-primary text-on-surface"
+                                      : "text-sec hover:text-on-surface"
                                   }`}
                                 >
                                   <Icon className="h-3 w-3" />
@@ -876,10 +876,10 @@ function AuditoriaContent() {
                           <span
                             className={`px-3 py-1 rounded-full text-[12px] font-medium self-start shrink-0 ${
                               f.status === "em_correcao"
-                                ? "bg-[#D77E36] text-[#141A1C]"
+                                ? "bg-accent text-on-accent"
                                 : f.status === "resolvida"
-                                  ? "bg-[#3E7788] text-[#F4F7F6]"
-                                  : "bg-[#234048] text-[#F4F7F6] border border-white/20"
+                                  ? "bg-outline text-on-surface"
+                                  : "bg-primary text-on-surface border border-white/20"
                             }`}
                           >
                             {f.status === "em_correcao" ? "Em correção" : f.status === "resolvida" ? "Resolvida" : "Aberta"}
@@ -895,7 +895,7 @@ function AuditoriaContent() {
                             type="button"
                             disabled={reverifyingId === f.id}
                             onClick={() => void reverify(f.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/[.12] text-[#F4F7F6] hover:border-[#F0A868] cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/[.12] text-on-surface hover:border-accent-text cursor-pointer disabled:opacity-50"
                           >
                             <span>{reverifyingId === f.id ? "Testando..." : "Reverificar"}</span>
                           </button>
@@ -905,17 +905,17 @@ function AuditoriaContent() {
                       )}
 
                       {f.recommendation && (
-                        <div className="rounded-xl bg-[#0B1417] border border-white/[.08] p-3.5 text-[13px] text-sec leading-relaxed">
-                          <strong className="font-medium text-[#F4F7F6]">Ação recomendada:</strong> {f.recommendation}
+                        <div className="rounded-xl bg-surface-deep border border-white/[.08] p-3.5 text-[13px] text-sec leading-relaxed">
+                          <strong className="font-medium text-on-surface">Ação recomendada:</strong> {f.recommendation}
                         </div>
                       )}
 
                       {f.claude_evaluation && (
-                        <div className="rounded-xl border border-[#3E7788]/60 bg-[#234048]/35 p-3.5 text-[13px] flex flex-col gap-1.5">
+                        <div className="rounded-xl border border-outline/60 bg-primary/35 p-3.5 text-[13px] flex flex-col gap-1.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="inline-flex items-center gap-2">
-                              <MessageSquareQuote className="h-4 w-4 text-[#F0A868]" />
-                              <span className="font-medium text-[#F4F7F6]">Veredito do Claude:</span>
+                              <MessageSquareQuote className="h-4 w-4 text-accent-text" />
+                              <span className="font-medium text-on-surface">Veredito do Claude:</span>
                               <span
                                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                                   CLAUDE_VEREDITO_META[f.claude_evaluation.veredito].badgeClass
@@ -925,7 +925,7 @@ function AuditoriaContent() {
                               </span>
                             </div>
                             {f.stable_id && (
-                              <span className="font-mono-code text-[11px] text-[#A8B5B3] break-all">{f.stable_id}</span>
+                              <span className="font-mono-code text-[11px] text-on-surface-variant break-all">{f.stable_id}</span>
                             )}
                           </div>
                           {f.claude_evaluation.nota && (
@@ -941,37 +941,37 @@ function AuditoriaContent() {
 
             <aside className="solid-deep lg:col-span-4 p-6 flex flex-col gap-5">
               <div>
-                <h2 className="text-[22px] font-normal text-[#F4F7F6]">Resumo dos achados</h2>
-                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                <h2 className="text-[22px] font-normal text-on-surface">Resumo dos achados</h2>
+                <div className="h-px w-12 bg-accent mt-2" />
               </div>
 
               <dl className="grid grid-cols-2 gap-x-4 gap-y-5 tabular-nums">
                 <div>
-                  <dt className="text-[12px] font-medium text-[#F6BA85]">Críticos abertos</dt>
-                  <dd className="text-[28px] leading-tight font-light text-[#D77E36]">{openCrit}</dd>
+                  <dt className="text-[12px] font-medium text-accent-text-hover">Críticos abertos</dt>
+                  <dd className="text-[28px] leading-tight font-light text-accent">{openCrit}</dd>
                 </div>
                 <div>
-                  <dt className="text-[12px] font-medium text-[#F6BA85]">Altos abertos</dt>
-                  <dd className="text-[28px] leading-tight font-light text-[#F4F7F6]">{openHigh}</dd>
+                  <dt className="text-[12px] font-medium text-accent-text-hover">Altos abertos</dt>
+                  <dd className="text-[28px] leading-tight font-light text-on-surface">{openHigh}</dd>
                 </div>
                 <div>
                   <dt className="text-[12px] font-medium text-sec">Médios abertos</dt>
-                  <dd className="text-[28px] leading-tight font-light text-[#F4F7F6]">{openMed}</dd>
+                  <dd className="text-[28px] leading-tight font-light text-on-surface">{openMed}</dd>
                 </div>
                 <div>
                   <dt className="text-[12px] font-medium text-sec">Resolvidos</dt>
-                  <dd className="text-[28px] leading-tight font-light text-[#7FB8C9]">{resolvedCount}</dd>
+                  <dd className="text-[28px] leading-tight font-light text-positive">{resolvedCount}</dd>
                 </div>
               </dl>
 
               <div className="pt-4 border-t border-white/[.08] flex flex-col gap-1 text-[12px]">
-                <span className="text-[#F4F7F6] font-medium">Última execução</span>
+                <span className="text-on-surface font-medium">Última execução</span>
                 <span className="text-sec">
                   {latestRun
                     ? `${latestRun.urls_scanned} alvos · ${formatRunDateTime(latestRun.created_at)}`
                     : "Nenhuma auditoria ao vivo registrada ainda."}
                 </span>
-                <span className="text-[11px] text-[#A8B5B3] mt-1">
+                <span className="text-[11px] text-on-surface-variant mt-1">
                   Base 100 − achados ativos: Crítico −20 · Alto −10 · Médio −5 · Baixo −2
                 </span>
               </div>
@@ -985,8 +985,8 @@ function AuditoriaContent() {
                   aria-label="Auditar URL específica"
                   className="pt-4 border-t border-white/[.08] flex flex-col gap-2.5"
                 >
-                  <label htmlFor="audit-url" className="flex items-center gap-2 text-[12px] font-medium text-[#F4F7F6]">
-                    <Globe className="h-3.5 w-3.5 text-[#F0A868]" />
+                  <label htmlFor="audit-url" className="flex items-center gap-2 text-[12px] font-medium text-on-surface">
+                    <Globe className="h-3.5 w-3.5 text-accent-text" />
                     <span>Auditar URL específica</span>
                   </label>
                   <input

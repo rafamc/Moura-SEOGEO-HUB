@@ -172,9 +172,9 @@ export function EditorialSetup({
         className="flex items-center justify-between gap-4 text-left cursor-pointer"
       >
         <div>
-          <p className="rf-label text-[#A8B5B3] mb-1.5">Configuração · {siteSlug}</p>
-          <h2 className="text-[22px] font-normal text-[#F4F7F6]">Silos e CTAs deste site</h2>
-          <div className="h-px w-12 bg-[#D77E36] mt-2" />
+          <p className="rf-label text-on-surface-variant mb-1.5">Configuração · {siteSlug}</p>
+          <h2 className="text-[22px] font-normal text-on-surface">Silos e CTAs deste site</h2>
+          <div className="h-px w-12 bg-accent mt-2" />
           <p className="text-[13px] text-sec mt-2.5">
             {silos.length} silo(s) · {ctas.length} CTA(s) · {palette ? "paleta definida" : "sem paleta"}. Os silos viram o vocabulário controlado do Sincronizar
             WordPress; os CTAs fecham os textos do Gerador multicanal.
@@ -186,18 +186,18 @@ export function EditorialSetup({
       {open && (
         <>
           {error && (
-            <div role="alert" className="rounded-xl border border-[#D77E36]/50 bg-[#D77E36]/10 px-4 py-2.5 text-[13px] text-[#F0A868] flex items-center gap-2">
+            <div role="alert" className="rounded-xl border border-accent/50 bg-accent/10 px-4 py-2.5 text-[13px] text-accent-text flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
-          {notice && <p className="text-[12px] font-medium text-[#7FB8C9]">{notice}</p>}
+          {notice && <p className="text-[12px] font-medium text-positive">{notice}</p>}
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             {/* SILOS */}
             <div className="glass-2 p-5 flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[15px] heading-tight text-[#F4F7F6]">Silos</h3>
+                <h3 className="text-[15px] heading-tight text-on-surface">Silos</h3>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -206,7 +206,7 @@ export function EditorialSetup({
                     className="btn-secondary h-9 px-3 text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     title={`Cria os silos padrão da vertical ${verticalLabel} que ainda não existem neste site`}
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-[#F0A868]" />
+                    <Sparkles className="h-3.5 w-3.5 text-accent-text" />
                     <span>Criar silos padrão da vertical</span>
                   </button>
                   <button
@@ -222,7 +222,7 @@ export function EditorialSetup({
               </div>
 
               {silos.length === 0 && !siloDraft && (
-                <p className="rounded-xl border border-[#D77E36]/40 bg-[#D77E36]/10 px-4 py-3 text-[13px] text-[#F0A868]">
+                <p className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-[13px] text-accent-text">
                   Este site ainda não tem silos. Use <strong>Criar silos padrão da vertical</strong> ({verticalLabel}) e
                   depois ajuste nomes e hubs.
                 </p>
@@ -234,10 +234,10 @@ export function EditorialSetup({
                     <li key={s.id} className="py-2.5 flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[13px] font-medium text-[#F4F7F6]">{s.name}</span>
+                          <span className="text-[13px] font-medium text-on-surface">{s.name}</span>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                              s.role === "autoridade" ? "bg-[#D77E36]/15 text-[#F0A868]" : "bg-[#234048] text-[#7FB8C9]"
+                              s.role === "autoridade" ? "bg-accent/15 text-accent-text" : "bg-primary text-positive"
                             }`}
                           >
                             {s.role === "autoridade" ? "Autoridade" : "Tráfego"}
@@ -263,7 +263,7 @@ export function EditorialSetup({
                               description: s.description ?? "",
                             })
                           }
-                          className="p-1.5 rounded-lg text-sec hover:text-[#F4F7F6] hover:bg-white/[.06] cursor-pointer"
+                          className="p-1.5 rounded-lg text-sec hover:text-on-surface hover:bg-white/[.06] cursor-pointer"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -271,7 +271,7 @@ export function EditorialSetup({
                           type="button"
                           aria-label={`Excluir silo ${s.name}`}
                           onClick={() => void deleteSilo(s)}
-                          className="p-1.5 rounded-lg text-sec hover:text-[#F0A868] hover:bg-white/[.06] cursor-pointer"
+                          className="p-1.5 rounded-lg text-sec hover:text-accent-text hover:bg-white/[.06] cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -287,13 +287,13 @@ export function EditorialSetup({
                     e.preventDefault();
                     void saveSilo();
                   }}
-                  className="rounded-xl bg-[#0B1417]/70 border border-white/[.08] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
+                  className="rounded-xl bg-surface-deep/70 border border-white/[.08] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
                 >
                   <div className="sm:col-span-2 flex items-center justify-between">
-                    <span className="text-[13px] font-medium text-[#F4F7F6]">
+                    <span className="text-[13px] font-medium text-on-surface">
                       {siloDraft.id ? "Editar silo" : "Novo silo"}
                     </span>
-                    <button type="button" aria-label="Fechar" onClick={() => setSiloDraft(null)} className="text-sec hover:text-[#F4F7F6] cursor-pointer">
+                    <button type="button" aria-label="Fechar" onClick={() => setSiloDraft(null)} className="text-sec hover:text-on-surface cursor-pointer">
                       <X className="h-4 w-4" />
                     </button>
                   </div>
@@ -308,8 +308,8 @@ export function EditorialSetup({
                   <div>
                     <label htmlFor="silo-role" className={label}>Papel</label>
                     <select id="silo-role" value={siloDraft.role} onChange={(e) => setSiloDraft({ ...siloDraft, role: e.target.value as SiloDraft["role"] })} className={`${input} cursor-pointer`}>
-                      <option value="trafego" className="bg-[#0F1B1F]">Tráfego</option>
-                      <option value="autoridade" className="bg-[#0F1B1F]">Autoridade</option>
+                      <option value="trafego" className="bg-surface">Tráfego</option>
+                      <option value="autoridade" className="bg-surface">Autoridade</option>
                     </select>
                   </div>
                   <div>
@@ -337,7 +337,7 @@ export function EditorialSetup({
             {/* CTAs */}
             <div className="glass-2 p-5 flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[15px] heading-tight text-[#F4F7F6]">CTAs</h3>
+                <h3 className="text-[15px] heading-tight text-on-surface">CTAs</h3>
                 <button
                   type="button"
                   disabled={busy || ctas.length >= MAX_SITE_CTAS}
@@ -350,7 +350,7 @@ export function EditorialSetup({
               </div>
 
               {ctas.length === 0 && !ctaDraft && (
-                <p className="rounded-xl border border-[#D77E36]/40 bg-[#D77E36]/10 px-4 py-3 text-[13px] text-[#F0A868]">
+                <p className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-[13px] text-accent-text">
                   Cadastre um CTA para este site. Sem CTA, o Gerador multicanal deixa o fechamento em branco.
                 </p>
               )}
@@ -360,18 +360,18 @@ export function EditorialSetup({
                   {ctas.map((c) => (
                     <li key={c.id} className="py-2.5 flex items-start justify-between gap-3">
                       <div className="min-w-0 flex gap-2.5">
-                        <Megaphone className="h-4 w-4 text-[#F0A868] mt-0.5 shrink-0" strokeWidth={1.5} />
+                        <Megaphone className="h-4 w-4 text-accent-text mt-0.5 shrink-0" strokeWidth={1.5} />
                         <div className="min-w-0">
-                          <p className="text-[13px] font-medium text-[#F4F7F6]">{c.label}</p>
+                          <p className="text-[13px] font-medium text-on-surface">{c.label}</p>
                           <p className="text-[12px] text-sec font-mono-code truncate">{c.url}</p>
                           {c.copy && <p className="text-[12px] text-sec line-clamp-2">{c.copy}</p>}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <button type="button" aria-label={`Editar CTA ${c.label}`} onClick={() => setCtaDraft({ ...c })} className="p-1.5 rounded-lg text-sec hover:text-[#F4F7F6] hover:bg-white/[.06] cursor-pointer">
+                        <button type="button" aria-label={`Editar CTA ${c.label}`} onClick={() => setCtaDraft({ ...c })} className="p-1.5 rounded-lg text-sec hover:text-on-surface hover:bg-white/[.06] cursor-pointer">
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
-                        <button type="button" aria-label={`Excluir CTA ${c.label}`} onClick={() => void deleteCta(c)} className="p-1.5 rounded-lg text-sec hover:text-[#F0A868] hover:bg-white/[.06] cursor-pointer">
+                        <button type="button" aria-label={`Excluir CTA ${c.label}`} onClick={() => void deleteCta(c)} className="p-1.5 rounded-lg text-sec hover:text-accent-text hover:bg-white/[.06] cursor-pointer">
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
@@ -386,11 +386,11 @@ export function EditorialSetup({
                     e.preventDefault();
                     void saveCta();
                   }}
-                  className="rounded-xl bg-[#0B1417]/70 border border-white/[.08] p-4 flex flex-col gap-3"
+                  className="rounded-xl bg-surface-deep/70 border border-white/[.08] p-4 flex flex-col gap-3"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-medium text-[#F4F7F6]">{ctaDraft.id ? "Editar CTA" : "Novo CTA"}</span>
-                    <button type="button" aria-label="Fechar" onClick={() => setCtaDraft(null)} className="text-sec hover:text-[#F4F7F6] cursor-pointer">
+                    <span className="text-[13px] font-medium text-on-surface">{ctaDraft.id ? "Editar CTA" : "Novo CTA"}</span>
+                    <button type="button" aria-label="Fechar" onClick={() => setCtaDraft(null)} className="text-sec hover:text-on-surface cursor-pointer">
                       <X className="h-4 w-4" />
                     </button>
                   </div>
@@ -426,7 +426,7 @@ export function EditorialSetup({
             }}
           >
             <div>
-              <h3 className="text-[15px] heading-tight text-[#F4F7F6]">Paleta do site</h3>
+              <h3 className="text-[15px] heading-tight text-on-surface">Paleta do site</h3>
               <p className="text-[12px] text-sec mt-1">
                 Cores da marca deste site, usadas nas instruções do carrossel. Sem paleta, o Gerador mostra marcadores neutros.
               </p>

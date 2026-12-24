@@ -208,16 +208,16 @@ export function AddClientModal({
   const currentStep = STEPS.find((s) => s.id === step) ?? STEPS[0];
   const lockedSteps = result ? [] : STEPS.filter((s) => s.id > step);
   const labelCls = "block rf-label text-sec mb-2";
-  const optionalCls = "normal-case tracking-normal font-normal text-[#A8B5B3]/80";
+  const optionalCls = "normal-case tracking-normal font-normal text-on-surface-variant/80";
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-[#0F1B1F]/85 backdrop-blur-md"
+      className="fixed inset-0 z-50 overflow-y-auto bg-surface/85 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-label="Adicionar um site ao Hub"
     >
-      <div className="w-full max-w-[1180px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6 text-[#F4F7F6]">
+      <div className="w-full max-w-[1180px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6 text-on-surface">
         {/* FAIXA 1 — Box de Luz com o cabeçalho da tela */}
         <LightBox
           photo={PHOTO_BY_SCREEN.novoSite}
@@ -227,11 +227,11 @@ export function AddClientModal({
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="rf-label text-[#F4F7F6]/80">Novo site</p>
-              <h1 className="rf-display text-[#F4F7F6] mt-2">
-                {result ? `Onboarding concluído — ${result.site.name}` : "Adicionar um site ao Hub"}
+              <p className="rf-label text-on-surface/80">Novo site</p>
+              <h1 className="rf-display text-on-surface mt-2">
+                {result ? `Onboarding concluído — ${result.site.name}` : <>Adicionar um site ao <em className="accent-word">Hub</em></>}
               </h1>
-              <p className="text-[15px] text-[#F4F7F6]/85 mt-2">
+              <p className="text-[15px] text-on-surface/85 mt-2">
                 {result
                   ? `${result.site.slug} pronto para monitoramento`
                   : "Três etapas, uns 5 minutos"}
@@ -242,7 +242,7 @@ export function AddClientModal({
               disabled={submitting}
               onClick={resetAndClose}
               aria-label="Fechar"
-              className="p-2 rounded-full bg-[#0F1B1F]/60 border border-white/15 text-[#F4F7F6]/80 hover:text-[#F4F7F6] hover:border-white/30 cursor-pointer disabled:opacity-40 shrink-0"
+              className="p-2 rounded-full bg-surface/60 border border-white/15 text-on-surface/80 hover:text-on-surface hover:border-white/30 cursor-pointer disabled:opacity-40 shrink-0"
             >
               <X className="h-4 w-4" />
             </button>
@@ -253,8 +253,8 @@ export function AddClientModal({
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <aside className="glass-2 lg:col-span-4 lg:sticky lg:top-6 p-6 flex flex-col gap-6">
             <div>
-              <h2 className="text-[20px] heading-tight text-[#F4F7F6]">Etapas do cadastro</h2>
-              <div className="h-px w-12 bg-[#D77E36] mt-2 mb-5" aria-hidden="true" />
+              <h2 className="text-[20px] heading-tight text-on-surface">Etapas do cadastro</h2>
+              <div className="h-px w-12 bg-accent mt-2 mb-5" aria-hidden="true" />
               <div className="relative pl-1 flex flex-col gap-5">
                 <div className="absolute left-[19px] top-4 bottom-4 w-px bg-white/15" aria-hidden="true" />
                 {STEPS.map((s) => {
@@ -271,20 +271,20 @@ export function AddClientModal({
                       <span
                         className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-medium shrink-0 tabular-nums ${
                           isDone
-                            ? "bg-[#D77E36] text-[#141A1C]"
+                            ? "bg-accent text-on-accent"
                             : isCurrent
-                              ? "bg-[#234048] border border-[#7FB8C9]/60 text-[#F4F7F6]"
-                              : "bg-[#0B1417] border border-white/20 text-[#F4F7F6]/70"
+                              ? "bg-primary border border-positive/60 text-on-surface"
+                              : "bg-surface-deep border border-white/20 text-on-surface/70"
                         }`}
                       >
                         {isDone ? <Check className="h-4 w-4" /> : s.num}
                       </span>
                       <span>
-                        <span className={`block text-[15px] ${isCurrent ? "font-medium text-[#F4F7F6]" : "text-[#F4F7F6]/70"}`}>
+                        <span className={`block text-[15px] ${isCurrent ? "font-medium text-on-surface" : "text-on-surface/70"}`}>
                           {s.title}
                         </span>
                         {isCurrent && (
-                          <span className="inline-flex items-center rounded-full bg-[#0B1417]/80 border border-[#7FB8C9]/40 px-2 py-0.5 text-[11px] text-[#7FB8C9] mt-1">
+                          <span className="inline-flex items-center rounded-full bg-surface-deep/80 border border-positive/40 px-2 py-0.5 text-[11px] text-positive mt-1">
                             {submitting ? "Executando…" : "Etapa atual"}
                           </span>
                         )}
@@ -296,33 +296,33 @@ export function AddClientModal({
             </div>
 
             <div className="pt-5 border-t border-white/10">
-              <div className="rf-label text-[#F4F7F6]/75 mb-3">Resumo vivo</div>
+              <div className="rf-label text-on-surface/75 mb-3">Resumo vivo</div>
               <dl className="flex flex-col gap-2.5 text-[13px]">
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#F4F7F6]/70">Site</dt>
-                  <dd className="text-[#F4F7F6] font-medium truncate">{name.trim() || "—"}</dd>
+                  <dt className="text-on-surface/70">Site</dt>
+                  <dd className="text-on-surface font-medium truncate">{name.trim() || "—"}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#F4F7F6]/70">Domínio</dt>
-                  <dd className="font-mono-code text-[12px] text-[#F4F7F6] truncate">{domain.trim() || "—"}</dd>
+                  <dt className="text-on-surface/70">Domínio</dt>
+                  <dd className="font-mono-code text-[12px] text-on-surface truncate">{domain.trim() || "—"}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#F4F7F6]/70">Tipo</dt>
-                  <dd className="text-[#F4F7F6]">{siteType === "cliente" ? "Cliente" : "Próprio"}</dd>
+                  <dt className="text-on-surface/70">Tipo</dt>
+                  <dd className="text-on-surface">{siteType === "cliente" ? "Cliente" : "Próprio"}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#F4F7F6]/70">Vertical</dt>
-                  <dd className="inline-flex items-center rounded-full bg-[#0B1417]/80 border border-[#F0A868]/30 px-2.5 py-0.5 text-[11px] text-[#F0A868] truncate">
+                  <dt className="text-on-surface/70">Vertical</dt>
+                  <dd className="inline-flex items-center rounded-full bg-surface-deep/80 border border-accent-text/30 px-2.5 py-0.5 text-[11px] text-accent-text truncate">
                     {selectedVerticalDef.shortLabel}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#F4F7F6]/70">GA4</dt>
-                  <dd className="font-mono-code text-[12px] text-[#F4F7F6] truncate">{ga4PropertyId.trim() || "—"}</dd>
+                  <dt className="text-on-surface/70">GA4</dt>
+                  <dd className="font-mono-code text-[12px] text-on-surface truncate">{ga4PropertyId.trim() || "—"}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[#F4F7F6]/70">Search Console</dt>
-                  <dd className="font-mono-code text-[12px] text-[#F4F7F6] truncate">{gscSiteUrl.trim() || "—"}</dd>
+                  <dt className="text-on-surface/70">Search Console</dt>
+                  <dd className="font-mono-code text-[12px] text-on-surface truncate">{gscSiteUrl.trim() || "—"}</dd>
                 </div>
               </dl>
             </div>
@@ -331,7 +331,7 @@ export function AddClientModal({
           <article className="solid-panel lg:col-span-8 p-6 sm:p-7 flex flex-col gap-6">
             <div>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-[20px] heading-tight text-[#F4F7F6]">
+                <h2 className="text-[20px] heading-tight text-on-surface">
                   {result
                     ? "Resumo do onboarding"
                     : submitting
@@ -339,12 +339,12 @@ export function AddClientModal({
                       : `${currentStep.num} · ${currentStep.title}`}
                 </h2>
                 {!result && !submitting && (
-                  <span className="inline-flex items-center rounded-full bg-[#234048]/70 border border-[#7FB8C9]/40 px-3 py-0.5 text-[11px] text-[#7FB8C9] whitespace-nowrap">
+                  <span className="inline-flex items-center rounded-full bg-primary/70 border border-positive/40 px-3 py-0.5 text-[11px] text-positive whitespace-nowrap">
                     Etapa {step} de 3
                   </span>
                 )}
               </div>
-              <div className="h-px w-12 bg-[#D77E36] mt-2" aria-hidden="true" />
+              <div className="h-px w-12 bg-accent mt-2" aria-hidden="true" />
             </div>
 
             {submitting ? (
@@ -354,29 +354,29 @@ export function AddClientModal({
                   executando as validações iniciais.
                 </p>
                 <div className="solid-deep px-4 py-3 flex items-center gap-3 text-[13px]">
-                  <Loader2 className="h-4 w-4 text-[#D77E36] animate-spin shrink-0" />
+                  <Loader2 className="h-4 w-4 text-accent animate-spin shrink-0" />
                   <div>
                     <div className="font-medium">1. Cadastro, silos &amp; checklist de integrações</div>
-                    <div className="text-[12px] text-[#A8B5B3]">
+                    <div className="text-[12px] text-on-surface-variant">
                       Normalizando domínio, vertical de negócio, regex de marca e silos padrão.
                     </div>
                   </div>
                 </div>
                 {syncWp && (
                   <div className="solid-deep px-4 py-3 flex items-center gap-3 text-[13px]">
-                    <Loader2 className="h-4 w-4 text-[#3E7788] animate-spin shrink-0" />
+                    <Loader2 className="h-4 w-4 text-outline animate-spin shrink-0" />
                     <div>
                       <div className="font-medium">2. WordPress REST API (wp-json/wp/v2)</div>
-                      <div className="text-[12px] text-[#A8B5B3]">Detectando posts, categorias e tags publicadas.</div>
+                      <div className="text-[12px] text-on-surface-variant">Detectando posts, categorias e tags publicadas.</div>
                     </div>
                   </div>
                 )}
                 {runAudit && (
                   <div className="solid-deep px-4 py-3 flex items-center gap-3 text-[13px]">
-                    <Loader2 className="h-4 w-4 text-[#3E7788] animate-spin shrink-0" />
+                    <Loader2 className="h-4 w-4 text-outline animate-spin shrink-0" />
                     <div>
                       <div className="font-medium">3. Auditoria ao vivo SEO/GEO</div>
-                      <div className="text-[12px] text-[#A8B5B3]">
+                      <div className="text-[12px] text-on-surface-variant">
                         Checando robots.txt, llms.txt, sitemap, Home e posts recentes.
                       </div>
                     </div>
@@ -387,22 +387,22 @@ export function AddClientModal({
               <div className="space-y-5">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
                   <div className="solid-deep p-4">
-                    <div className="rf-label text-[#A8B5B3]">WordPress</div>
+                    <div className="rf-label text-on-surface-variant">WordPress</div>
                     <div className="text-[15px] font-medium mt-2">
                       {result.summary.wpDetected ? "Detectado" : "Não detectado"}
                     </div>
                   </div>
                   <div className="solid-deep p-4">
-                    <div className="rf-label text-[#A8B5B3]">Posts WP</div>
+                    <div className="rf-label text-on-surface-variant">Posts WP</div>
                     <div className="text-[28px] font-light mt-1">{result.summary.postsSynced}</div>
                   </div>
                   <div className="solid-deep p-4">
-                    <div className="rf-label text-[#A8B5B3]">Achados SEO</div>
-                    <div className="text-[28px] font-light text-[#F0A868] mt-1">{result.summary.findingsCreated}</div>
+                    <div className="rf-label text-on-surface-variant">Achados SEO</div>
+                    <div className="text-[28px] font-light text-accent-text mt-1">{result.summary.findingsCreated}</div>
                   </div>
                   <div className="solid-deep p-4">
-                    <div className="rf-label text-[#A8B5B3]">SEO · GEO · Conv</div>
-                    <div className="text-[15px] font-medium text-[#7FB8C9] mt-2">
+                    <div className="rf-label text-on-surface-variant">SEO · GEO · Conv</div>
+                    <div className="text-[15px] font-medium text-positive mt-2">
                       {result.summary.scores
                         ? `${result.summary.scores.seo ?? "—"} · ${result.summary.scores.geo ?? "—"} · ${result.summary.scores.conversao ?? "—"}`
                         : "Pendente"}
@@ -411,27 +411,27 @@ export function AddClientModal({
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="rf-label text-[#A8B5B3]">Etapas executadas</h3>
+                  <h3 className="rf-label text-on-surface-variant">Etapas executadas</h3>
                   {result.steps.map((s) => (
                     <div
                       key={s.step}
                       className={`rounded-[14px] px-4 py-3 border text-[13px] flex items-start gap-2.5 ${
                         s.status === "ok"
-                          ? "bg-emerald-500/10 border-emerald-400/25"
+                          ? "bg-positive/10 border-positive/25"
                           : s.status === "skipped"
                             ? "solid-deep text-sec"
-                            : "bg-[#D77E36]/12 border-[#D77E36]/35"
+                            : "bg-accent/12 border-accent/35"
                       }`}
                     >
                       {s.status === "ok" ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="h-4 w-4 text-positive shrink-0 mt-0.5" />
                       ) : s.status === "skipped" ? (
-                        <Info className="h-4 w-4 text-[#A8B5B3] shrink-0 mt-0.5" />
+                        <Info className="h-4 w-4 text-on-surface-variant shrink-0 mt-0.5" />
                       ) : (
-                        <AlertTriangle className="h-4 w-4 text-[#F0A868] shrink-0 mt-0.5" />
+                        <AlertTriangle className="h-4 w-4 text-accent-text shrink-0 mt-0.5" />
                       )}
                       <div>
-                        <div className="font-medium text-[#F4F7F6]">{s.step}</div>
+                        <div className="font-medium text-on-surface">{s.step}</div>
                         <div className="text-[12px] text-sec mt-0.5">{s.detail}</div>
                       </div>
                     </div>
@@ -445,7 +445,7 @@ export function AddClientModal({
                       onClick={() => void openClientDestination("/onboarding")}
                       className="btn-secondary px-4 py-2 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <PlugZap className="h-3.5 w-3.5 text-[#F0A868]" />
+                      <PlugZap className="h-3.5 w-3.5 text-accent-text" />
                       Conectar Google
                     </button>
                     <button
@@ -453,7 +453,7 @@ export function AddClientModal({
                       onClick={() => void openClientDestination("/auditoria")}
                       className="btn-secondary px-4 py-2 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <ShieldAlert className="h-3.5 w-3.5 text-[#F0A868]" />
+                      <ShieldAlert className="h-3.5 w-3.5 text-accent-text" />
                       Auditoria SEO/GEO
                     </button>
                     <button
@@ -461,7 +461,7 @@ export function AddClientModal({
                       onClick={() => void openClientDestination("/", "cliente")}
                       className="btn-secondary px-4 py-2 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Eye className="h-3.5 w-3.5 text-[#F0A868]" />
+                      <Eye className="h-3.5 w-3.5 text-accent-text" />
                       Visão Cliente (4)
                     </button>
                   </div>
@@ -478,8 +478,8 @@ export function AddClientModal({
             ) : (
               <form onSubmit={handleSubmit} className="flex flex-col gap-6">
                 {error && (
-                  <div className="rounded-[12px] border border-[#D77E36]/60 bg-[#D77E36]/15 px-4 py-3 text-[13px] text-[#F6BA85] flex items-start gap-2">
-                    <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0 mt-0.5" />
+                  <div className="rounded-[12px] border border-accent/60 bg-accent/15 px-4 py-3 text-[13px] text-accent-text-hover flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </div>
                 )}
@@ -502,7 +502,7 @@ export function AddClientModal({
                       <div>
                         <label htmlFor="site-domain" className={labelCls}>Domínio / URL *</label>
                         <div className="relative">
-                          <Globe className="h-4 w-4 text-[#A8B5B3] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <Globe className="h-4 w-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
                             id="site-domain"
                             type="text"
@@ -518,7 +518,7 @@ export function AddClientModal({
 
                     <div>
                       <span className={labelCls}>Tipo</span>
-                      <div role="radiogroup" aria-label="Tipo de site" className="inline-flex items-center rounded-full bg-[#0B1417] border border-white/[.08] p-1">
+                      <div role="radiogroup" aria-label="Tipo de site" className="inline-flex items-center rounded-full bg-surface-deep border border-white/[.08] p-1">
                         {(
                           [
                             { id: "cliente", label: "Cliente" },
@@ -533,8 +533,8 @@ export function AddClientModal({
                             onClick={() => setSiteType(opt.id)}
                             className={`rounded-full px-5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer border ${
                               siteType === opt.id
-                                ? "bg-[#234048] border-white/20 text-[#F4F7F6]"
-                                : "border-transparent text-sec hover:text-[#F4F7F6]"
+                                ? "bg-primary border-white/20 text-on-surface"
+                                : "border-transparent text-sec hover:text-on-surface"
                             }`}
                           >
                             {opt.label}
@@ -560,8 +560,8 @@ export function AddClientModal({
                               onClick={() => setBusinessVertical(vId)}
                               className={`rounded-full px-4 py-1.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer border ${
                                 active
-                                  ? "bg-[#234048] border-[#7FB8C9]/50 font-medium text-[#F4F7F6]"
-                                  : "bg-[#0B1417] border-white/15 text-sec hover:text-[#F4F7F6]"
+                                  ? "bg-primary border-positive/50 font-medium text-on-surface"
+                                  : "bg-surface-deep border-white/15 text-sec hover:text-on-surface"
                               }`}
                             >
                               {v.label}
@@ -570,8 +570,8 @@ export function AddClientModal({
                         })}
                       </div>
                       <div className="solid-deep mt-3 px-4 py-3 text-[12px] leading-relaxed">
-                        <p className="text-[#F4F7F6]/85">{selectedVerticalDef.description}</p>
-                        <p className="text-[#7FB8C9] mt-1">
+                        <p className="text-on-surface/85">{selectedVerticalDef.description}</p>
+                        <p className="text-positive mt-1">
                           Silos: {selectedVerticalDef.defaultSilos.map((s) => s.name).join(" · ")}
                         </p>
                       </div>
@@ -589,7 +589,7 @@ export function AddClientModal({
                         placeholder="Ex.: calibratec, cali bratec"
                         className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
                       />
-                      <p className="text-[12px] text-[#A8B5B3] mt-1.5">
+                      <p className="text-[12px] text-on-surface-variant mt-1.5">
                         Separe por vírgula para classificar cliques com marca vs. sem marca no Search Console.
                       </p>
                     </div>
@@ -609,13 +609,13 @@ export function AddClientModal({
                 {step === 2 && (
                   <>
                     <div className="solid-deep p-4 flex items-start gap-2.5 text-[12px] text-sec">
-                      <PlugZap className="h-4 w-4 text-[#F0A868] shrink-0 mt-0.5" />
+                      <PlugZap className="h-4 w-4 text-accent-text shrink-0 mt-0.5" />
                       <div>
-                        <strong className="text-[#F4F7F6] font-medium">Conexão segura via Google OAuth 2.0</strong>
+                        <strong className="text-on-surface font-medium">Conexão segura via Google OAuth 2.0</strong>
                         <p className="mt-0.5 leading-relaxed">
                           Preencha os IDs agora (ou deixe em branco). Depois do cadastro, você ou o cliente
                           autoriza GA4 e Search Console com 1 clique em{" "}
-                          <strong className="text-[#F4F7F6]">/onboarding</strong>.
+                          <strong className="text-on-surface">/onboarding</strong>.
                         </p>
                       </div>
                     </div>
@@ -633,7 +633,7 @@ export function AddClientModal({
                           placeholder="Ex.: 384920145"
                           className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
                         />
-                        <p className={`text-[12px] mt-1.5 ${ga4LooksLikeMeasurement ? "text-[#F0A868]" : "text-[#A8B5B3]"}`}>
+                        <p className={`text-[12px] mt-1.5 ${ga4LooksLikeMeasurement ? "text-accent-text" : "text-on-surface-variant"}`}>
                           {ga4LooksLikeMeasurement
                             ? "Use o ID numérico de ~9 dígitos aqui (coloque o G-... no campo ao lado)."
                             : "Usado pela GA4 Data API para puxar eventos e sessões de IA."}
@@ -651,7 +651,7 @@ export function AddClientModal({
                           placeholder="Ex.: G-XXXXXXXXXX"
                           className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
                         />
-                        <p className="text-[12px] text-[#A8B5B3] mt-1.5">Tag instalada no site para auditoria de disparo.</p>
+                        <p className="text-[12px] text-on-surface-variant mt-1.5">Tag instalada no site para auditoria de disparo.</p>
                       </div>
                     </div>
 
@@ -714,7 +714,7 @@ export function AddClientModal({
                 {step === 3 && (
                   <>
                     <div className="solid-deep p-4 space-y-4">
-                      <div className="rf-label text-[#A8B5B3]">Ações automáticas no onboarding</div>
+                      <div className="rf-label text-on-surface-variant">Ações automáticas no onboarding</div>
                       {[
                         {
                           checked: createDefaultSilos,
@@ -740,10 +740,10 @@ export function AddClientModal({
                             type="checkbox"
                             checked={opt.checked}
                             onChange={(e) => opt.set(e.target.checked)}
-                            className="mt-1 accent-[#D77E36]"
+                            className="mt-1 accent-accent"
                           />
                           <span className="text-[13px]">
-                            <strong className="text-[#F4F7F6] font-medium block">{opt.title}</strong>
+                            <strong className="text-on-surface font-medium block">{opt.title}</strong>
                             <span className="text-[12px] text-sec">{opt.detail}</span>
                           </span>
                         </label>
@@ -784,7 +784,7 @@ export function AddClientModal({
             {lockedSteps.map((s) => (
               <div
                 key={s.id}
-                className="rounded-[14px] border border-dashed border-white/15 bg-[#0F1B1F]/60 px-6 py-5 flex items-center justify-between gap-4"
+                className="rounded-[14px] border border-dashed border-white/15 bg-surface/60 px-6 py-5 flex items-center justify-between gap-4"
               >
                 <div>
                   <div className="text-[15px] text-sec">
@@ -794,7 +794,7 @@ export function AddClientModal({
                     Disponível após concluir a etapa {String(s.id - 1).padStart(2, "0")}
                   </div>
                 </div>
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-[#0B1417] text-sec shrink-0" aria-hidden="true">
+                <span className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-surface-deep text-sec shrink-0" aria-hidden="true">
                   <Lock className="h-4 w-4" />
                 </span>
               </div>

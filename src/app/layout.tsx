@@ -1,13 +1,26 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, Funnel_Display, Geist_Mono, Onest } from "next/font/google";
 import { AppProvider } from "@/components/AppProvider";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
-const geist = Geist({
+const funnel = Funnel_Display({
+  subsets: ["latin"],
+  variable: "--font-funnel",
+  display: "swap",
+});
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  style: "italic",
+  variable: "--font-fraunces",
+  display: "swap",
+});
+
+const onest = Onest({
   subsets: ["latin"],
   // fonte variável: um arquivo cobre todos os pesos (300 do Stitch incluso)
-  variable: "--font-geist",
+  variable: "--font-onest",
   display: "swap",
 });
 
@@ -30,8 +43,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning className={`dark ${geist.variable} ${geistMono.variable}`}>
-      <body suppressHydrationWarning className="min-h-screen antialiased text-[#F4F7F6]">
+    <html lang="pt-BR" suppressHydrationWarning className={`dark ${onest.variable} ${funnel.variable} ${fraunces.variable} ${geistMono.variable}`}>
+      <body suppressHydrationWarning className="min-h-screen antialiased text-on-surface">
         <div className="relative z-10 min-h-screen">
           <AppProvider>
             <AppShell>{children}</AppShell>

@@ -298,17 +298,17 @@ export default function DadosPage() {
 
   const tabClass = (active: boolean) =>
     `rounded-full px-4 py-1.5 text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${
-      active ? "bg-[#234048] text-[#F4F7F6]" : "text-sec hover:text-[#F4F7F6]"
+      active ? "bg-primary text-on-surface" : "text-sec hover:text-on-surface"
     }`;
-  const thClass = "pb-3 pr-4 rf-label text-[#A8B5B3] whitespace-nowrap font-normal";
+  const thClass = "pb-3 pr-4 rf-label text-on-surface-variant whitespace-nowrap font-normal";
   const h2 = (text: string, extra?: React.ReactNode, helpKey?: HelpKey) => (
     <div className="flex items-start justify-between gap-3">
       <div>
-        <h2 className="text-[22px] font-normal text-[#F4F7F6] flex items-center gap-2">
+        <h2 className="text-[22px] font-normal text-on-surface flex items-center gap-2">
           {text}
           {helpKey && <HelpTooltip helpKey={helpKey} align="left" />}
         </h2>
-        <div className="h-px w-12 bg-[#D77E36] mt-2" />
+        <div className="h-px w-12 bg-accent mt-2" />
       </div>
       {extra}
     </div>
@@ -322,28 +322,28 @@ export default function DadosPage() {
       {/* CABEÇALHO — rótulo + display + abas (Stitch) */}
       <section className="flex flex-col gap-4">
         <div>
-          <p className="rf-label text-[#A8B5B3] mb-2">Dados · {data.site.slug}</p>
-          <h1 className="rf-display text-[#F4F7F6] mb-2">Dados, Marcos &amp; Configurações</h1>
+          <p className="rf-label text-on-surface-variant mb-2">Dados · {data.site.slug}</p>
+          <h1 className="rf-display text-on-surface mb-2">Dados, Marcos &amp; <em className="accent-word">Configurações</em></h1>
           <p className="text-[14px] text-sec max-w-[720px]">
             CSVs do GSC/GA4 com cabeçalhos em português e inglês, normalização de URLs (
-            <code className="font-mono-code text-[12px] text-[#F0A868]">/slug/ → /blog/slug/</code>), aliases com{" "}
-            <code className="font-mono-code text-[12px] text-[#F0A868]">merge_metrics</code> e a Ponte com o Claude.
+            <code className="font-mono-code text-[12px] text-accent-text">/slug/ → /blog/slug/</code>), aliases com{" "}
+            <code className="font-mono-code text-[12px] text-accent-text">merge_metrics</code> e a Ponte com o Claude.
           </p>
         </div>
         <div
           role="tablist"
           aria-label="Seções de dados"
-          className="inline-flex flex-wrap items-center gap-1 rounded-full bg-[#0B1417] border border-white/[.08] p-1 self-start"
+          className="inline-flex flex-wrap items-center gap-1 rounded-full bg-surface-deep border border-white/[.08] p-1 self-start"
         >
           <button type="button" role="tab" aria-selected={headerTab === "importacoes"} onClick={() => setHeaderTab("importacoes")} className={tabClass(headerTab === "importacoes")}>
             Importações
           </button>
           <button type="button" role="tab" aria-selected={headerTab === "marcos"} onClick={() => setHeaderTab("marcos")} className={tabClass(headerTab === "marcos")}>
-            Marcos <span className="text-[11px] text-[#A8B5B3] tabular-nums">{data.annotations.length + data.aliases.length}</span>
+            Marcos <span className="text-[11px] text-on-surface-variant tabular-nums">{data.annotations.length + data.aliases.length}</span>
           </button>
           <button type="button" role="tab" aria-selected={headerTab === "configuracoes"} onClick={() => setHeaderTab("configuracoes")} className={tabClass(headerTab === "configuracoes")}>
             Configurações{" "}
-            <span className={`text-[11px] tabular-nums ${checkedCount < checklist.length ? "text-[#F0A868]" : "text-[#A8B5B3]"}`}>
+            <span className={`text-[11px] tabular-nums ${checkedCount < checklist.length ? "text-accent-text" : "text-on-surface-variant"}`}>
               {checkedCount}/{checklist.length}
             </span>
           </button>
@@ -356,10 +356,10 @@ export default function DadosPage() {
           <section aria-label="Importar CSV" className="flex flex-col gap-5">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <h2 className="text-[22px] font-normal text-[#F4F7F6] flex items-center gap-2">
+                <h2 className="text-[22px] font-normal text-on-surface flex items-center gap-2">
                   Importar CSV <HelpTooltip helpKey="dados.importar-csv" align="left" />
                 </h2>
-                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                <div className="h-px w-12 bg-accent mt-2" />
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-sec">
                 <span>{SOURCE_CARDS.length} fontes suportadas · clique para escolher</span>
@@ -377,16 +377,16 @@ export default function DadosPage() {
                 photo={PHOTO_BY_SCREEN.dados}
                 alt="Notebook conectado a fontes de dados do Search Console"
                 priority
-                className={`lg:col-span-6 min-h-[200px] ${sourceType === bigA.value ? "ring-2 ring-[#D77E36]" : ""}`}
+                className={`lg:col-span-6 min-h-[200px] ${sourceType === bigA.value ? "ring-2 ring-accent" : ""}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="rf-label text-[#F4F7F6]/85 flex items-center gap-1.5">
+                    <p className="rf-label text-on-surface/85 flex items-center gap-1.5">
                       {bigA.group}
                       <HelpTooltip helpKey="dados.fonte-gsc" align="left" />
                     </p>
-                    <h3 className="text-[22px] font-normal text-[#F4F7F6] mt-1.5">{bigA.name}</h3>
-                    <p className="text-[14px] text-[#F4F7F6]/85 mt-1">{bigA.desc}</p>
+                    <h3 className="text-[22px] font-normal text-on-surface mt-1.5">{bigA.name}</h3>
+                    <p className="text-[14px] text-on-surface/85 mt-1">{bigA.desc}</p>
                   </div>
                   <button
                     type="button"
@@ -397,21 +397,21 @@ export default function DadosPage() {
                     <Upload className="h-4 w-4" />
                   </button>
                 </div>
-                <p className="text-[12px] text-[#F4F7F6]/80 tabular-nums">{lastLoadText(bigA.value)}</p>
+                <p className="text-[12px] text-on-surface/80 tabular-nums">{lastLoadText(bigA.value)}</p>
               </LightBox>
 
               <article
                 className={`glass-2 rf-card lg:col-span-6 p-6 flex flex-col justify-between gap-6 ${
-                  sourceType === bigB.value ? "ring-2 ring-[#D77E36]" : ""
+                  sourceType === bigB.value ? "ring-2 ring-accent" : ""
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="rf-label text-[#A8B5B3] flex items-center gap-1.5">
+                    <p className="rf-label text-on-surface-variant flex items-center gap-1.5">
                       {bigB.group}
                       <HelpTooltip helpKey="dados.fonte-gsc" align="left" />
                     </p>
-                    <h3 className="text-[22px] font-normal text-[#F4F7F6] mt-1.5">{bigB.name}</h3>
+                    <h3 className="text-[22px] font-normal text-on-surface mt-1.5">{bigB.name}</h3>
                     <p className="text-[14px] text-sec mt-1">{bigB.desc}</p>
                   </div>
                   <button
@@ -420,7 +420,7 @@ export default function DadosPage() {
                     aria-label={`Enviar CSV para ${bigB.name}`}
                     className="btn-secondary h-10 w-10 shrink-0 inline-flex items-center justify-center cursor-pointer"
                   >
-                    <Upload className="h-4 w-4 text-[#F0A868]" />
+                    <Upload className="h-4 w-4 text-accent-text" />
                   </button>
                 </div>
                 <p className="text-[12px] text-sec tabular-nums">{lastLoadText(bigB.value)}</p>
@@ -435,15 +435,15 @@ export default function DadosPage() {
                   onClick={() => pickSource(src.value)}
                   aria-label={`Enviar CSV para ${src.name}`}
                   className={`solid-panel rf-card lg:col-span-3 p-5 flex flex-col justify-between gap-4 text-left cursor-pointer ${
-                    sourceType === src.value ? "ring-2 ring-[#D77E36]" : ""
+                    sourceType === src.value ? "ring-2 ring-accent" : ""
                   }`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-[16px] font-medium text-[#F4F7F6]">{src.name}</h3>
-                      <Upload className="h-4 w-4 text-[#F0A868] shrink-0 mt-0.5" />
+                      <h3 className="text-[16px] font-medium text-on-surface">{src.name}</h3>
+                      <Upload className="h-4 w-4 text-accent-text shrink-0 mt-0.5" />
                     </div>
-                    <p className="text-[12px] text-[#A8B5B3] mt-0.5">{src.group}</p>
+                    <p className="text-[12px] text-on-surface-variant mt-0.5">{src.group}</p>
                     <p className="mt-2 text-[13px] text-sec leading-snug">{src.desc}</p>
                   </div>
                   <p className="text-[12px] text-sec/80 tabular-nums">{lastLoadText(src.value)}</p>
@@ -464,8 +464,8 @@ export default function DadosPage() {
                   onChange={(e) => setPeriodLabel(e.target.value as "current" | "previous")}
                   className="input-dark rounded-lg text-[13px] px-3 py-1.5 disabled:opacity-45"
                 >
-                  <option value="current" className="bg-[#0F1B1F] text-[#F4F7F6]">Período atual</option>
-                  <option value="previous" className="bg-[#0F1B1F] text-[#F4F7F6]">Período anterior (comparação)</option>
+                  <option value="current" className="bg-surface text-on-surface">Período atual</option>
+                  <option value="previous" className="bg-surface text-on-surface">Período anterior (comparação)</option>
                 </select>
               )}
               <div>
@@ -477,7 +477,7 @@ export default function DadosPage() {
                   className="input-dark w-full rounded-lg text-[13px] px-3 py-2"
                 >
                   {SOURCE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-[#0F1B1F] text-[#F4F7F6]">
+                    <option key={opt.value} value={opt.value} className="bg-surface text-on-surface">
                       {opt.label}
                     </option>
                   ))}
@@ -485,19 +485,19 @@ export default function DadosPage() {
               </div>
             <form onSubmit={handleImportCsv} className="flex flex-col gap-4">
               {/* File Upload Dropzone */}
-              <div className="rounded-xl border border-dashed border-[rgba(255,255,255,0.22)] bg-[#0F1B1F]/40 p-6 flex flex-col items-center justify-center text-center gap-3">
-                <Upload className="h-7 w-7 text-[#F4F7F6]" />
+              <div className="rounded-xl border border-dashed border-[rgba(255,255,255,0.22)] bg-surface/40 p-6 flex flex-col items-center justify-center text-center gap-3">
+                <Upload className="h-7 w-7 text-on-surface" />
                 <p className="text-[13px] text-sec">
-                  Selecionar arquivo <span className="font-mono-code text-[12px] text-[#F4F7F6]">.csv</span> do Search Console ou GA4
+                  Selecionar arquivo <span className="font-mono-code text-[12px] text-on-surface">.csv</span> do Search Console ou GA4
                 </p>
                 <input
                   type="file"
                   accept=".csv,text/csv"
                   onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
-                  className="w-full text-[12px] text-sec file:mr-3 file:py-1.5 file:px-3.5 file:rounded-full file:border file:border-[rgba(255,255,255,0.22)] file:bg-[#234048] file:text-[#F4F7F6] file:text-[12px] file:font-medium hover:file:bg-[#3E7788] file:cursor-pointer"
+                  className="w-full text-[12px] text-sec file:mr-3 file:py-1.5 file:px-3.5 file:rounded-full file:border file:border-[rgba(255,255,255,0.22)] file:bg-primary file:text-on-surface file:text-[12px] file:font-medium hover:file:bg-outline file:cursor-pointer"
                 />
                 {selectedFile && (
-                  <span className="px-3 py-1 rounded-full bg-[#0B1417]/60 border border-white/[.08] font-mono-code text-[11px] text-[#F0A868] truncate max-w-full">
+                  <span className="px-3 py-1 rounded-full bg-surface-deep/60 border border-white/[.08] font-mono-code text-[11px] text-accent-text truncate max-w-full">
                     {selectedFile.name}
                   </span>
                 )}
@@ -515,7 +515,7 @@ export default function DadosPage() {
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-[12px] text-sec">
-                    Normalização: trailing slash unificado, <code className="font-mono-code text-[#F0A868]">/blog/</code> padronizado e remoção de UTMs.
+                    Normalização: trailing slash unificado, <code className="font-mono-code text-accent-text">/blog/</code> padronizado e remoção de UTMs.
                   </span>
                   <button
                     type="submit"
@@ -531,14 +531,14 @@ export default function DadosPage() {
                   <div
                     className={`text-[12px] flex items-center gap-2 px-3.5 py-2.5 rounded-xl ${
                       importFeedback.ok
-                        ? "bg-[#0B1417]/60 border border-white/[.08] border-[#3E7788] text-[#F4F7F6]"
-                        : "border border-[#D77E36]/60 bg-[#D77E36]/15 text-[#F6BA85]"
+                        ? "bg-surface-deep/60 border border-white/[.08] border-outline text-on-surface"
+                        : "border border-accent/60 bg-accent/15 text-accent-text-hover"
                     }`}
                   >
                     {importFeedback.ok ? (
-                      <CheckCircle2 className="h-4 w-4 text-[#3E7788] shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-outline shrink-0" />
                     ) : (
-                      <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+                      <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
                     )}
                     <span>{importFeedback.message}</span>
                   </div>
@@ -567,20 +567,20 @@ export default function DadosPage() {
                       {data.importLogs.slice(0, 8).map((log) => (
                         <tr key={log.id}>
                           <td className="py-2.5 pr-4">
-                            <div className="text-[13px] text-[#F4F7F6] whitespace-nowrap">{sourceLabel(log.source_type)}</div>
+                            <div className="text-[13px] text-on-surface whitespace-nowrap">{sourceLabel(log.source_type)}</div>
                             <div className="font-mono-code text-[11px] text-sec truncate max-w-[180px]" title={log.filename}>
                               {log.filename}
                             </div>
                           </td>
-                          <td className="py-2.5 pr-4 text-[13px] text-[#F4F7F6] tabular-nums">{log.rows_imported}</td>
+                          <td className="py-2.5 pr-4 text-[13px] text-on-surface tabular-nums">{log.rows_imported}</td>
                           <td className="py-2.5 pr-4 font-mono-code text-[12px] text-sec tabular-nums whitespace-nowrap">
                             {formatDateBr(log.imported_at)}
                           </td>
                           <td className="py-2.5 text-right">
                             {log.is_demo ? (
-                              <span className="px-2.5 py-0.5 rounded-full border border-[#D77E36]/60 text-[11px] font-medium text-[#F6BA85]">Demo</span>
+                              <span className="px-2.5 py-0.5 rounded-full border border-accent/60 text-[11px] font-medium text-accent-text-hover">Demo</span>
                             ) : (
-                              <span className="px-2.5 py-0.5 rounded-full bg-[#3E7788] text-[11px] font-medium text-[#F4F7F6]">Real</span>
+                              <span className="px-2.5 py-0.5 rounded-full bg-outline text-[11px] font-medium text-on-surface">Real</span>
                             )}
                           </td>
                         </tr>
@@ -631,12 +631,12 @@ export default function DadosPage() {
                 onChange={(e) => setAnnCat(e.target.value as AnnotationCategory)}
                 className="sm:col-span-3 input-dark rounded-lg px-3 py-2 text-[12px]"
               >
-                <option value="coleta" className="bg-[#0F1B1F] text-[#F4F7F6]">Coleta</option>
-                <option value="layout" className="bg-[#0F1B1F] text-[#F4F7F6]">Layout</option>
-                <option value="seo" className="bg-[#0F1B1F] text-[#F4F7F6]">SEO</option>
-                <option value="migracao" className="bg-[#0F1B1F] text-[#F4F7F6]">Migração</option>
-                <option value="comercial" className="bg-[#0F1B1F] text-[#F4F7F6]">Comercial</option>
-                <option value="conteudo" className="bg-[#0F1B1F] text-[#F4F7F6]">Conteúdo</option>
+                <option value="coleta" className="bg-surface text-on-surface">Coleta</option>
+                <option value="layout" className="bg-surface text-on-surface">Layout</option>
+                <option value="seo" className="bg-surface text-on-surface">SEO</option>
+                <option value="migracao" className="bg-surface text-on-surface">Migração</option>
+                <option value="comercial" className="bg-surface text-on-surface">Comercial</option>
+                <option value="conteudo" className="bg-surface text-on-surface">Conteúdo</option>
               </select>
               <input
                 type="text"
@@ -667,13 +667,13 @@ export default function DadosPage() {
                 <li key={ann.id} className="py-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono-code text-[12px] text-[#F6BA85]">
+                      <span className="font-mono-code text-[12px] text-accent-text-hover">
                         {formatDateBr(ann.event_date)}
                       </span>
-                      <span className="uppercase text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#0B1417]/60 border border-white/[.08] text-sec">
+                      <span className="uppercase text-[10px] font-medium px-2 py-0.5 rounded-full bg-surface-deep/60 border border-white/[.08] text-sec">
                         {ann.category}
                       </span>
-                      <strong className="font-medium text-[#F4F7F6]">{ann.title}</strong>
+                      <strong className="font-medium text-on-surface">{ann.title}</strong>
                     </div>
                     <p className="text-[12px] text-sec mt-1 leading-relaxed">{ann.description}</p>
                   </div>
@@ -681,7 +681,7 @@ export default function DadosPage() {
                     type="button"
                     onClick={() => void deleteEntity("annotation", ann.id)}
                     title="Remover marco"
-                    className="text-[#A8B5B3] hover:text-[#F0A868] transition-colors cursor-pointer p-1 shrink-0"
+                    className="text-on-surface-variant hover:text-accent-text transition-colors cursor-pointer p-1 shrink-0"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -739,7 +739,7 @@ export default function DadosPage() {
                     type="checkbox"
                     checked={aliasMerge}
                     onChange={(e) => setAliasMerge(e.target.checked)}
-                    className="rounded border-[rgba(255,255,255,0.22)] bg-[#0F1B1F] accent-[#D77E36]"
+                    className="rounded border-[rgba(255,255,255,0.22)] bg-surface accent-accent"
                   />
                   <span>Fundir métricas</span>
                 </label>
@@ -757,15 +757,15 @@ export default function DadosPage() {
               {data.aliases.map((al) => (
                 <li key={al.id} className="py-3 flex items-start justify-between gap-3">
                   <div className="flex flex-col gap-1.5 min-w-0">
-                    <div className="font-mono-code text-[12px] text-[#F4F7F6] break-all">
-                      {al.old_path} <span className="text-[#F0A868]">→</span> {al.new_path}
+                    <div className="font-mono-code text-[12px] text-on-surface break-all">
+                      {al.old_path} <span className="text-accent-text">→</span> {al.new_path}
                     </div>
                     <div className="flex items-center gap-2">
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                           !al.merge_metrics
-                            ? "border border-[#D77E36] text-[#F6BA85]"
-                            : "bg-[#3E7788] text-[#F4F7F6]"
+                            ? "border border-accent text-accent-text-hover"
+                            : "bg-outline text-on-surface"
                         }`}
                       >
                         {!al.merge_metrics
@@ -779,7 +779,7 @@ export default function DadosPage() {
                     type="button"
                     onClick={() => void deleteEntity("alias", al.id)}
                     title="Remover alias"
-                    className="text-[#A8B5B3] hover:text-[#F0A868] transition-colors cursor-pointer p-1 shrink-0"
+                    className="text-on-surface-variant hover:text-accent-text transition-colors cursor-pointer p-1 shrink-0"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -811,8 +811,8 @@ export default function DadosPage() {
                     key={item.id}
                     className={`flex items-start gap-3 p-3.5 rounded-xl cursor-pointer transition-colors duration-150 ${
                       item.checked
-                        ? "bg-[#0B1417]/60 border border-white/[.08] text-[#F4F7F6]"
-                        : "border border-[#D77E36] bg-[#D77E36]/10 text-[#F6BA85]"
+                        ? "bg-surface-deep/60 border border-white/[.08] text-on-surface"
+                        : "border border-accent bg-accent/10 text-accent-text-hover"
                     }`}
                   >
                     <input
@@ -825,10 +825,10 @@ export default function DadosPage() {
                         setChecklist(next);
                         void saveSiteConfig(next);
                       }}
-                      className="mt-0.5 h-4 w-4 rounded border-[rgba(255,255,255,0.22)] bg-[#0F1B1F] accent-[#D77E36] cursor-pointer"
+                      className="mt-0.5 h-4 w-4 rounded border-[rgba(255,255,255,0.22)] bg-surface accent-accent cursor-pointer"
                     />
                     <div className="text-[13px] min-w-0">
-                      <div className={`font-medium ${item.checked ? "text-[#F4F7F6]" : "text-[#F6BA85]"}`}>
+                      <div className={`font-medium ${item.checked ? "text-on-surface" : "text-accent-text-hover"}`}>
                         {item.label}
                       </div>
                       <div className="text-[12px] text-sec mt-0.5 leading-relaxed">{item.note}</div>
@@ -916,9 +916,9 @@ export default function DadosPage() {
                     onChange={(e) => setTqSiloId(e.target.value)}
                     className="input-dark flex-1 rounded-lg px-2.5 py-2 text-[12px]"
                   >
-                    <option value="" className="bg-[#0F1B1F] text-[#F4F7F6]">Silo...</option>
+                    <option value="" className="bg-surface text-on-surface">Silo...</option>
                     {data.silos.map((s) => (
-                      <option key={s.id} value={s.id} className="bg-[#0F1B1F] text-[#F4F7F6]">
+                      <option key={s.id} value={s.id} className="bg-surface text-on-surface">
                         {s.name}
                       </option>
                     ))}
@@ -936,17 +936,17 @@ export default function DadosPage() {
                 {data.targetQueries.map((tq) => (
                   <li
                     key={tq.id}
-                    className="p-2.5 rounded-lg bg-[#0B1417]/60 border border-white/[.08] flex items-center justify-between gap-2 text-[13px]"
+                    className="p-2.5 rounded-lg bg-surface-deep/60 border border-white/[.08] flex items-center justify-between gap-2 text-[13px]"
                   >
                     <div className="min-w-0">
-                      <div className="text-[#F4F7F6] truncate">{tq.query}</div>
+                      <div className="text-on-surface truncate">{tq.query}</div>
                       <div className="text-[11px] text-sec">{tq.silo_name ?? "Sem silo"}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => void deleteEntity("target_query", tq.id)}
                       title="Remover consulta"
-                      className="text-[#A8B5B3] hover:text-[#F0A868] transition-colors cursor-pointer p-1 shrink-0"
+                      className="text-on-surface-variant hover:text-accent-text transition-colors cursor-pointer p-1 shrink-0"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -986,9 +986,9 @@ export default function DadosPage() {
                     onChange={(e) => setObjSiloId(e.target.value)}
                     className="input-dark flex-1 rounded-lg px-2.5 py-2 text-[12px]"
                   >
-                    <option value="" className="bg-[#0F1B1F] text-[#F4F7F6]">Silo...</option>
+                    <option value="" className="bg-surface text-on-surface">Silo...</option>
                     {data.silos.map((s) => (
-                      <option key={s.id} value={s.id} className="bg-[#0F1B1F] text-[#F4F7F6]">
+                      <option key={s.id} value={s.id} className="bg-surface text-on-surface">
                         {s.name}
                       </option>
                     ))}
@@ -1014,10 +1014,10 @@ export default function DadosPage() {
                 {data.objections.map((obj) => (
                   <li
                     key={obj.id}
-                    className="p-2.5 rounded-lg bg-[#0B1417]/60 border border-white/[.08] flex items-start justify-between gap-2 text-[13px]"
+                    className="p-2.5 rounded-lg bg-surface-deep/60 border border-white/[.08] flex items-start justify-between gap-2 text-[13px]"
                   >
                     <div className="min-w-0">
-                      <div className="text-[#F4F7F6] leading-snug">{obj.objection}</div>
+                      <div className="text-on-surface leading-snug">{obj.objection}</div>
                       <div className="text-[11px] text-sec mt-1">
                         {obj.silo_name ?? "Geral"} · {obj.frequency}x
                       </div>
@@ -1026,7 +1026,7 @@ export default function DadosPage() {
                       type="button"
                       onClick={() => void deleteEntity("objection", obj.id)}
                       title="Remover objeção"
-                      className="text-[#A8B5B3] hover:text-[#F0A868] transition-colors cursor-pointer p-1 shrink-0"
+                      className="text-on-surface-variant hover:text-accent-text transition-colors cursor-pointer p-1 shrink-0"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -1050,8 +1050,8 @@ export default function DadosPage() {
                   onChange={(e) => setTaxType(e.target.value as "category" | "tag")}
                   className="input-dark rounded-lg px-2.5 py-2 text-[12px]"
                 >
-                  <option value="category" className="bg-[#0F1B1F] text-[#F4F7F6]">Categoria</option>
-                  <option value="tag" className="bg-[#0F1B1F] text-[#F4F7F6]">Tag</option>
+                  <option value="category" className="bg-surface text-on-surface">Categoria</option>
+                  <option value="tag" className="bg-surface text-on-surface">Tag</option>
                 </select>
                 <input
                   type="text"
@@ -1074,9 +1074,9 @@ export default function DadosPage() {
                 {data.taxonomy.map((t) => (
                   <div
                     key={t.id}
-                    className="px-3 py-1.5 rounded-full bg-[#234048] border border-[rgba(255,255,255,0.12)] text-[12px] font-medium text-[#F4F7F6] inline-flex items-center gap-2"
+                    className="px-3 py-1.5 rounded-full bg-primary border border-[rgba(255,255,255,0.12)] text-[12px] font-medium text-on-surface inline-flex items-center gap-2"
                   >
-                    <span className="text-[10px] uppercase tracking-wider text-[#F0A868]">
+                    <span className="text-[10px] uppercase tracking-wider text-accent-text">
                       {t.type === "category" ? "Cat" : "Tag"}
                     </span>
                     <span>{t.name}</span>
@@ -1084,7 +1084,7 @@ export default function DadosPage() {
                       type="button"
                       onClick={() => void deleteEntity("taxonomy", t.id)}
                       title="Remover item"
-                      className="text-[#A8B5B3] hover:text-[#F0A868] transition-colors cursor-pointer"
+                      className="text-on-surface-variant hover:text-accent-text transition-colors cursor-pointer"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>

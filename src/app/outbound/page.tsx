@@ -45,11 +45,11 @@ const ALL_STATUSES: OutboundStatus[] = [
 ];
 
 const STATUS_BADGE: Record<OutboundStatus, string> = {
-  Mapeado: "bg-[#0F1B1F] text-[#F4F7F6] border-[rgba(255,255,255,0.20)]",
-  "Diagnóstico Enviado": "bg-[#3E7788] text-[#F4F7F6] border-[#3E7788]",
-  "Em Negociação": "bg-[rgba(215,126,54,0.16)] text-[#F0A868] border-[#D77E36]",
-  Fechado: "bg-[#234048] text-[#7FB8C9] border-[#3E7788]/60",
-  Pausado: "bg-[#0F1B1F] text-[#A8B5B3] border-[rgba(255,255,255,0.12)]",
+  Mapeado: "bg-surface text-on-surface border-[rgba(255,255,255,0.20)]",
+  "Diagnóstico Enviado": "bg-outline text-on-surface border-outline",
+  "Em Negociação": "bg-[rgba(231,98,150,0.16)] text-accent-text border-accent",
+  Fechado: "bg-primary text-positive border-outline/60",
+  Pausado: "bg-surface text-on-surface-variant border-[rgba(255,255,255,0.12)]",
 };
 
 function formatDateBr(iso: string | null): string {
@@ -336,20 +336,20 @@ export default function OutboundPage() {
 
   const tabClass = (active: boolean) =>
     `rounded-full px-4 py-1 text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${
-      active ? "bg-[#234048] text-[#F4F7F6]" : "text-sec hover:text-[#F4F7F6]"
+      active ? "bg-primary text-on-surface" : "text-sec hover:text-on-surface"
     }`;
-  const thClass = "pb-3 pr-4 rf-label text-[#A8B5B3] whitespace-nowrap font-normal";
+  const thClass = "pb-3 pr-4 rf-label text-on-surface-variant whitespace-nowrap font-normal";
 
   return (
     <div className="flex flex-col gap-8">
       {/* CABEÇALHO — rótulo + display (Stitch) */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <p className="rf-label text-[#A8B5B3] mb-2">Prospecção · {data.site.slug}</p>
-          <h1 className="rf-display text-[#F4F7F6] mb-2">Outbound &amp; Diagnósticos</h1>
+          <p className="rf-label text-on-surface-variant mb-2">Prospecção · {data.site.slug}</p>
+          <h1 className="rf-display text-on-surface mb-2">Outbound &amp; <em className="accent-word">Diagnósticos</em></h1>
           <p className="text-[14px] text-sec max-w-[640px]">
             Leads comerciais, dores identificadas e diagnósticos enviados com o{" "}
-            <span className="font-mono-code text-[12px] text-[#F4F7F6]">/analisador/</span>. Para monitorar um site
+            <span className="font-mono-code text-[12px] text-on-surface">/analisador/</span>. Para monitorar um site
             cliente, use o seletor de projeto e “Adicionar cliente”.
           </p>
         </div>
@@ -362,14 +362,14 @@ export default function OutboundPage() {
               className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-1.5"
             >
               <span className="font-mono-code text-[12px]">/diagnostico/</span>
-              <ExternalLink className="h-3.5 w-3.5 text-[#F0A868]" />
+              <ExternalLink className="h-3.5 w-3.5 text-accent-text" />
             </a>
           )}
           <Link
             href="/onboarding"
             className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-1.5"
           >
-            <PlugZap className="h-3.5 w-3.5 text-[#F0A868]" />
+            <PlugZap className="h-3.5 w-3.5 text-accent-text" />
             <span>Onboarding de APIs</span>
           </Link>
           <button
@@ -395,20 +395,20 @@ export default function OutboundPage() {
           className="lg:col-span-6 min-h-[240px]"
         >
           <div>
-            <p className="rf-label text-[#F4F7F6]/85">Diagnósticos enviados</p>
-            <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
+            <p className="rf-label text-on-surface/85">Diagnósticos enviados</p>
+            <div className="h-px w-12 bg-accent mt-2.5" />
           </div>
           <div>
             <div className="flex flex-wrap items-baseline gap-3">
-              <span className="rf-kpi text-[#F4F7F6]">{sentLeads.length}</span>
-              <span className="text-[13px] text-[#F4F7F6]/80">diagnósticos no funil</span>
+              <span className="rf-kpi text-on-surface">{sentLeads.length}</span>
+              <span className="text-[13px] text-on-surface/80">diagnósticos no funil</span>
               {touchedThisMonth > 0 && (
-                <span className="text-[12px] text-[#7FB8C9]">
+                <span className="text-[12px] text-positive">
                   {touchedThisMonth} movimentado(s) em {MONTHS[now.getMonth()]}
                 </span>
               )}
             </div>
-            <p className="mt-3 text-[13px] text-[#F4F7F6]/80">
+            <p className="mt-3 text-[13px] text-on-surface/80">
               {sentWithLink} com link do /analisador/ · {sentWithMd} com diagnóstico em Markdown
             </p>
           </div>
@@ -419,32 +419,32 @@ export default function OutboundPage() {
           onClick={() => setStatusFilter(statusFilter === "Em Negociação" ? "all" : "Em Negociação")}
           aria-pressed={statusFilter === "Em Negociação"}
           className={`glass-2 rf-card lg:col-span-3 p-6 flex flex-col justify-between gap-4 text-left cursor-pointer ${
-            statusFilter === "Em Negociação" ? "ring-2 ring-[#D77E36]" : ""
+            statusFilter === "Em Negociação" ? "ring-2 ring-accent" : ""
           }`}
         >
           <div>
-            <h2 className="text-[16px] font-medium text-[#F4F7F6]">Em negociação</h2>
-            <div className="h-px w-12 bg-[#D77E36] mt-2" />
+            <h2 className="text-[16px] font-medium text-on-surface">Em negociação</h2>
+            <div className="h-px w-12 bg-accent mt-2" />
             <div className="mt-5 flex items-baseline gap-2.5">
-              <span className="rf-kpi text-[#F0A868]">{negotiating}</span>
-              <span className="text-[13px] text-[#F4F7F6]/80">lead(s)</span>
+              <span className="rf-kpi text-accent-text">{negotiating}</span>
+              <span className="text-[13px] text-on-surface/80">lead(s)</span>
             </div>
           </div>
-          <p className="pt-4 border-t border-white/10 text-[12px] text-[#F4F7F6]/80">
+          <p className="pt-4 border-t border-white/10 text-[12px] text-on-surface/80">
             {negotiatingScheduled} com próximo passo agendado
           </p>
         </button>
 
         <article className="glass-2 rf-card lg:col-span-3 p-6 flex flex-col justify-between gap-4">
           <div>
-            <h2 className="text-[16px] font-medium text-[#F4F7F6]">Taxa de avanço</h2>
-            <div className="h-px w-12 bg-[#D77E36] mt-2" />
+            <h2 className="text-[16px] font-medium text-on-surface">Taxa de avanço</h2>
+            <div className="h-px w-12 bg-accent mt-2" />
             <div className="mt-5 flex items-baseline gap-2">
-              <span className="rf-kpi text-[#F4F7F6]">{advanceRate === null ? "—" : `${advanceRate}%`}</span>
-              <span className="text-[13px] text-[#F4F7F6]/80">dos enviados</span>
+              <span className="rf-kpi text-on-surface">{advanceRate === null ? "—" : `${advanceRate}%`}</span>
+              <span className="text-[13px] text-on-surface/80">dos enviados</span>
             </div>
           </div>
-          <p className="pt-4 border-t border-white/10 text-[12px] text-[#F4F7F6]/80">
+          <p className="pt-4 border-t border-white/10 text-[12px] text-on-surface/80">
             {advanced} de {sentLeads.length} diagnóstico(s) viraram negociação ou fechamento
           </p>
         </article>
@@ -463,14 +463,14 @@ export default function OutboundPage() {
                   aria-pressed={active}
                   className={`inline-flex items-center justify-between gap-3 rounded-full px-5 py-2.5 whitespace-nowrap cursor-pointer transition-colors duration-150 ${
                     active
-                      ? "bg-[#234048] border border-[#7FB8C9]/50 text-[#F4F7F6]"
-                      : "bg-[#0F1B1F] border border-white/10 text-[#F4F7F6]/90 hover:border-white/25"
+                      ? "bg-primary border border-positive/50 text-on-surface"
+                      : "bg-surface border border-white/10 text-on-surface/90 hover:border-white/25"
                   }`}
                 >
                   <span className="text-[14px] font-medium">{st}</span>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[12px] tabular-nums ${
-                      active ? "bg-[#0F1B1F]/60 text-[#F0A868]" : "bg-white/[.06] text-sec"
+                      active ? "bg-surface/60 text-accent-text" : "bg-white/[.06] text-sec"
                     }`}
                   >
                     {countBy(st)}
@@ -486,7 +486,7 @@ export default function OutboundPage() {
             onClick={() => setStatusFilter(statusFilter === "Pausado" ? "all" : "Pausado")}
             aria-pressed={statusFilter === "Pausado"}
             className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] whitespace-nowrap cursor-pointer transition-colors ${
-              statusFilter === "Pausado" ? "bg-[#234048] text-[#F4F7F6]" : "text-sec hover:text-[#F4F7F6]"
+              statusFilter === "Pausado" ? "bg-primary text-on-surface" : "text-sec hover:text-on-surface"
             }`}
           >
             <span>Pausado</span>
@@ -501,7 +501,7 @@ export default function OutboundPage() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-[22px] font-normal text-[#F4F7F6]">
+                <h2 className="text-[22px] font-normal text-on-surface">
                   {editingLeadId !== null ? "Editar lead" : "Registrar lead"}
                 </h2>
                 <HelpTooltip
@@ -510,7 +510,7 @@ export default function OutboundPage() {
                   text="Cadastre aqui empresas ou contatos que você quer abordar com um diagnóstico de SEO/GEO. Você pode selecionar várias dores ao mesmo tempo e editar o registro quando quiser."
                 />
               </div>
-              <div className="h-px w-12 bg-[#D77E36] mt-2" />
+              <div className="h-px w-12 bg-accent mt-2" />
             </div>
             <button
               type="button"
@@ -519,7 +519,7 @@ export default function OutboundPage() {
                 setShowForm(false);
               }}
               aria-label="Fechar formulário"
-              className="text-[#A8B5B3] hover:text-[#F4F7F6] cursor-pointer p-1"
+              className="text-on-surface-variant hover:text-on-surface cursor-pointer p-1"
             >
               <X className="h-4 w-4" />
             </button>
@@ -567,10 +567,10 @@ export default function OutboundPage() {
           <div className="md:col-span-12">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <span className="flex items-center gap-1.5 text-[12px] font-medium text-sec">
-                <Layers className="h-3.5 w-3.5 text-[#7FB8C9]" />
+                <Layers className="h-3.5 w-3.5 text-positive" />
                 <span>Vertical do Lead (carrega dores específicas)</span>
               </span>
-              <span className="text-[11px] text-[#A8B5B3]">
+              <span className="text-[11px] text-on-surface-variant">
                 {activeLeadVerticalDef.outboundPains.length} dores sugeridas para{" "}
                 {activeLeadVerticalDef.label}
               </span>
@@ -586,8 +586,8 @@ export default function OutboundPage() {
                     onClick={() => handleLeadVerticalChange(vId)}
                     className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
                       active
-                        ? "bg-[#234048] border-[#D77E36] text-[#F4F7F6]"
-                        : "bg-[#0F1B1F] border-white/15 text-sec hover:text-[#F4F7F6]"
+                        ? "bg-primary border-accent text-on-surface"
+                        : "bg-surface border-white/15 text-sec hover:text-on-surface"
                     }`}
                   >
                     {v.label}
@@ -607,7 +607,7 @@ export default function OutboundPage() {
                   text="As dores abaixo são filtradas pela vertical do lead selecionado. Você pode marcar várias ao mesmo tempo ou ativar 'Outro' para digitar uma dor customizada."
                 />
               </span>
-              <span className="text-[11px] text-[#A8B5B3] tabular-nums">
+              <span className="text-[11px] text-on-surface-variant tabular-nums">
                 {selectedPains.length + (showCustomPain && customPain.trim() ? 1 : 0)} selecionada(s)
               </span>
             </div>
@@ -621,11 +621,11 @@ export default function OutboundPage() {
                     onClick={() => togglePainOption(opt)}
                     className={`px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                       active
-                        ? "bg-[rgba(215,126,54,0.18)] border-[#D77E36] text-[#F4F7F6]"
-                        : "bg-[#0F1B1F] border-white/15 text-sec hover:text-[#F4F7F6] hover:border-[rgba(255,255,255,0.26)]"
+                        ? "bg-[rgba(231,98,150,0.18)] border-accent text-on-surface"
+                        : "bg-surface border-white/15 text-sec hover:text-on-surface hover:border-[rgba(255,255,255,0.26)]"
                     }`}
                   >
-                    {active && <Check className="h-3 w-3 text-[#F0A868]" />}
+                    {active && <Check className="h-3 w-3 text-accent-text" />}
                     <span>{opt}</span>
                   </button>
                 );
@@ -635,8 +635,8 @@ export default function OutboundPage() {
                 onClick={() => setShowCustomPain((prev) => !prev)}
                 className={`px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                   showCustomPain
-                    ? "bg-[#234048] border-[#3E7788] text-[#F0A868]"
-                    : "bg-[#0F1B1F] border-white/15 text-[#F0A868] hover:border-[#D77E36]"
+                    ? "bg-primary border-outline text-accent-text"
+                    : "bg-surface border-white/15 text-accent-text hover:border-accent"
                 }`}
               >
                 <Plus className="h-3 w-3" />
@@ -689,7 +689,7 @@ export default function OutboundPage() {
               className="input-dark w-full px-3 py-2 text-[13px] cursor-pointer"
             >
               {ALL_STATUSES.map((s) => (
-                <option key={s} value={s} className="bg-[#0F1B1F] text-[#F4F7F6]">
+                <option key={s} value={s} className="bg-surface text-on-surface">
                   {s}
                 </option>
               ))}
@@ -755,12 +755,12 @@ export default function OutboundPage() {
       <section aria-label="Pipeline de prospecção" className="solid-panel p-6 flex flex-col gap-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-[22px] font-normal text-[#F4F7F6]">Pipeline de prospecção</h2>
-            <div className="h-px w-12 bg-[#D77E36] mt-2" />
+            <h2 className="text-[22px] font-normal text-on-surface">Pipeline de prospecção</h2>
+            <div className="h-px w-12 bg-accent mt-2" />
           </div>
-          <div role="tablist" aria-label="Filtro do pipeline" className="inline-flex flex-wrap items-center rounded-full bg-[#0B1417] border border-white/[.08] p-1 self-start">
+          <div role="tablist" aria-label="Filtro do pipeline" className="inline-flex flex-wrap items-center rounded-full bg-surface-deep border border-white/[.08] p-1 self-start">
             <button type="button" role="tab" aria-selected={statusFilter === "all"} onClick={() => setStatusFilter("all")} className={tabClass(statusFilter === "all")}>
-              Todos <span className="text-[11px] text-[#A8B5B3] tabular-nums">{leads.length}</span>
+              Todos <span className="text-[11px] text-on-surface-variant tabular-nums">{leads.length}</span>
             </button>
             <button type="button" role="tab" aria-selected={statusFilter === "Diagnóstico Enviado"} onClick={() => setStatusFilter("Diagnóstico Enviado")} className={tabClass(statusFilter === "Diagnóstico Enviado")}>
               Diagnóstico enviado
@@ -772,14 +772,14 @@ export default function OutboundPage() {
         </div>
 
         {filteredLeads.length === 0 ? (
-          <div className="py-10 text-center flex flex-col items-center gap-2.5 rounded-xl bg-[#0B1417]/50 border border-white/[.06]">
-            <Briefcase className="h-5 w-5 text-[#A8B5B3]" strokeWidth={1.5} />
-            <p className="text-[14px] font-medium text-[#F4F7F6]">
+          <div className="py-10 text-center flex flex-col items-center gap-2.5 rounded-xl bg-surface-deep/50 border border-white/[.06]">
+            <Briefcase className="h-5 w-5 text-on-surface-variant" strokeWidth={1.5} />
+            <p className="text-[14px] font-medium text-on-surface">
               {leads.length === 0 ? "Nenhum lead de prospecção cadastrado ainda." : "Nenhum lead neste status."}
             </p>
             <p className="text-[13px] text-sec max-w-md">
               Nenhum dado comercial é inventado. Use “Registrar lead” com o link do{" "}
-              <span className="font-mono-code text-[12px] text-[#F4F7F6]">/analisador/</span> e o diagnóstico em
+              <span className="font-mono-code text-[12px] text-on-surface">/analisador/</span> e o diagnóstico em
               Markdown.
             </p>
           </div>
@@ -803,7 +803,7 @@ export default function OutboundPage() {
                     className="table-row-48 hover:bg-white/[0.03] transition-colors"
                   >
                     <td className="py-3 pr-4">
-                      <span className="text-[#F4F7F6] font-medium block">
+                      <span className="text-on-surface font-medium block">
                         {lead.company_name}
                       </span>
                       <span className="text-[12px] text-sec">{lead.segment_channel}</span>
@@ -816,7 +816,7 @@ export default function OutboundPage() {
                             href={lead.diagnostic_url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-mono-code text-[12px] text-[#F0A868] hover:underline"
+                            className="inline-flex items-center gap-1 font-mono-code text-[12px] text-accent-text hover:underline"
                           >
                             <span>/analisador/</span>
                             <ExternalLink className="h-3 w-3" />
@@ -831,7 +831,7 @@ export default function OutboundPage() {
                           }}
                           className="btn-secondary px-3 py-1 text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <FileText className="h-3.5 w-3.5 text-[#F0A868]" />
+                          <FileText className="h-3.5 w-3.5 text-accent-text" />
                           <span>{lead.diagnostic_markdown ? "Ver MD" : "Colar MD"}</span>
                         </button>
                       </div>
@@ -845,19 +845,19 @@ export default function OutboundPage() {
                             status: e.target.value as OutboundStatus,
                           })
                         }
-                        className={`rounded-full border px-3 py-1 text-[12px] font-medium cursor-pointer focus:outline-none focus:border-[#3E7788] ${STATUS_BADGE[lead.status]}`}
+                        className={`rounded-full border px-3 py-1 text-[12px] font-medium cursor-pointer focus:outline-none focus:border-outline ${STATUS_BADGE[lead.status]}`}
                       >
                         {ALL_STATUSES.map((s) => (
-                          <option key={s} value={s} className="bg-[#0F1B1F] text-[#F4F7F6]">
+                          <option key={s} value={s} className="bg-surface text-on-surface">
                             {s}
                           </option>
                         ))}
                       </select>
                     </td>
                     <td className="py-3 pr-4">
-                      <div className="text-[#F4F7F6]">{lead.next_step || "—"}</div>
+                      <div className="text-on-surface">{lead.next_step || "—"}</div>
                       {lead.next_step_date && (
-                        <div className="font-mono-code text-[12px] text-[#F0A868] tabular-nums">
+                        <div className="font-mono-code text-[12px] text-accent-text tabular-nums">
                           {formatDateBr(lead.next_step_date)}
                         </div>
                       )}
@@ -869,7 +869,7 @@ export default function OutboundPage() {
                           onClick={() => startEditingLead(lead)}
                           aria-label="Editar lead"
                           title="Editar lead"
-                          className="text-[#A8B5B3] hover:text-[#F4F7F6] cursor-pointer p-1.5 transition-colors"
+                          className="text-on-surface-variant hover:text-on-surface cursor-pointer p-1.5 transition-colors"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -878,7 +878,7 @@ export default function OutboundPage() {
                           onClick={() => void handleDeleteLead(lead.id)}
                           aria-label="Excluir lead"
                           title="Excluir lead"
-                          className="text-[#A8B5B3] hover:text-[#F0A868] cursor-pointer p-1.5 transition-colors"
+                          className="text-on-surface-variant hover:text-accent-text cursor-pointer p-1.5 transition-colors"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -895,7 +895,7 @@ export default function OutboundPage() {
       {/* Dark Glassmorphism Modal: View / Paste Full Diagnostic Markdown */}
       {modalLead && (
         <div
-          className="fixed inset-0 z-50 bg-[#081013]/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0B0919]/75 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Editor de Diagnóstico Markdown"
@@ -903,7 +903,7 @@ export default function OutboundPage() {
           <div className="solid-deep rounded-[20px] max-w-3xl w-full max-h-[85vh] flex flex-col p-6 gap-4">
             <div className="flex items-start justify-between gap-3 border-b border-[rgba(255,255,255,0.12)] pb-3.5">
               <div className="min-w-0">
-                <h2 className="text-[16px] heading-tight text-[#F4F7F6] truncate">
+                <h2 className="text-[16px] heading-tight text-on-surface truncate">
                   Diagnóstico MD — {modalLead.company_name}
                 </h2>
                 <p className="text-[13px] text-sec mt-0.5 line-clamp-1">
@@ -914,7 +914,7 @@ export default function OutboundPage() {
                 type="button"
                 aria-label="Fechar"
                 onClick={() => setModalLead(null)}
-                className="w-8 h-8 rounded-full bg-[#0F1B1F] border border-white/15 flex items-center justify-center text-[#F4F7F6] hover:border-[rgba(255,255,255,0.28)] cursor-pointer shrink-0 transition-colors"
+                className="w-8 h-8 rounded-full bg-surface border border-white/15 flex items-center justify-center text-on-surface hover:border-[rgba(255,255,255,0.28)] cursor-pointer shrink-0 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -928,7 +928,7 @@ export default function OutboundPage() {
                 value={modalMd}
                 onChange={(e) => setModalMd(e.target.value)}
                 placeholder="# Diagnóstico Técnico — Empresa&#10;&#10;Cole aqui o relatório completo gerado no /analisador/ ou suas anotações técnicas..."
-                className="w-full h-full bg-transparent border-0 font-mono-code text-[12px] text-[#F4F7F6] placeholder:text-[rgba(168,181,179,0.6)] focus:outline-none p-0 leading-relaxed resize-none"
+                className="w-full h-full bg-transparent border-0 font-mono-code text-[12px] text-on-surface placeholder:text-[rgba(185,179,209,0.6)] focus:outline-none p-0 leading-relaxed resize-none"
               />
             </div>
 
@@ -947,7 +947,7 @@ export default function OutboundPage() {
                 className="btn-secondary px-4 py-2 text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {modalCopied ? (
-                  <Check className="h-3.5 w-3.5 text-[#7FB8C9]" />
+                  <Check className="h-3.5 w-3.5 text-positive" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}

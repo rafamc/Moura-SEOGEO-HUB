@@ -38,7 +38,7 @@ export const HELP = {
     anchor: "fontes-de-dados",
     title: "Fontes de dados",
     // REVISAR
-    text: "Mostra se o Google Analytics e o Search Console estão enviando dados. Verde está em dia; laranja está atrasado; vermelho parou e os números podem estar velhos.",
+    text: "Mostra se o Google Analytics e o Search Console estão enviando dados. Lilás está em dia; pêssego está atrasado; coral piscando parou e os números podem estar velhos.",
   },
   "conectores.expiracao": {
     screen: "painel",

@@ -49,11 +49,11 @@ function DiagnosisCell({
   check: ServicoCheck | undefined;
   noGoogle: boolean;
 }) {
-  if (!noGoogle) return <span className="text-[#A8B5B3]">—</span>;
+  if (!noGoogle) return <span className="text-on-surface-variant">—</span>;
   const lines: React.ReactNode[] = [];
   if (item.google_alt_path) {
     lines.push(
-      <span key="alt" className="block text-[12px] text-[#F0A868]">
+      <span key="alt" className="block text-[12px] text-accent-text">
         Google lista outra URL: <span className="font-mono-code">{item.google_alt_path}</span>
       </span>
     );
@@ -64,7 +64,7 @@ function DiagnosisCell({
       <span
         key="chk"
         title={check.detail}
-        className={`block text-[12px] ${v.tone === "ok" ? "text-[#7FB8C9]" : "text-[#F0A868]"}`}
+        className={`block text-[12px] ${v.tone === "ok" ? "text-positive" : "text-warning"}`}
       >
         {v.text}
         {check.redirect_to && <span className="font-mono-code text-sec"> → {check.redirect_to}</span>}
@@ -79,15 +79,15 @@ function DiagnosisCell({
 }
 
 function ClicksCell({ item }: { item: ServiceItemRecord }) {
-  if (!item.gsc) return <span className="text-[#A8B5B3]">—</span>;
+  if (!item.gsc) return <span className="text-on-surface-variant">—</span>;
   const prev = item.gsc.previous_clicks;
   const diff = prev === null ? null : item.gsc.clicks - prev;
   return (
     <span className="inline-flex items-center justify-end gap-1.5">
-      <span className="text-[#F4F7F6]">{nf.format(item.gsc.clicks)}</span>
+      <span className="text-on-surface">{nf.format(item.gsc.clicks)}</span>
       {diff !== null && diff !== 0 && (
         <span
-          className={`inline-flex items-center text-[11px] ${diff > 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"}`}
+          className={`inline-flex items-center text-[11px] ${diff > 0 ? "text-positive" : "text-warning"}`}
           title={`Período anterior: ${prev} cliques`}
         >
           {diff > 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
@@ -310,11 +310,11 @@ export default function ServicosPage() {
       <button
         type="button"
         onClick={() => toggleSort(k)}
-        className={`inline-flex items-center gap-1 cursor-pointer uppercase hover:text-[#F4F7F6] ${active ? "text-[#F4F7F6]" : ""}`}
+        className={`inline-flex items-center gap-1 cursor-pointer uppercase hover:text-on-surface ${active ? "text-on-surface" : ""}`}
         aria-label={`Ordenar por ${String(children)}`}
       >
         {children}
-        <Icon className={`h-3 w-3 ${active ? "text-[#F0A868]" : "opacity-50"}`} />
+        <Icon className={`h-3 w-3 ${active ? "text-accent-text" : "opacity-50"}`} />
       </button>
     );
   }
@@ -344,21 +344,21 @@ export default function ServicosPage() {
     );
   }
 
-  const thClass = "pb-3 pr-4 rf-label text-[#A8B5B3] whitespace-nowrap font-normal";
+  const thClass = "pb-3 pr-4 rf-label text-on-surface-variant whitespace-nowrap font-normal";
   const domain = (data?.site?.domain ?? "").replace(/\/$/, "");
   const pillClass = (active: boolean) =>
     `inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] whitespace-nowrap cursor-pointer transition-colors duration-150 ${
       active
-        ? "bg-[#234048] border border-[#7FB8C9]/40 text-[#F4F7F6] font-medium"
-        : "bg-[#0B1417]/60 border border-white/15 text-[#F4F7F6]/85 hover:border-white/30"
+        ? "bg-primary border border-positive/40 text-on-surface font-medium"
+        : "bg-surface-deep/60 border border-white/15 text-on-surface/85 hover:border-white/30"
     }`;
 
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <p className="rf-label text-[#A8B5B3] mb-2">Conteúdo · {data?.site?.name ?? ""}</p>
-          <h1 className="rf-display text-[#F4F7F6] mb-2">Serviços &amp; Páginas</h1>
+          <p className="rf-label text-on-surface-variant mb-2">Conteúdo · {data?.site?.name ?? ""}</p>
+          <h1 className="rf-display text-on-surface mb-2">Serviços &amp; <em className="accent-word">Páginas</em></h1>
           <p className="text-[14px] text-sec max-w-[640px] flex items-center gap-1.5 flex-wrap">
             Tudo que o WordPress guarda além dos posts do blog, cruzado com o Search Console por URL.
             <HelpTooltip helpKey="servicos.silos" align="left" />
@@ -371,7 +371,7 @@ export default function ServicosPage() {
             onClick={() => void handleSync()}
             className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
-            <RefreshCw className={`h-4 w-4 text-[#F0A868] ${syncing ? "animate-spin" : ""}`} strokeWidth={1.75} />
+            <RefreshCw className={`h-4 w-4 text-accent-text ${syncing ? "animate-spin" : ""}`} strokeWidth={1.75} />
             <span>{syncing ? "Atualizando..." : "Atualizar do WordPress"}</span>
           </button>
           <HelpTooltip helpKey="servicos.sincronizar" align="right" />
@@ -384,10 +384,10 @@ export default function ServicosPage() {
             type="button"
             aria-expanded={typesOpen || items.length === 0}
             onClick={() => setTypesOpen((o) => !o)}
-            className="inline-flex items-center gap-2 text-[13px] font-medium text-[#F4F7F6] cursor-pointer"
+            className="inline-flex items-center gap-2 text-[13px] font-medium text-on-surface cursor-pointer"
           >
             <ChevronDown
-              className={`h-4 w-4 text-[#F0A868] transition-transform ${typesOpen || items.length === 0 ? "" : "-rotate-90"}`}
+              className={`h-4 w-4 text-accent-text transition-transform ${typesOpen || items.length === 0 ? "" : "-rotate-90"}`}
             />
             Tipos de conteúdo a sincronizar
             <span className="text-[12px] font-normal text-sec">({syncTypes.length} marcados)</span>
@@ -413,7 +413,7 @@ export default function ServicosPage() {
                     key={t.slug}
                     className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] ${
                       t.slug === "post" ? "opacity-70" : "cursor-pointer"
-                    } ${checked ? "border-[#D77E36] text-[#F4F7F6]" : "border-white/10 text-sec"}`}
+                    } ${checked ? "border-accent text-on-surface" : "border-white/10 text-sec"}`}
                   >
                     <input
                       type="checkbox"
@@ -427,7 +427,7 @@ export default function ServicosPage() {
                 );
               })}
             </div>
-            {typesError && <p className="text-[12px] text-[#D77E36]">{typesError}</p>}
+            {typesError && <p className="text-[12px] text-accent">{typesError}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-[12px] text-sec">Posts sempre entram. “Salvar e atualizar” grava a escolha e busca os itens no WordPress.</p>
               <div className="flex items-center gap-2">
@@ -454,7 +454,7 @@ export default function ServicosPage() {
       </section>
 
       {error && (
-        <div role="alert" className="solid-panel p-4 text-[13px] text-[#F0A868] border border-[#D77E36]/40">
+        <div role="alert" className="solid-panel p-4 text-[13px] text-accent-text border border-accent/40">
           {error}
         </div>
       )}
@@ -468,24 +468,24 @@ export default function ServicosPage() {
         <>
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="glass-tile rounded-[20px] p-5">
-              <p className="rf-label text-[#A8B5B3] mb-2 flex items-center gap-1.5">
+              <p className="rf-label text-on-surface-variant mb-2 flex items-center gap-1.5">
                 Itens <HelpTooltip helpKey="servicos.tipo" align="left" />
               </p>
-              <p className="text-[28px] text-[#F4F7F6] tabular-nums">{tabItems.length}</p>
+              <p className="text-[28px] text-on-surface tabular-nums">{tabItems.length}</p>
               <p className="text-[12px] text-sec">{publishedCount} publicados</p>
             </div>
             <div className="glass-tile rounded-[20px] p-5">
-              <p className="rf-label text-[#A8B5B3] mb-2 flex items-center gap-1.5">
+              <p className="rf-label text-on-surface-variant mb-2 flex items-center gap-1.5">
                 Cliques no Google <HelpTooltip helpKey="servicos.cliques" align="left" />
               </p>
-              <p className="text-[28px] text-[#F4F7F6] tabular-nums">{hasGsc ? nf.format(totalClicks) : "—"}</p>
+              <p className="text-[28px] text-on-surface tabular-nums">{hasGsc ? nf.format(totalClicks) : "—"}</p>
               <p className="text-[12px] text-sec">{hasGsc ? "somando todos os itens" : "sem dados do Search Console"}</p>
             </div>
             <div className="glass-tile rounded-[20px] p-5">
-              <p className="rf-label text-[#A8B5B3] mb-2 flex items-center gap-1.5">
+              <p className="rf-label text-on-surface-variant mb-2 flex items-center gap-1.5">
                 Sem aparição no Google <HelpTooltip helpKey="servicos.sem-google" align="left" />
               </p>
-              <p className={`text-[28px] tabular-nums ${noGoogleCount > 0 ? "text-[#F0A868]" : "text-[#F4F7F6]"}`}>
+              <p className={`text-[28px] tabular-nums ${noGoogleCount > 0 ? "text-accent-text" : "text-on-surface"}`}>
                 {hasGsc ? noGoogleCount : "—"}
               </p>
               <p className="text-[12px] text-sec">publicados sem impressões no período</p>
@@ -514,7 +514,7 @@ export default function ServicosPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="relative">
-                  <Search className="h-3.5 w-3.5 text-[#A8B5B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="h-3.5 w-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={search}
@@ -532,7 +532,7 @@ export default function ServicosPage() {
                       onClick={() => void handleCheck(noGoogleIds)}
                       className="btn-secondary h-8 px-3 text-[12px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
                     >
-                      <Stethoscope className={`h-3.5 w-3.5 text-[#F0A868] ${checking ? "animate-pulse" : ""}`} strokeWidth={1.75} />
+                      <Stethoscope className={`h-3.5 w-3.5 text-accent-text ${checking ? "animate-pulse" : ""}`} strokeWidth={1.75} />
                       <span>
                         {checking ? "Verificando..." : `Diagnosticar sem aparição (${checkedCount}/${noGoogleCount})`}
                       </span>
@@ -541,12 +541,12 @@ export default function ServicosPage() {
                   </div>
                 )}
                 {hasGsc && (
-                  <label className="inline-flex items-center gap-2 text-[12px] text-[#F4F7F6] px-3 py-1.5 rounded-full bg-[#0B1417] border border-white/[.08] cursor-pointer select-none tabular-nums">
+                  <label className="inline-flex items-center gap-2 text-[12px] text-on-surface px-3 py-1.5 rounded-full bg-surface-deep border border-white/[.08] cursor-pointer select-none tabular-nums">
                     <input
                       type="checkbox"
                       checked={onlyNoGoogle}
                       onChange={(e) => setOnlyNoGoogle(e.target.checked)}
-                      className="accent-[#D77E36] rounded"
+                      className="accent-accent rounded"
                     />
                     <span>Só sem aparição ({noGoogleCount})</span>
                   </label>
@@ -557,7 +557,7 @@ export default function ServicosPage() {
             {!hasGsc && (
               <p className="text-[12px] text-sec">
                 Ainda não há métricas do Search Console para este site. Conecte o Google em{" "}
-                <Link href="/onboarding" className="text-[#F0A868] underline underline-offset-2">
+                <Link href="/onboarding" className="text-accent-text underline underline-offset-2">
                   Onboarding &amp; APIs
                 </Link>{" "}
                 ou importe o CSV em Dados &amp; Marcos.
@@ -596,13 +596,13 @@ export default function ServicosPage() {
                   {filtered.map((item) => (
                     <tr key={item.id} className="table-row-48 hover:bg-white/[.02] transition-colors">
                       <td className="py-2.5 pr-4">
-                        <div className="text-[#F4F7F6] flex items-center gap-1.5">
+                        <div className="text-on-surface flex items-center gap-1.5">
                           <span>{item.title}</span>
                           <a
                             href={`${domain}${item.path}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-[#A8B5B3] hover:text-[#F0A868] shrink-0 transition-colors"
+                            className="text-on-surface-variant hover:text-accent-text shrink-0 transition-colors"
                             title="Abrir no site"
                           >
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -611,25 +611,25 @@ export default function ServicosPage() {
                         <span className="font-mono-code text-[12px] text-sec block">{item.path}</span>
                       </td>
                       <td className="py-2.5 pr-4">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] text-[#F4F7F6]">{typeLabel(item.post_type)}</span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-primary text-[12px] text-on-surface">{typeLabel(item.post_type)}</span>
                       </td>
                       <td className="py-2.5 pr-4">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[12px] ${
                             item.status === "published"
-                              ? "bg-[#3E7788]/30 border border-[#3E7788]/50 text-[#F4F7F6]"
-                              : "border border-[#D77E36] text-[#F0A868]"
+                              ? "bg-outline/30 border border-outline/50 text-on-surface"
+                              : "border border-accent text-accent-text"
                           }`}
                         >
                           {STATUS_LABEL[item.status] ?? item.status}
                         </span>
                       </td>
                       <td className="py-2.5 pr-4 text-right tabular-nums"><ClicksCell item={item} /></td>
-                      <td className="py-2.5 pr-4 text-right tabular-nums text-[#F4F7F6]">
-                        {item.gsc ? nf.format(item.gsc.impressions) : <span className="text-[#A8B5B3]">—</span>}
+                      <td className="py-2.5 pr-4 text-right tabular-nums text-on-surface">
+                        {item.gsc ? nf.format(item.gsc.impressions) : <span className="text-on-surface-variant">—</span>}
                       </td>
-                      <td className="py-2.5 pr-4 text-right tabular-nums text-[#F4F7F6]">
-                        {item.gsc ? item.gsc.position.toFixed(1).replace(".", ",") : <span className="text-[#A8B5B3]">—</span>}
+                      <td className="py-2.5 pr-4 text-right tabular-nums text-on-surface">
+                        {item.gsc ? item.gsc.position.toFixed(1).replace(".", ",") : <span className="text-on-surface-variant">—</span>}
                       </td>
                       <td className="py-2.5 pr-4">
                         <select

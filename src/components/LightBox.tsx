@@ -52,8 +52,8 @@ type LightBoxProps = {
 };
 
 const SCRIMS = {
-  r: "bg-gradient-to-r from-[#0F1B1F]/95 via-[#0F1B1F]/80 to-[#0F1B1F]/45",
-  t: "bg-gradient-to-t from-[#0F1B1F]/95 via-[#0F1B1F]/75 to-[#0F1B1F]/30",
+  r: "bg-gradient-to-r from-surface/95 via-surface/80 to-surface/45",
+  t: "bg-gradient-to-t from-surface/95 via-surface/75 to-surface/30",
 } as const;
 
 export default function LightBox({

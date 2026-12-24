@@ -143,8 +143,8 @@ export default function UsuariosPage() {
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-2">
-        <p className="rf-label text-[#A8B5B3]">Administração</p>
-        <h1 className="rf-display text-[#F4F7F6]">Usuários</h1>
+        <p className="rf-label text-on-surface-variant">Administração</p>
+        <h1 className="rf-display text-on-surface"><em className="accent-word">Usuários</em></h1>
         <p className="text-[14px] text-sec max-w-[680px]">
           Todas as pessoas com acesso ao Hub, em todos os sites. Crie um acesso com senha inicial,
           vincule a mais sites ou troque a senha.
@@ -155,8 +155,8 @@ export default function UsuariosPage() {
         <div
           className={`rounded-[14px] px-4 py-3 border text-[13px] ${
             notice.type === "ok"
-              ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"
-              : "border-[#F0A868]/40 bg-[#F0A868]/10 text-[#F0A868]"
+              ? "border-positive/30 bg-positive/10 text-positive"
+              : "border-accent-text/40 bg-accent-text/10 text-accent-text"
           }`}
         >
           {notice.text}
@@ -166,8 +166,8 @@ export default function UsuariosPage() {
       {/* NOVO USUÁRIO */}
       <form onSubmit={handleCreate} className="glass-surface rounded-[20px] p-6 flex flex-col gap-4">
         <div className="flex items-center gap-2">
-          <UserPlus className="h-5 w-5 text-[#F0A868]" />
-          <h2 className="text-[17px] heading-tight text-[#F4F7F6]">Novo usuário</h2>
+          <UserPlus className="h-5 w-5 text-accent-text" />
+          <h2 className="text-[17px] heading-tight text-on-surface">Novo usuário</h2>
           <HelpTooltip helpKey="usuarios.novo" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -219,9 +219,9 @@ export default function UsuariosPage() {
       {/* LISTA */}
       <section className="glass-surface rounded-[20px] p-6 flex flex-col gap-4">
         <div className="flex items-center gap-2">
-          <Users className="h-5 w-5 text-[#F0A868]" />
-          <h2 className="text-[17px] heading-tight text-[#F4F7F6]">Todos os usuários</h2>
-          <span className="px-2 py-0.5 rounded-full glass-tile text-[11px] text-[#F0A868] tabular-nums">{users.length}</span>
+          <Users className="h-5 w-5 text-accent-text" />
+          <h2 className="text-[17px] heading-tight text-on-surface">Todos os usuários</h2>
+          <span className="px-2 py-0.5 rounded-full glass-tile text-[11px] text-accent-text tabular-nums">{users.length}</span>
         </div>
 
         {loading ? (
@@ -231,10 +231,10 @@ export default function UsuariosPage() {
             {users.map((u) => (
               <li key={u.id} className="rounded-xl border border-white/10 p-4 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[14px] font-medium text-[#F4F7F6]">{u.full_name || u.email}</span>
+                  <span className="text-[14px] font-medium text-on-surface">{u.full_name || u.email}</span>
                   <span className="text-[12px] text-sec">{u.email}</span>
                   {u.role === "admin" && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#234048] text-[11px] text-[#7FB8C9] inline-flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded-full bg-primary text-[11px] text-positive inline-flex items-center gap-1">
                       <ShieldCheck className="h-3 w-3" /> Admin
                     </span>
                   )}
@@ -245,10 +245,10 @@ export default function UsuariosPage() {
                   <>
                     <div className="flex flex-wrap gap-2">
                       {u.sites.length === 0 && (
-                        <span className="text-[12px] text-[#F0A868]">Sem site vinculado: não verá nada ao entrar.</span>
+                        <span className="text-[12px] text-accent-text">Sem site vinculado: não verá nada ao entrar.</span>
                       )}
                       {u.sites.map((s) => (
-                        <span key={s.site_id} className="px-2.5 py-1 rounded-full glass-tile text-[12px] text-[#F4F7F6] inline-flex items-center gap-1.5">
+                        <span key={s.site_id} className="px-2.5 py-1 rounded-full glass-tile text-[12px] text-on-surface inline-flex items-center gap-1.5">
                           {s.site_slug}
                           <span className="text-sec">· {s.access_level === "editor" ? "editor" : "leitor"}</span>
                           <button type="button" disabled={busy} aria-label={`Remover de ${s.site_slug}`}
@@ -261,7 +261,7 @@ export default function UsuariosPage() {
                                 return `${u.email} removido de ${s.site_slug}.`;
                               });
                             }}
-                            className="text-sec hover:text-[#F0A868] cursor-pointer">
+                            className="text-sec hover:text-accent-text cursor-pointer">
                             <Trash2 className="h-3 w-3" />
                           </button>
                         </span>
@@ -333,7 +333,7 @@ export default function UsuariosPage() {
 
                     {sendResult[u.id] && (
                       <p role="status" className={`flex items-center gap-1.5 text-[12px] ${
-                        sendResult[u.id]?.type === "ok" ? "text-emerald-200" : "text-[#F0A868]"
+                        sendResult[u.id]?.type === "ok" ? "text-positive" : "text-accent-text"
                       }`}>
                         {sendResult[u.id]?.text}
                         <HelpTooltip helpKey="usuarios.resultado_envio" />

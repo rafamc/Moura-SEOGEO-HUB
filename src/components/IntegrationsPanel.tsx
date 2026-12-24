@@ -75,9 +75,9 @@ const INITIAL_OAUTH_STATUS: GoogleOAuthConnectionStatus = {
 };
 
 const INTEGRATION_SEVERITY_STYLES: Record<IntegrationSeverity, string> = {
-  critico: "bg-[#D77E36] text-[#141A1C] border border-[#D77E36]",
-  alto: "border border-[#D77E36] text-[#F6BA85] bg-transparent",
-  medio: "bg-[#3E7788] text-[#F4F7F6] border border-[#3E7788]",
+  critico: "bg-accent text-on-accent border border-accent",
+  alto: "border border-warning text-warning bg-transparent",
+  medio: "bg-outline text-on-surface border border-outline",
 };
 
 const SEVERITY_LABEL: Record<IntegrationSeverity, string> = {
@@ -529,11 +529,11 @@ export function IntegrationsPanel({
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-wider text-[#F0A868]">
+            <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-wider text-accent-text">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>Google OAuth 2.0 · Criptografia AES-256-GCM</span>
             </div>
-            <h2 className="text-[18px] heading-tight text-[#F4F7F6] mt-1">
+            <h2 className="text-[18px] heading-tight text-on-surface mt-1">
               Central de Conexões &amp; Teste ao Vivo ({site.slug})
             </h2>
           </div>
@@ -541,13 +541,13 @@ export function IntegrationsPanel({
           <span
             className={`px-3 py-1 rounded-full text-[12px] font-medium self-start sm:self-auto inline-flex items-center gap-1.5 ${
               googleOAuth.connected
-                ? "bg-[#3E7788]/30 border border-[#3E7788] text-[#F4F7F6]"
-                : "border border-[#D77E36]/60 bg-[#D77E36]/15 text-[#F6BA85]"
+                ? "bg-outline/30 border border-outline text-on-surface"
+                : "border border-accent/60 bg-accent/15 text-accent-text-hover"
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                googleOAuth.connected ? "bg-[#7FB8C9]" : "bg-[#D77E36]"
+                googleOAuth.connected ? "bg-positive" : "bg-accent"
               }`}
             />
             <span>
@@ -560,7 +560,7 @@ export function IntegrationsPanel({
 
         {!loadingCreds && (
           <div className="glass-tile rounded-xl p-3.5 flex flex-col gap-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-[#A8B5B3]">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">
               Saúde dos conectores
             </span>
             <ConnectorHealthBadges health={connectorHealth} />
@@ -568,7 +568,7 @@ export function IntegrationsPanel({
             {connectorHealth
               .filter((h) => h.status === "caido" && h.lastError)
               .map((h) => (
-                <span key={h.connector} className="text-[11px] text-[#F4B3AA]">
+                <span key={h.connector} className="text-[11px] text-[#FFB094]">
                   {h.label}: {h.lastError}
                 </span>
               ))}
@@ -579,14 +579,14 @@ export function IntegrationsPanel({
           <div
             className={`rounded-xl px-4 py-3 text-[13px] flex items-start gap-2.5 ${
               credBanner.type === "ok"
-                ? "border border-[#3E7788]/60 bg-[#3E7788]/20 text-[#F4F7F6]"
-                : "border border-[#D77E36]/60 bg-[#D77E36]/15 text-[#F6BA85]"
+                ? "border border-outline/60 bg-outline/20 text-on-surface"
+                : "border border-accent/60 bg-accent/15 text-accent-text-hover"
             }`}
           >
             {credBanner.type === "ok" ? (
-              <CheckCircle2 className="h-4 w-4 text-[#7FB8C9] shrink-0 mt-0.5" />
+              <CheckCircle2 className="h-4 w-4 text-positive shrink-0 mt-0.5" />
             ) : (
-              <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0 mt-0.5" />
+              <AlertTriangle className="h-4 w-4 text-accent shrink-0 mt-0.5" />
             )}
             <span>{credBanner.text}</span>
           </div>
@@ -596,7 +596,7 @@ export function IntegrationsPanel({
           {/* LEFT: Google OAuth 2.0 Status */}
           <div className="lg:col-span-5 solid-panel p-5 flex flex-col justify-between gap-4">
             <div className="flex flex-col gap-3">
-              <h3 className="text-[14px] heading-tight text-[#F4F7F6]">
+              <h3 className="text-[14px] heading-tight text-on-surface">
                 1. Conta Google (OAuth 2.0)
               </h3>
 
@@ -604,14 +604,14 @@ export function IntegrationsPanel({
                 <div className="text-[12px] text-sec">Verificando status OAuth...</div>
               ) : googleOAuth.connected ? (
                 <div className="glass-tile rounded-xl p-3.5 flex flex-col gap-2">
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#7FB8C9]">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-positive">
                     Conexão ativa para {site.slug}
                   </span>
-                  <div className="font-mono-code text-[12px] text-[#F4F7F6] break-all">
+                  <div className="font-mono-code text-[12px] text-on-surface break-all">
                     {googleOAuth.googleEmail}
                   </div>
                   {googleOAuth.lastSyncedAt && (
-                    <span className="text-[11px] text-[#A8B5B3]">
+                    <span className="text-[11px] text-on-surface-variant">
                       Última sincronização: {formatDateTimeBr(googleOAuth.lastSyncedAt)}
                     </span>
                   )}
@@ -619,7 +619,7 @@ export function IntegrationsPanel({
               ) : (
                 <p className="text-[13px] text-sec leading-relaxed">
                   Conecte a conta Google deste site via OAuth 2.0 na tela de{" "}
-                  <Link href="/onboarding" className="text-[#F0A868] hover:underline">
+                  <Link href="/onboarding" className="text-accent-text hover:underline">
                     Onboarding
                   </Link>{" "}
                   para liberar leitura do GA4 e Search Console sem arquivos locais.
@@ -627,10 +627,10 @@ export function IntegrationsPanel({
               )}
 
               <div className="flex flex-wrap gap-1.5">
-                <code className="px-2 py-0.5 rounded-md bg-[#0F1B1F]/80 border border-[rgba(255,255,255,0.10)] font-mono-code text-[11px] text-[#F0A868]">
+                <code className="px-2 py-0.5 rounded-md bg-surface/80 border border-[rgba(255,255,255,0.10)] font-mono-code text-[11px] text-accent-text">
                   analytics.readonly
                 </code>
-                <code className="px-2 py-0.5 rounded-md bg-[#0F1B1F]/80 border border-[rgba(255,255,255,0.10)] font-mono-code text-[11px] text-[#F0A868]">
+                <code className="px-2 py-0.5 rounded-md bg-surface/80 border border-[rgba(255,255,255,0.10)] font-mono-code text-[11px] text-accent-text">
                   webmasters.readonly
                 </code>
               </div>
@@ -652,7 +652,7 @@ export function IntegrationsPanel({
                     type="button"
                     disabled={disconnecting}
                     onClick={() => void handleDisconnectGoogle()}
-                    className="h-9 px-3 rounded-full border border-[rgba(255,255,255,0.14)] text-[12px] text-[#A8B5B3] hover:text-[#F6BA85] hover:border-[#D77E36]/60 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="h-9 px-3 rounded-full border border-[rgba(255,255,255,0.14)] text-[12px] text-on-surface-variant hover:text-accent-text-hover hover:border-accent/60 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     {disconnecting ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -665,8 +665,8 @@ export function IntegrationsPanel({
               </div>
             </div>
 
-            <p className="text-[11px] text-[#A8B5B3] leading-relaxed border-t border-[rgba(255,255,255,0.08)] pt-2.5 flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 shrink-0 text-[#7FB8C9]" />
+            <p className="text-[11px] text-on-surface-variant leading-relaxed border-t border-[rgba(255,255,255,0.08)] pt-2.5 flex items-center gap-1.5">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-positive" />
               <span>Tokens criptografados em AES-256-GCM no servidor (nunca no navegador).</span>
             </p>
           </div>
@@ -678,11 +678,11 @@ export function IntegrationsPanel({
           >
             <div className="flex flex-col gap-3.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[14px] heading-tight text-[#F4F7F6]">
+                <h3 className="text-[14px] heading-tight text-on-surface">
                   2. Propriedades Conectadas de {site.slug}
                 </h3>
                 {site.ga4_measurement_id && (
-                  <span className="font-mono-code text-[11px] text-[#A8B5B3]">
+                  <span className="font-mono-code text-[11px] text-on-surface-variant">
                     Tag no site: {site.ga4_measurement_id}
                   </span>
                 )}
@@ -703,7 +703,7 @@ export function IntegrationsPanel({
                           <button
                             type="button"
                             onClick={() => setManualGa4Mode((m) => !m)}
-                            className="text-[11px] text-[#7FB8C9] hover:text-[#F0A868] cursor-pointer"
+                            className="text-[11px] text-positive hover:text-accent-text cursor-pointer"
                           >
                             {manualGa4Mode ? "Seletor" : "Manual"}
                           </button>
@@ -713,7 +713,7 @@ export function IntegrationsPanel({
                           disabled={loadingProps}
                           onClick={() => void loadDiscoveredProperties()}
                           aria-label="Atualizar propriedades Google"
-                          className="text-[#A8B5B3] hover:text-[#F4F7F6] cursor-pointer disabled:opacity-50"
+                          className="text-on-surface-variant hover:text-on-surface cursor-pointer disabled:opacity-50"
                         >
                           <RefreshCw
                             className={`h-3 w-3 ${loadingProps ? "animate-spin" : ""}`}
@@ -730,14 +730,14 @@ export function IntegrationsPanel({
                       onChange={(e) => setGa4PropertyId(e.target.value)}
                       className="input-dark w-full px-3 py-2 text-[12px] cursor-pointer"
                     >
-                      <option value="" className="bg-[#0F1B1F] text-[#A8B5B3]">
+                      <option value="" className="bg-surface text-on-surface-variant">
                         — Selecionar propriedade GA4 ({ga4Properties.length}) —
                       </option>
                       {ga4PropertyId &&
                         !ga4Properties.some((p) => p.propertyId === ga4PropertyId) && (
                           <option
                             value={ga4PropertyId}
-                            className="bg-[#0F1B1F] text-[#F0A868]"
+                            className="bg-surface text-accent-text"
                           >
                             Atual: {ga4PropertyId}
                           </option>
@@ -746,7 +746,7 @@ export function IntegrationsPanel({
                         <option
                           key={p.propertyId}
                           value={p.propertyId}
-                          className="bg-[#0F1B1F] text-[#F4F7F6]"
+                          className="bg-surface text-on-surface"
                         >
                           {p.displayName} — {p.propertyId}
                         </option>
@@ -763,13 +763,13 @@ export function IntegrationsPanel({
                     />
                   )}
                   {ga4DiscoveryError && googleOAuth.connected ? (
-                    <p className="text-[11px] text-[#F0A868] mt-1">{ga4DiscoveryError}</p>
+                    <p className="text-[11px] text-accent-text mt-1">{ga4DiscoveryError}</p>
                   ) : ga4LooksLikeMeasurementId ? (
-                    <p className="text-[11px] text-[#F0A868] mt-1">
+                    <p className="text-[11px] text-accent-text mt-1">
                       Use o ID numérico em GA4 → Administrador → Detalhes da propriedade.
                     </p>
                   ) : (
-                    <p className="text-[11px] text-[#A8B5B3] mt-1">
+                    <p className="text-[11px] text-on-surface-variant mt-1">
                       Diferente do Measurement ID (
                       <code className="font-mono-code">{site.ga4_measurement_id || "G-..."}</code>).
                     </p>
@@ -788,7 +788,7 @@ export function IntegrationsPanel({
                       <button
                         type="button"
                         onClick={() => setManualGscMode((m) => !m)}
-                        className="text-[11px] text-[#7FB8C9] hover:text-[#F0A868] cursor-pointer"
+                        className="text-[11px] text-positive hover:text-accent-text cursor-pointer"
                       >
                         {manualGscMode ? "Seletor" : "Manual"}
                       </button>
@@ -802,11 +802,11 @@ export function IntegrationsPanel({
                       onChange={(e) => setGscSiteUrl(e.target.value)}
                       className="input-dark w-full px-3 py-2 font-mono-code text-[12px] cursor-pointer"
                     >
-                      <option value="" className="bg-[#0F1B1F] text-[#A8B5B3]">
+                      <option value="" className="bg-surface text-on-surface-variant">
                         — Selecionar propriedade GSC ({gscProperties.length}) —
                       </option>
                       {gscSiteUrl && !gscProperties.some((p) => p.siteUrl === gscSiteUrl) && (
-                        <option value={gscSiteUrl} className="bg-[#0F1B1F] text-[#F0A868]">
+                        <option value={gscSiteUrl} className="bg-surface text-accent-text">
                           Atual: {gscSiteUrl}
                         </option>
                       )}
@@ -814,7 +814,7 @@ export function IntegrationsPanel({
                         <option
                           key={p.siteUrl}
                           value={p.siteUrl}
-                          className="bg-[#0F1B1F] text-[#F4F7F6]"
+                          className="bg-surface text-on-surface"
                         >
                           {p.siteUrl} ({p.permissionLevel})
                         </option>
@@ -831,9 +831,9 @@ export function IntegrationsPanel({
                     />
                   )}
                   {gscDiscoveryError && googleOAuth.connected ? (
-                    <p className="text-[11px] text-[#F0A868] mt-1">{gscDiscoveryError}</p>
+                    <p className="text-[11px] text-accent-text mt-1">{gscDiscoveryError}</p>
                   ) : (
-                    <p className="text-[11px] text-[#A8B5B3] mt-1">
+                    <p className="text-[11px] text-on-surface-variant mt-1">
                       Aceita prefixo de URL ou <code className="font-mono-code">sc-domain:</code>.
                     </p>
                   )}
@@ -846,7 +846,7 @@ export function IntegrationsPanel({
                       className="block text-[12px] font-medium text-sec mb-1"
                     >
                       URL de Embed Looker Studio{" "}
-                      <span className="text-[#A8B5B3] font-normal">(opcional)</span>
+                      <span className="text-on-surface-variant font-normal">(opcional)</span>
                     </label>
                     <input
                       id="looker-embed-url"
@@ -870,7 +870,7 @@ export function IntegrationsPanel({
                 {savingSiteConfig ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Save className="h-3.5 w-3.5 text-[#F0A868]" />
+                  <Save className="h-3.5 w-3.5 text-accent-text" />
                 )}
                 <span>Salvar Vínculo</span>
               </button>
@@ -884,7 +884,7 @@ export function IntegrationsPanel({
                 {testingGoogle === "test" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Zap className="h-3.5 w-3.5 text-[#F0A868]" />
+                  <Zap className="h-3.5 w-3.5 text-accent-text" />
                 )}
                 <span>Testar GA4 + GSC ao Vivo</span>
               </button>
@@ -908,8 +908,8 @@ export function IntegrationsPanel({
 
         {/* Live Google Test Output */}
         {googleError && (
-          <div className="rounded-xl border border-[#D77E36]/60 bg-[#D77E36]/15 px-4 py-3 text-[13px] text-[#F6BA85] flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+          <div className="rounded-xl border border-accent/60 bg-accent/15 px-4 py-3 text-[13px] text-accent-text-hover flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
             <span>{googleError}</span>
           </div>
         )}
@@ -919,8 +919,8 @@ export function IntegrationsPanel({
             <div
               className={`rounded-xl p-4 border text-[12px] flex flex-col gap-1.5 ${
                 googleResult.ga4.ok
-                  ? "bg-emerald-500/10 border-emerald-400/30 text-emerald-100"
-                  : "border-[#D77E36]/50 bg-[#D77E36]/10 text-[#F4F7F6]"
+                  ? "bg-positive/10 border-positive/30 text-positive"
+                  : "border-accent/50 bg-accent/10 text-on-surface"
               }`}
             >
               <div className="font-medium flex items-center justify-between gap-2">
@@ -935,8 +935,8 @@ export function IntegrationsPanel({
             <div
               className={`rounded-xl p-4 border text-[12px] flex flex-col gap-1.5 ${
                 googleResult.gsc.ok
-                  ? "bg-emerald-500/10 border-emerald-400/30 text-emerald-100"
-                  : "border-[#D77E36]/50 bg-[#D77E36]/10 text-[#F4F7F6]"
+                  ? "bg-positive/10 border-positive/30 text-positive"
+                  : "border-accent/50 bg-accent/10 text-on-surface"
               }`}
             >
               <div className="font-medium flex items-center justify-between gap-2">
@@ -951,13 +951,13 @@ export function IntegrationsPanel({
             <div
               className={`rounded-xl p-4 border text-[12px] flex flex-col gap-1.5 ${
                 googleResult.searchAppearanceProbe.ok
-                  ? "bg-emerald-500/10 border-emerald-400/30 text-emerald-100"
-                  : "glass-tile text-[#F4F7F6]"
+                  ? "bg-positive/10 border-positive/30 text-positive"
+                  : "glass-tile text-on-surface"
               }`}
             >
               <div className="font-medium flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-[#F0A868]" />
+                  <Sparkles className="h-3.5 w-3.5 text-accent-text" />
                   <span>Probe AI Overviews</span>
                 </span>
               </div>
@@ -972,34 +972,34 @@ export function IntegrationsPanel({
       {/* Summary Counters */}
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 tabular-nums">
         <article className="glass-surface rounded-[20px] p-5 flex flex-col gap-1">
-          <span className="text-[12px] font-medium text-[#F6BA85]">Críticas pendentes</span>
-          <span className="text-[28px] leading-tight font-medium text-[#D77E36]">
+          <span className="text-[12px] font-medium text-accent-text-hover">Críticas pendentes</span>
+          <span className="text-[28px] leading-tight font-medium text-accent">
             {intSummary.criticalOpen}
           </span>
         </article>
         <article className="glass-surface rounded-[20px] p-5 flex flex-col gap-1">
           <span className="text-[12px] font-medium text-sec">Pendentes totais</span>
-          <span className="text-[28px] leading-tight font-medium text-[#F4F7F6]">
+          <span className="text-[28px] leading-tight font-medium text-on-surface">
             {intPendingTotal}
           </span>
         </article>
         <article className="glass-surface rounded-[20px] p-5 flex flex-col gap-1">
           <span className="text-[12px] font-medium text-sec">Resolvidas</span>
-          <span className="text-[28px] leading-tight font-medium text-[#7FB8C9]">
+          <span className="text-[28px] leading-tight font-medium text-positive">
             {intSummary.resolved}
           </span>
         </article>
         <article className="glass-surface rounded-[20px] p-5 flex flex-col gap-1">
           <span className="text-[12px] font-medium text-sec">Total de tarefas</span>
-          <span className="text-[28px] leading-tight font-medium text-[#F4F7F6]">
+          <span className="text-[28px] leading-tight font-medium text-on-surface">
             {intSummary.total}
           </span>
         </article>
       </section>
 
       {(error || taskActionError) && (
-        <div className="rounded-[14px] border border-[#D77E36]/60 bg-[#D77E36]/15 px-4 py-3 text-[13px] text-[#F6BA85] flex items-center gap-2.5">
-          <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+        <div className="rounded-[14px] border border-accent/60 bg-accent/15 px-4 py-3 text-[13px] text-accent-text-hover flex items-center gap-2.5">
+          <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
           <span>{error || taskActionError}</span>
         </div>
       )}
@@ -1022,8 +1022,8 @@ export function IntegrationsPanel({
               onClick={() => setStatusFilter(tab.id)}
               className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
                 statusFilter === tab.id
-                  ? "bg-[#234048] border border-[rgba(255,255,255,0.22)] text-[#F4F7F6]"
-                  : "glass-tile text-sec hover:text-[#F4F7F6]"
+                  ? "bg-primary border border-[rgba(255,255,255,0.22)] text-on-surface"
+                  : "glass-tile text-sec hover:text-on-surface"
               }`}
             >
               {tab.label}
@@ -1038,7 +1038,7 @@ export function IntegrationsPanel({
           className="input-dark rounded-full px-4 py-1.5 text-[12px] cursor-pointer"
         >
           {INTEGRATION_PROVIDERS.map((p) => (
-            <option key={p} value={p} className="bg-[#0F1B1F] text-[#F4F7F6]">
+            <option key={p} value={p} className="bg-surface text-on-surface">
               {p === "all" ? "Provedor: Todos" : p}
             </option>
           ))}
@@ -1076,21 +1076,21 @@ export function IntegrationsPanel({
                       >
                         {SEVERITY_LABEL[task.severity]}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[#F4F7F6] text-[11px] font-medium">
+                      <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-surface text-[11px] font-medium">
                         {task.provider}
                       </span>
                       {task.auto_verified && (
-                        <span className="px-2.5 py-0.5 rounded-full glass-tile text-[#7FB8C9] text-[11px] font-medium">
+                        <span className="px-2.5 py-0.5 rounded-full glass-tile text-positive text-[11px] font-medium">
                           Auto-verificado
                         </span>
                       )}
                       {task.last_checked_at && (
-                        <span className="text-[11px] text-[#A8B5B3]">
+                        <span className="text-[11px] text-on-surface-variant">
                           Checado em {formatDateTimeBr(task.last_checked_at)}
                         </span>
                       )}
                     </div>
-                    <h3 className="text-[15px] heading-tight text-[#F4F7F6]">{task.title}</h3>
+                    <h3 className="text-[15px] heading-tight text-on-surface">{task.title}</h3>
                   </div>
 
                   {isAdmin && (
@@ -1112,11 +1112,11 @@ export function IntegrationsPanel({
                             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors ${
                               active
                                 ? st.key === "em_correcao"
-                                  ? "bg-[#D77E36] text-[#141A1C]"
+                                  ? "bg-accent text-on-accent"
                                   : st.key === "resolvida"
-                                    ? "bg-[#3E7788] text-[#F4F7F6]"
-                                    : "bg-[#234048] text-[#F4F7F6] border border-[rgba(255,255,255,0.18)]"
-                                : "text-sec hover:text-[#F4F7F6]"
+                                    ? "bg-outline text-on-surface"
+                                    : "bg-primary text-on-surface border border-[rgba(255,255,255,0.18)]"
+                                : "text-sec hover:text-on-surface"
                             }`}
                           >
                             <Icon className="h-3 w-3" />
@@ -1134,8 +1134,8 @@ export function IntegrationsPanel({
                   <div
                     className={`rounded-xl px-3.5 py-2.5 text-[12px] border ${
                       checkDetail.passed
-                        ? "bg-emerald-500/10 border-emerald-400/30 text-emerald-100"
-                        : "bg-[#D77E36]/10 border-[#D77E36]/40 text-[#F6BA85]"
+                        ? "bg-positive/10 border-positive/30 text-positive"
+                        : "bg-accent/10 border-accent/40 text-accent-text-hover"
                     }`}
                   >
                     <strong>Verificação automática:</strong> {checkDetail.detail}
@@ -1151,7 +1151,7 @@ export function IntegrationsPanel({
                           href={dl.href}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[12px] text-[#F0A868] hover:underline inline-flex items-center gap-1"
+                          className="text-[12px] text-accent-text hover:underline inline-flex items-center gap-1"
                         >
                           <span>{dl.label}</span>
                           <ExternalLink className="h-3 w-3" />
@@ -1160,7 +1160,7 @@ export function IntegrationsPanel({
                         <Link
                           key={dl.href}
                           href={dl.href}
-                          className="text-[12px] text-[#F0A868] hover:underline inline-flex items-center gap-1"
+                          className="text-[12px] text-accent-text hover:underline inline-flex items-center gap-1"
                         >
                           <span>{dl.label}</span>
                           <ArrowRight className="h-3 w-3" />
@@ -1173,9 +1173,9 @@ export function IntegrationsPanel({
                     <button
                       type="button"
                       onClick={() => toggleTutorial(task.task_key)}
-                      className="text-[12px] text-sec hover:text-[#F4F7F6] inline-flex items-center gap-1 cursor-pointer"
+                      className="text-[12px] text-sec hover:text-on-surface inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <BookOpen className="h-3.5 w-3.5 text-[#F0A868]" />
+                      <BookOpen className="h-3.5 w-3.5 text-accent-text" />
                       <span>{tutorialOpen ? "Ocultar tutorial" : "Passo a passo"}</span>
                       {tutorialOpen ? (
                         <ChevronUp className="h-3.5 w-3.5" />
@@ -1188,7 +1188,7 @@ export function IntegrationsPanel({
 
                 {tutorial && tutorialOpen && (
                   <div className="glass-tile rounded-xl p-4 text-[12px] text-sec space-y-2">
-                    <p className="text-[#F4F7F6] font-medium">{tutorial.intro}</p>
+                    <p className="text-on-surface font-medium">{tutorial.intro}</p>
                     <ol className="list-decimal list-inside space-y-1">
                       {tutorial.steps.map((s, idx) => (
                         <li key={idx}>{s}</li>

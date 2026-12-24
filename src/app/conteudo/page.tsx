@@ -58,12 +58,12 @@ interface BridgeStateLite {
 type BoardTab = "pautas" | "ideias" | "inventario";
 
 /** Cores da barra de distribuição dos silos (ciclo). */
-const SILO_BAR = ["bg-[#3E7788]", "bg-[#D77E36]", "bg-[#7FB8C9]", "bg-[#F0A868]", "bg-[#A8B5B3]", "bg-[#234048]"];
+const SILO_BAR = ["bg-outline", "bg-accent", "bg-positive", "bg-accent-text", "bg-on-surface-variant", "bg-primary"];
 
 const ACTION_STATUS: Record<ClaudeActionStatus, { label: string; cls: string }> = {
-  aberta: { label: "Aberta", cls: "border border-[#D77E36]/60 text-[#F6BA85] bg-[#D77E36]/10" },
-  em_andamento: { label: "Em andamento", cls: "bg-[#234048] border border-white/15 text-[#7FB8C9]" },
-  concluida: { label: "Concluída", cls: "bg-[#3E7788] text-[#F4F7F6]" },
+  aberta: { label: "Aberta", cls: "border border-accent/60 text-accent-text-hover bg-accent/10" },
+  em_andamento: { label: "Em andamento", cls: "bg-primary border border-white/15 text-positive" },
+  concluida: { label: "Concluída", cls: "bg-outline text-on-surface" },
 };
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -302,22 +302,22 @@ function ConteudoPageInner() {
   const pillClass = (active: boolean) =>
     `inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] whitespace-nowrap cursor-pointer transition-colors duration-150 ${
       active
-        ? "bg-[#234048] border border-[#7FB8C9]/40 text-[#F4F7F6] font-medium"
-        : "bg-[#0B1417]/60 border border-white/15 text-[#F4F7F6]/85 hover:border-white/30"
+        ? "bg-primary border border-positive/40 text-on-surface font-medium"
+        : "bg-surface-deep/60 border border-white/15 text-on-surface/85 hover:border-white/30"
     }`;
   const tabClass = (active: boolean) =>
     `inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-[13px] font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${
-      active ? "bg-[#234048] text-[#F4F7F6]" : "text-sec hover:text-[#F4F7F6]"
+      active ? "bg-primary text-on-surface" : "text-sec hover:text-on-surface"
     }`;
-  const thClass = "pb-3 pr-4 rf-label text-[#A8B5B3] whitespace-nowrap font-normal";
+  const thClass = "pb-3 pr-4 rf-label text-on-surface-variant whitespace-nowrap font-normal";
 
   return (
     <div className="flex flex-col gap-8">
       {/* CABEÇALHO — rótulo + display (Stitch) */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <p className="rf-label text-[#A8B5B3] mb-2">Conteúdo · {data.site.slug}</p>
-          <h1 className="rf-display text-[#F4F7F6] mb-2">Silos &amp; Pautas</h1>
+          <p className="rf-label text-on-surface-variant mb-2">Conteúdo · {data.site.slug}</p>
+          <h1 className="rf-display text-on-surface mb-2">Silos &amp; <em className="accent-word">Pautas</em></h1>
           <p className="text-[14px] text-sec max-w-[640px]">
             {data.silos.length} silos ({trafficSilos.length} Tráfego · {authoritySilos.length} Autoridade), pautas
             com cadência e inventário de {data.posts.length} posts do WordPress.
@@ -330,7 +330,7 @@ function ConteudoPageInner() {
             onClick={() => void handleWpSync()}
             className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
-            <RefreshCw className={`h-4 w-4 text-[#F0A868] ${syncing ? "animate-spin" : ""}`} strokeWidth={1.75} />
+            <RefreshCw className={`h-4 w-4 text-accent-text ${syncing ? "animate-spin" : ""}`} strokeWidth={1.75} />
             <span>{syncing ? "Sincronizando WordPress..." : "Sincronizar WordPress"}</span>
           </button>
           <label
@@ -342,7 +342,7 @@ function ConteudoPageInner() {
               checked={reassignSilos}
               disabled={syncing}
               onChange={(e) => setReassignSilos(e.target.checked)}
-              className="h-4 w-4 accent-[#F0A868] cursor-pointer"
+              className="h-4 w-4 accent-accent-text cursor-pointer"
             />
             <span>Reatribuir silos</span>
           </label>
@@ -360,9 +360,9 @@ function ConteudoPageInner() {
       {reassignSilos && (
         <div
           role="alert"
-          className="solid-panel border-l-[3px] border-l-[#D77E36] px-5 py-3 text-[13px] text-[#F0A868] flex items-center gap-2.5"
+          className="solid-panel border-l-[3px] border-l-accent px-5 py-3 text-[13px] text-accent-text flex items-center gap-2.5"
         >
-          <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+          <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
           <span>
             Reatribuir silos recalcula o silo de cada post pelas categorias do WordPress e{" "}
             <strong className="font-medium">sobrescreve os ajustes manuais de silo</strong> feitos no Hub. Posts sem
@@ -373,8 +373,8 @@ function ConteudoPageInner() {
 
       {/* Retorno da sincronização WP */}
       {syncResult && (
-        <div className="solid-panel border-l-[3px] border-l-[#3E7788] px-5 py-4 text-[13px] text-[#F4F7F6] space-y-1.5">
-          <div className="flex items-center gap-2 font-medium text-[#7FB8C9]">
+        <div className="solid-panel border-l-[3px] border-l-outline px-5 py-4 text-[13px] text-on-surface space-y-1.5">
+          <div className="flex items-center gap-2 font-medium text-positive">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>
               Sincronização ao vivo concluída (
@@ -384,7 +384,7 @@ function ConteudoPageInner() {
           <p className="text-sec tabular-nums">
             {syncResult.postsFetched} posts lidos · {syncResult.categoriesFound} categorias · {syncResult.tagsFound}{" "}
             tags ·{" "}
-            <strong className="font-medium text-[#F4F7F6]">
+            <strong className="font-medium text-on-surface">
               {syncResult.vocabularyEmpty
                 ? "auditoria de categorias pulada: este site ainda não tem silos (crie os silos abaixo)"
                 : `${syncResult.outOfVocabPosts} artigos com categorias fora do vocabulário controlado`}
@@ -392,14 +392,14 @@ function ConteudoPageInner() {
             .
           </p>
           {syncResult.reassigned && (
-            <p className="text-[12px] text-[#F4F7F6] tabular-nums">
+            <p className="text-[12px] text-on-surface tabular-nums">
               {syncResult.siloChanges === 1
                 ? "1 post mudou de silo."
                 : `${syncResult.siloChanges ?? 0} posts mudaram de silo.`}
             </p>
           )}
           {syncResult.outOfVocabCategories.length > 0 && (
-            <p className="text-[12px] text-[#F0A868]">
+            <p className="text-[12px] text-accent-text">
               Categorias fora do padrão detectadas: {syncResult.outOfVocabCategories.join(", ")}
             </p>
           )}
@@ -408,9 +408,9 @@ function ConteudoPageInner() {
       {syncError && (
         <div
           role="alert"
-          className="solid-panel border-l-[3px] border-l-[#D77E36] px-5 py-3.5 text-[13px] text-[#F0A868] flex items-center gap-2.5"
+          className="solid-panel border-l-[3px] border-l-accent px-5 py-3.5 text-[13px] text-accent-text flex items-center gap-2.5"
         >
-          <AlertTriangle className="h-4 w-4 text-[#D77E36] shrink-0" />
+          <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
           <span>{syncError}</span>
         </div>
       )}
@@ -421,8 +421,8 @@ function ConteudoPageInner() {
           <div>
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h2 className="text-[22px] font-normal text-[#F4F7F6]">Silos do site</h2>
-                <div className="h-px w-12 bg-[#D77E36] mt-2" />
+                <h2 className="text-[22px] font-normal text-on-surface">Silos do site</h2>
+                <div className="h-px w-12 bg-accent mt-2" />
               </div>
               <span className="text-[13px] text-sec whitespace-nowrap tabular-nums">
                 {siloTotal} posts distribuídos
@@ -432,7 +432,7 @@ function ConteudoPageInner() {
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <button type="button" onClick={() => setSiloFilter("all")} className={pillClass(siloFilter === "all")}>
                 <span>Todos</span>
-                <span className="text-[#A8B5B3] tabular-nums">· {data.posts.length}</span>
+                <span className="text-on-surface-variant tabular-nums">· {data.posts.length}</span>
               </button>
               {data.silos.map((silo) => (
                 <button
@@ -443,24 +443,24 @@ function ConteudoPageInner() {
                   className={pillClass(siloFilter === silo.id)}
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${silo.role === "autoridade" ? "bg-[#D77E36]" : "bg-[#7FB8C9]"}`}
+                    className={`h-1.5 w-1.5 rounded-full ${silo.role === "autoridade" ? "bg-accent" : "bg-positive"}`}
                     aria-hidden="true"
                   />
                   <span>{silo.name}</span>
-                  <span className="text-[#A8B5B3] tabular-nums">· {silo.post_count ?? 0}</span>
+                  <span className="text-on-surface-variant tabular-nums">· {silo.post_count ?? 0}</span>
                 </button>
               ))}
             </div>
 
             {selectedSilo && (
-              <div className="mt-5 rounded-xl bg-[#0B1417]/70 border border-white/[.08] px-4 py-3.5 flex flex-col gap-1.5">
+              <div className="mt-5 rounded-xl bg-surface-deep/70 border border-white/[.08] px-4 py-3.5 flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[14px] font-medium text-[#F4F7F6]">{selectedSilo.name}</span>
+                  <span className="text-[14px] font-medium text-on-surface">{selectedSilo.name}</span>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                       selectedSilo.role === "autoridade"
-                        ? "bg-[#D77E36]/15 text-[#F0A868]"
-                        : "bg-[#234048] text-[#7FB8C9]"
+                        ? "bg-accent/15 text-accent-text"
+                        : "bg-primary text-positive"
                     }`}
                   >
                     {selectedSilo.role === "autoridade" ? "Autoridade" : "Tráfego"}
@@ -470,7 +470,7 @@ function ConteudoPageInner() {
                 {selectedSilo.description && <p className="text-[13px] text-sec">{selectedSilo.description}</p>}
                 {selectedSilo.hub_url && (
                   <p className="text-[12px] text-sec">
-                    Hub <span className="font-mono-code text-[12px] text-[#F4F7F6]">{selectedSilo.hub_url}</span>
+                    Hub <span className="font-mono-code text-[12px] text-on-surface">{selectedSilo.hub_url}</span>
                   </p>
                 )}
               </div>
@@ -506,9 +506,9 @@ function ConteudoPageInner() {
                   : "Sincronize o WordPress para distribuir os posts."}
               </span>
               {unassigned > 0 ? (
-                <span className="text-[#F0A868]">{unassigned} post(s) sem silo</span>
+                <span className="text-accent-text">{unassigned} post(s) sem silo</span>
               ) : (
-                <span className="text-[#7FB8C9]">Todos os posts com silo</span>
+                <span className="text-positive">Todos os posts com silo</span>
               )}
             </div>
           </div>
@@ -522,21 +522,21 @@ function ConteudoPageInner() {
           className="lg:col-span-4 min-h-[260px]"
         >
           <div>
-            <p className="rf-label text-[#F4F7F6]/85">Posts publicados no mês</p>
-            <div className="h-px w-12 bg-[#D77E36] mt-2.5" />
+            <p className="rf-label text-on-surface/85">Posts publicados no mês</p>
+            <div className="h-px w-12 bg-accent mt-2.5" />
           </div>
           <div>
             <div className="flex items-baseline gap-2.5">
-              <span className="rf-kpi text-[#F4F7F6]">{monthStats.current}</span>
-              <span className="text-[13px] text-[#F4F7F6]/80">em {monthStats.monthName}</span>
+              <span className="rf-kpi text-on-surface">{monthStats.current}</span>
+              <span className="text-[13px] text-on-surface/80">em {monthStats.monthName}</span>
             </div>
             {(monthStats.previous > 0 || monthStats.current > 0) && (
-              <p className={`mt-1 text-[12px] tabular-nums ${delta >= 0 ? "text-[#7FB8C9]" : "text-[#F0A868]"}`}>
+              <p className={`mt-1 text-[12px] tabular-nums ${delta >= 0 ? "text-positive" : "text-accent-text"}`}>
                 {delta >= 0 ? "↑ +" : "↓ "}
                 {delta} vs. mês anterior ({monthStats.previous})
               </p>
             )}
-            <p className="mt-4 pt-4 border-t border-white/15 text-[13px] text-[#F4F7F6]/85 tabular-nums">
+            <p className="mt-4 pt-4 border-t border-white/15 text-[13px] text-on-surface/85 tabular-nums">
               {monthStats.scheduled} pauta(s) agendada(s) para o mês · {monthStats.inProduction} em produção
             </p>
           </div>
@@ -560,44 +560,44 @@ function ConteudoPageInner() {
         <article id="quadro-pautas" className="solid-panel lg:col-span-8 p-6 flex flex-col gap-5 scroll-mt-24">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-[22px] font-normal text-[#F4F7F6]">Pautas &amp; Caixa de Ideias</h2>
-              <div className="h-px w-12 bg-[#D77E36] mt-2" />
+              <h2 className="text-[22px] font-normal text-on-surface">Pautas &amp; Caixa de Ideias</h2>
+              <div className="h-px w-12 bg-accent mt-2" />
             </div>
             <div
               role="tablist"
               aria-label="Quadro editorial"
-              className="inline-flex flex-wrap items-center rounded-full bg-[#0B1417] border border-white/[.08] p-1 self-start"
+              className="inline-flex flex-wrap items-center rounded-full bg-surface-deep border border-white/[.08] p-1 self-start"
             >
               <button type="button" role="tab" aria-selected={boardTab === "pautas"} onClick={() => setBoardTab("pautas")} className={tabClass(boardTab === "pautas")}>
-                Pautas <span className="text-[11px] text-[#A8B5B3] tabular-nums">{plannedTasks.length}</span>
+                Pautas <span className="text-[11px] text-on-surface-variant tabular-nums">{plannedTasks.length}</span>
               </button>
               <button type="button" role="tab" aria-selected={boardTab === "ideias"} onClick={() => setBoardTab("ideias")} className={tabClass(boardTab === "ideias")}>
-                Caixa de ideias <span className="text-[11px] text-[#A8B5B3] tabular-nums">{ideasBox.length}</span>
+                Caixa de ideias <span className="text-[11px] text-on-surface-variant tabular-nums">{ideasBox.length}</span>
               </button>
               <button type="button" role="tab" aria-selected={boardTab === "inventario"} onClick={() => setBoardTab("inventario")} className={tabClass(boardTab === "inventario")}>
-                Inventário WP <span className="text-[11px] text-[#A8B5B3] tabular-nums">{data.posts.length}</span>
+                Inventário WP <span className="text-[11px] text-on-surface-variant tabular-nums">{data.posts.length}</span>
               </button>
             </div>
           </div>
 
           <p className="text-[13px] text-sec -mt-1">
-            Regra operacional: <strong className="font-medium text-[#F4F7F6]">sem data = ideia</strong>;{" "}
-            <strong className="font-medium text-[#F4F7F6]">com data = tarefa planejada</strong> (cadência Ter/Qui).
+            Regra operacional: <strong className="font-medium text-on-surface">sem data = ideia</strong>;{" "}
+            <strong className="font-medium text-on-surface">com data = tarefa planejada</strong> (cadência Ter/Qui).
           </p>
 
           {/* Formulário Nova pauta (aberto pelo botão do cabeçalho) */}
           {showForm && (
             <form
               onSubmit={handleAddPauta}
-              className="rounded-xl bg-[#0B1417]/70 border border-white/[.08] p-4 grid grid-cols-1 md:grid-cols-12 gap-3"
+              className="rounded-xl bg-surface-deep/70 border border-white/[.08] p-4 grid grid-cols-1 md:grid-cols-12 gap-3"
             >
               <div className="md:col-span-12 flex items-center justify-between">
-                <span className="rf-label text-[#A8B5B3]">Nova pauta</span>
+                <span className="rf-label text-on-surface-variant">Nova pauta</span>
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
                   aria-label="Fechar formulário"
-                  className="text-[#A8B5B3] hover:text-[#F4F7F6] cursor-pointer p-1"
+                  className="text-on-surface-variant hover:text-on-surface cursor-pointer p-1"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -621,11 +621,11 @@ function ConteudoPageInner() {
                   onChange={(e) => setNewSiloId(e.target.value)}
                   className="input-dark w-full px-2.5 py-2 text-[13px] cursor-pointer"
                 >
-                  <option value="" className="bg-[#0F1B1F] text-[#F4F7F6]">
+                  <option value="" className="bg-surface text-on-surface">
                     Selecionar...
                   </option>
                   {data.silos.map((s) => (
-                    <option key={s.id} value={s.id} className="bg-[#0F1B1F] text-[#F4F7F6]">
+                    <option key={s.id} value={s.id} className="bg-surface text-on-surface">
                       {s.name}
                     </option>
                   ))}
@@ -676,7 +676,7 @@ function ConteudoPageInner() {
           {/* ABA: Pautas (com data) */}
           {boardTab === "pautas" &&
             (plannedTasks.length === 0 ? (
-              <p className="text-[13px] text-sec py-8 text-center rounded-xl bg-[#0B1417]/50 border border-white/[.06]">
+              <p className="text-[13px] text-sec py-8 text-center rounded-xl bg-surface-deep/50 border border-white/[.06]">
                 Nenhuma pauta agendada. Defina uma data em qualquer item da Caixa de ideias.
               </p>
             ) : (
@@ -693,11 +693,11 @@ function ConteudoPageInner() {
                   <tbody className="divide-y divide-white/[.06]">
                     {plannedTasks.map((p) => (
                       <tr key={p.id} className="hover:bg-white/[.02] transition-colors align-top">
-                        <td className="py-3 pr-4 font-mono-code text-[12px] text-[#F0A868] whitespace-nowrap tabular-nums">
+                        <td className="py-3 pr-4 font-mono-code text-[12px] text-accent-text whitespace-nowrap tabular-nums">
                           {formatDateBr(p.scheduled_date)}
                         </td>
                         <td className="py-3 pr-4">
-                          <div className="text-[14px] text-[#F4F7F6]">{p.title}</div>
+                          <div className="text-[14px] text-on-surface">{p.title}</div>
                           {p.target_query && (
                             <div className="font-mono-code text-[12px] text-sec">“{p.target_query}”</div>
                           )}
@@ -705,18 +705,18 @@ function ConteudoPageInner() {
                           <button
                             type="button"
                             onClick={() => void handleUpdatePauta(p.id, { scheduled_date: null })}
-                            className="mt-1 text-[12px] text-sec hover:text-[#F0A868] underline cursor-pointer"
+                            className="mt-1 text-[12px] text-sec hover:text-accent-text underline cursor-pointer"
                           >
                             Voltar para Caixa de ideias
                           </button>
                         </td>
                         <td className="py-3 pr-4">
                           {p.silo_name ? (
-                            <span className="inline-flex px-2.5 py-0.5 rounded-full bg-[#234048] border border-white/15 text-[11px] text-[#F4F7F6] whitespace-nowrap">
+                            <span className="inline-flex px-2.5 py-0.5 rounded-full bg-primary border border-white/15 text-[11px] text-on-surface whitespace-nowrap">
                               {p.silo_name}
                             </span>
                           ) : (
-                            <span className="text-[12px] text-[#A8B5B3]">—</span>
+                            <span className="text-[12px] text-on-surface-variant">—</span>
                           )}
                         </td>
                         <td className="py-3 text-right">
@@ -729,17 +729,17 @@ function ConteudoPageInner() {
                                   status: e.target.value as EditorialPautaRecord["status"],
                                 })
                               }
-                              className="rounded-full bg-[#234048] border border-white/15 text-[12px] text-[#F4F7F6] px-3 py-1 cursor-pointer focus:outline-none focus:border-[#3E7788]"
+                              className="rounded-full bg-primary border border-white/15 text-[12px] text-on-surface px-3 py-1 cursor-pointer focus:outline-none focus:border-outline"
                             >
-                              <option value="planejada" className="bg-[#0F1B1F]">Planejada</option>
-                              <option value="em_producao" className="bg-[#0F1B1F]">Em produção</option>
-                              <option value="publicada" className="bg-[#0F1B1F]">Publicada</option>
+                              <option value="planejada" className="bg-surface">Planejada</option>
+                              <option value="em_producao" className="bg-surface">Em produção</option>
+                              <option value="publicada" className="bg-surface">Publicada</option>
                             </select>
                             <button
                               type="button"
                               onClick={() => void handleDeletePauta(p.id)}
                               aria-label="Excluir pauta"
-                              className="text-[#A8B5B3] hover:text-[#F0A868] cursor-pointer p-1 transition-colors"
+                              className="text-on-surface-variant hover:text-accent-text cursor-pointer p-1 transition-colors"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -755,7 +755,7 @@ function ConteudoPageInner() {
           {/* ABA: Caixa de ideias (sem data) */}
           {boardTab === "ideias" &&
             (ideasBox.length === 0 ? (
-              <p className="text-[13px] text-sec py-8 text-center rounded-xl bg-[#0B1417]/50 border border-white/[.06]">
+              <p className="text-[13px] text-sec py-8 text-center rounded-xl bg-surface-deep/50 border border-white/[.06]">
                 Caixa de ideias vazia. Use “Nova pauta” sem data ou salve uma ideia do motor multicanal.
               </p>
             ) : (
@@ -772,7 +772,7 @@ function ConteudoPageInner() {
                     {ideasBox.map((p) => (
                       <tr key={p.id} className="hover:bg-white/[.02] transition-colors align-top">
                         <td className="py-3 pr-4">
-                          <div className="text-[14px] text-[#F4F7F6]">{p.title}</div>
+                          <div className="text-[14px] text-on-surface">{p.title}</div>
                           {p.target_query && (
                             <div className="font-mono-code text-[12px] text-sec">“{p.target_query}”</div>
                           )}
@@ -780,11 +780,11 @@ function ConteudoPageInner() {
                         </td>
                         <td className="py-3 pr-4">
                           {p.silo_name ? (
-                            <span className="inline-flex px-2.5 py-0.5 rounded-full bg-[#234048] border border-white/15 text-[11px] text-[#F4F7F6] whitespace-nowrap">
+                            <span className="inline-flex px-2.5 py-0.5 rounded-full bg-primary border border-white/15 text-[11px] text-on-surface whitespace-nowrap">
                               {p.silo_name}
                             </span>
                           ) : (
-                            <span className="text-[12px] text-[#A8B5B3]">—</span>
+                            <span className="text-[12px] text-on-surface-variant">—</span>
                           )}
                         </td>
                         <td className="py-3 text-right">
@@ -795,13 +795,13 @@ function ConteudoPageInner() {
                               onChange={(e) => {
                                 if (e.target.value) void handleUpdatePauta(p.id, { scheduled_date: e.target.value });
                               }}
-                              className="rounded-[8px] bg-[#0F1B1F] border border-white/15 text-[12px] text-[#F4F7F6] px-2.5 py-1 focus:outline-none focus:border-[#3E7788]"
+                              className="rounded-[8px] bg-surface border border-white/15 text-[12px] text-on-surface px-2.5 py-1 focus:outline-none focus:border-outline"
                             />
                             <button
                               type="button"
                               onClick={() => void handleDeletePauta(p.id)}
                               aria-label="Excluir ideia"
-                              className="text-[#A8B5B3] hover:text-[#F0A868] cursor-pointer p-1 transition-colors"
+                              className="text-on-surface-variant hover:text-accent-text cursor-pointer p-1 transition-colors"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -824,7 +824,7 @@ function ConteudoPageInner() {
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="relative">
-                    <Search className="h-3.5 w-3.5 text-[#A8B5B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="h-3.5 w-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="search"
                       value={search}
@@ -833,12 +833,12 @@ function ConteudoPageInner() {
                       className="input-dark pl-8 pr-3 py-1.5 text-[13px] w-56"
                     />
                   </div>
-                  <label className="inline-flex items-center gap-2 text-[12px] text-[#F4F7F6] px-3 py-1.5 rounded-full bg-[#0B1417] border border-white/[.08] cursor-pointer select-none tabular-nums">
+                  <label className="inline-flex items-center gap-2 text-[12px] text-on-surface px-3 py-1.5 rounded-full bg-surface-deep border border-white/[.08] cursor-pointer select-none tabular-nums">
                     <input
                       type="checkbox"
                       checked={onlyOutOfVocab}
                       onChange={(e) => setOnlyOutOfVocab(e.target.checked)}
-                      className="accent-[#D77E36] rounded"
+                      className="accent-accent rounded"
                     />
                     <span>Fora do vocabulário ({outOfVocabCount})</span>
                   </label>
@@ -863,13 +863,13 @@ function ConteudoPageInner() {
                           {formatDateBr(post.published_at)}
                         </td>
                         <td className="py-2.5 pr-4">
-                          <div className="text-[#F4F7F6] flex items-center gap-1.5">
+                          <div className="text-on-surface flex items-center gap-1.5">
                             <span>{post.title}</span>
                             <a
                               href={`${data.site.domain.replace(/\/$/, "")}${post.slug}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-[#A8B5B3] hover:text-[#F0A868] shrink-0 transition-colors"
+                              className="text-on-surface-variant hover:text-accent-text shrink-0 transition-colors"
                               title="Abrir no site"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
@@ -882,11 +882,11 @@ function ConteudoPageInner() {
                             aria-label={`Silo de ${post.title}`}
                             value={post.silo_id ?? ""}
                             onChange={(e) => void handleChangePostSilo(post.id, e.target.value || null)}
-                            className="rounded-[8px] bg-[#0F1B1F] border border-white/15 text-[12px] text-[#F4F7F6] px-2.5 py-1 cursor-pointer focus:outline-none focus:border-[#3E7788]"
+                            className="rounded-[8px] bg-surface border border-white/15 text-[12px] text-on-surface px-2.5 py-1 cursor-pointer focus:outline-none focus:border-outline"
                           >
-                            <option value="" className="bg-[#0F1B1F]">Sem silo</option>
+                            <option value="" className="bg-surface">Sem silo</option>
                             {data.silos.map((s) => (
-                              <option key={s.id} value={s.id} className="bg-[#0F1B1F]">
+                              <option key={s.id} value={s.id} className="bg-surface">
                                 {s.name}
                               </option>
                             ))}
@@ -895,10 +895,10 @@ function ConteudoPageInner() {
                         <td className="py-2.5 pr-4">
                           <div className="flex flex-wrap gap-1.5">
                             {post.wp_categories.length === 0 ? (
-                              <span className="text-[12px] text-[#A8B5B3]">—</span>
+                              <span className="text-[12px] text-on-surface-variant">—</span>
                             ) : (
                               post.wp_categories.map((cat) => (
-                                <span key={cat} className="px-2.5 py-0.5 rounded-full bg-[#234048] text-[12px] text-[#F4F7F6]">
+                                <span key={cat} className="px-2.5 py-0.5 rounded-full bg-primary text-[12px] text-on-surface">
                                   {cat}
                                 </span>
                               ))
@@ -907,11 +907,11 @@ function ConteudoPageInner() {
                         </td>
                         <td className="py-2.5 text-right whitespace-nowrap">
                           {post.out_of_vocab ? (
-                            <span className="px-2.5 py-0.5 rounded-full border border-[#D77E36] text-[12px] font-medium text-[#F0A868]">
+                            <span className="px-2.5 py-0.5 rounded-full border border-accent text-[12px] font-medium text-accent-text">
                               revisar taxonomia
                             </span>
                           ) : (
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#3E7788]/30 border border-[#3E7788]/50 text-[12px] text-[#F4F7F6]">
+                            <span className="px-2.5 py-0.5 rounded-full bg-outline/30 border border-outline/50 text-[12px] text-on-surface">
                               OK
                             </span>
                           )}
@@ -929,8 +929,8 @@ function ConteudoPageInner() {
         <aside className="solid-deep lg:col-span-4 p-6 flex flex-col gap-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-[22px] font-normal text-[#F4F7F6]">Ponte com o Claude</h2>
-              <div className="h-px w-12 bg-[#D77E36] mt-2" />
+              <h2 className="text-[22px] font-normal text-on-surface">Ponte com o Claude</h2>
+              <div className="h-px w-12 bg-accent mt-2" />
             </div>
             <span className="text-[12px] text-sec tabular-nums whitespace-nowrap mt-1.5">
               {bridgeOpen} aberta(s)
@@ -950,11 +950,11 @@ function ConteudoPageInner() {
                     <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${ACTION_STATUS[a.status].cls}`}>
                       {ACTION_STATUS[a.status].label}
                     </span>
-                    <span className="font-mono-code text-[11px] text-[#A8B5B3] tabular-nums">
+                    <span className="font-mono-code text-[11px] text-on-surface-variant tabular-nums">
                       {formatDateBr(a.action_date)}
                     </span>
                   </div>
-                  <p className="text-[13px] text-[#F4F7F6]/90 leading-snug">{a.acao}</p>
+                  <p className="text-[13px] text-on-surface/90 leading-snug">{a.acao}</p>
                 </li>
               ))}
             </ul>
@@ -964,7 +964,7 @@ function ConteudoPageInner() {
             <span className="text-[12px] text-sec tabular-nums">
               {bridge?.evaluations.length ?? 0} avaliação(ões) importada(s)
             </span>
-            <Link href="/dados#ponte-claude" className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#F0A868] hover:underline">
+            <Link href="/dados#ponte-claude" className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent-text hover:underline">
               <ArrowLeftRight className="h-3.5 w-3.5" />
               <span>Abrir a Ponte</span>
             </Link>

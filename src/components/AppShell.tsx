@@ -1,5 +1,6 @@
 "use client";
 
+import { HubLogo } from "@/components/HubLogo";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -178,14 +179,14 @@ function SiteInitial({ name, size = 24 }: { name?: string; size?: number }) {
     <span
       aria-hidden="true"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.45) }}
-      className="rounded-full bg-[#234048] border border-[#3E7788]/50 flex items-center justify-center text-[#F4F7F6] shrink-0 uppercase"
+      className="rounded-full bg-primary border border-outline/50 flex items-center justify-center text-on-surface shrink-0 uppercase"
     >
       {(name ?? "?").charAt(0)}
     </span>
   );
 }
 
-const LABEL = "text-[12px] font-medium uppercase tracking-[0.08em] text-[#A8B5B3]";
+const LABEL = "text-[12px] font-medium uppercase tracking-[0.08em] text-on-surface-variant";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -221,7 +222,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   const siteSelect = (
-    <label className="relative inline-flex items-center gap-2 rounded-full bg-[#111E23]/80 border border-white/15 pl-1.5 pr-3 py-1 text-[13px] text-[#F4F7F6] whitespace-nowrap hover:border-white/30 transition-colors">
+    <label className="relative inline-flex items-center gap-2 rounded-full bg-surface-panel/80 border border-white/15 pl-1.5 pr-3 py-1 text-[13px] text-on-surface whitespace-nowrap hover:border-white/30 transition-colors">
       <SiteInitial name={activeSite?.slug} size={20} />
       <span className="sr-only">Site ativo</span>
       <select
@@ -231,21 +232,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="appearance-none bg-transparent pr-5 max-w-[170px] truncate cursor-pointer focus-visible:outline-none disabled:cursor-default"
       >
         {sites.length === 0 ? (
-          <option value="" className="bg-[#0F1B1F]">Carregando...</option>
+          <option value="" className="bg-surface">Carregando...</option>
         ) : (
           sites.map((s) => (
-            <option key={s.id} value={s.id} className="bg-[#0F1B1F] text-[#F4F7F6]">
+            <option key={s.id} value={s.id} className="bg-surface text-on-surface">
               {s.slug}
             </option>
           ))
         )}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#A8B5B3]" aria-hidden="true" />
+      <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-on-surface-variant" aria-hidden="true" />
     </label>
   );
 
   const viewToggle = isAdmin ? (
-    <div role="tablist" aria-label="Alternar visão" className="inline-flex items-center rounded-full bg-[#0B1417] border border-white/10 p-1">
+    <div role="tablist" aria-label="Alternar visão" className="inline-flex items-center rounded-full bg-surface-deep border border-white/10 p-1">
       {(
         [
           ["estrategica", "Visão Estratégica (10)"],
@@ -259,7 +260,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-selected={viewMode === mode}
           onClick={() => setViewMode(mode)}
           className={`rounded-full px-3.5 py-1 text-[13px] font-medium whitespace-nowrap transition-colors duration-300 cursor-pointer ${
-            viewMode === mode ? "bg-[#234048] text-[#F4F7F6]" : "text-[#A8B5B3] hover:text-[#F4F7F6]"
+            viewMode === mode ? "bg-primary text-on-surface" : "text-on-surface-variant hover:text-on-surface"
           }`}
         >
           {label}
@@ -267,20 +268,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ))}
     </div>
   ) : (
-    <span className="rounded-full bg-[#234048] text-[#F4F7F6] px-3.5 py-1 text-[13px] font-medium whitespace-nowrap">
+    <span className="rounded-full bg-primary text-on-surface px-3.5 py-1 text-[13px] font-medium whitespace-nowrap">
       Visão Cliente (4)
     </span>
   );
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row text-[#F4F7F6]">
+    <div className="min-h-screen flex flex-col lg:flex-row text-on-surface">
       {/* MENU LATERAL FIXO 248px (desktop) */}
-      <aside className="hidden lg:flex lg:flex-col lg:justify-between lg:w-[248px] lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-[#0F1B1F]/60 backdrop-blur-[20px] border-r border-white/[.08] overflow-x-hidden">
+      <aside className="hidden lg:flex lg:flex-col lg:justify-between lg:w-[248px] lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-surface/60 backdrop-blur-[20px] border-r border-white/[.08] overflow-x-hidden">
         <div className="p-6 min-h-0 flex flex-col">
           {/* Wordmark */}
           <Link href="/" className="mb-5 block">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/moura-hub-logo.png" alt="Moura Hub — SEO · GEO · Conteúdo" width={943} height={218} className="h-auto w-full max-w-[196px]" />
+            <HubLogo />
           </Link>
 
           {/* Escopo ativo */}
@@ -294,15 +295,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   target="_blank"
                   rel="noreferrer"
                   title="Abrir o site em nova aba"
-                  className="rf-lnk text-[14px] text-[#F4F7F6] truncate"
+                  className="rf-lnk text-[14px] text-on-surface truncate"
                 >
                   {activeSite.slug}
                 </a>
               ) : (
-                <span className="text-[14px] text-[#A8B5B3]">Carregando...</span>
+                <span className="text-[14px] text-on-surface-variant">Carregando...</span>
               )}
             </div>
-            <span className="inline-flex items-center rounded-full bg-[#1A2E36] border border-white/15 px-2.5 py-0.5 text-[12px] font-medium text-[#7FB8C9] whitespace-nowrap">
+            <span className="inline-flex items-center rounded-full bg-teal-mid border border-white/15 px-2.5 py-0.5 text-[12px] font-medium text-positive whitespace-nowrap">
               {sites.length} {sites.length === 1 ? "site autorizado" : "sites autorizados"}
             </span>
           </div>
@@ -317,7 +318,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   className={`grid grid-cols-[1fr_18px] items-center gap-1 rounded-full pr-3 transition-colors duration-300 ${
                     active
-                      ? "bg-[#234048] border-l-2 border-[#D77E36]"
+                      ? "bg-primary border-l-2 border-accent"
                       : "border-l-2 border-transparent hover:bg-white/[.04]"
                   }`}
                 >
@@ -326,7 +327,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     aria-current={active ? "page" : undefined}
                     title={item.label}
                     className={`min-w-0 flex items-center gap-2.5 pl-3 py-2 text-[13px] ${
-                      active ? "text-[#F4F7F6] font-medium" : "text-[#A8B5B3] hover:text-[#F4F7F6]"
+                      active ? "text-on-surface font-medium" : "text-on-surface-variant hover:text-on-surface"
                     }`}
                   >
                     <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.5} aria-hidden="true" />
@@ -344,15 +345,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex flex-col gap-2 p-6 pt-4 border-t border-white/[.08]">
           <Link
             href="/onboarding"
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2 text-[13px] font-medium text-[#F4F7F6] whitespace-nowrap hover:bg-white/5 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2 text-[13px] font-medium text-on-surface whitespace-nowrap hover:bg-white/5 transition-colors"
           >
-            <PlugZap className="h-4 w-4 text-[#7FB8C9]" aria-hidden="true" />
+            <PlugZap className="h-4 w-4 text-positive" aria-hidden="true" />
             <span>Conectar Google</span>
           </Link>
           <button
             type="button"
             onClick={() => void signOut()}
-            className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-1.5 text-[13px] text-[#A8B5B3] hover:text-[#F4F7F6] whitespace-nowrap transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-1.5 text-[13px] text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Sair</span>
@@ -370,9 +371,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/brand/moura-hub-icon.png" alt="Moura Hub" width={28} height={28} className="h-7 w-7 rounded-md" />
               </Link>
-              <span className="hidden lg:inline text-[#A8B5B3]">Hub</span>
-              <span className="hidden lg:inline text-[#A8B5B3]" aria-hidden="true">/</span>
-              <span className="hidden sm:inline text-[#F4F7F6] font-medium truncate">{pageLabel}</span>
+              <span className="hidden lg:inline text-on-surface-variant">Hub</span>
+              <span className="hidden lg:inline text-on-surface-variant" aria-hidden="true">/</span>
+              <span className="hidden sm:inline text-on-surface font-medium truncate">{pageLabel}</span>
             </nav>
 
             <div className="flex items-center gap-3 shrink-0">
@@ -387,7 +388,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setAddClientOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#D77E36] text-[#141A1C] px-4 py-2 text-[13px] font-medium whitespace-nowrap hover:brightness-105 hover:-translate-y-0.5 transition-transform duration-300 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-accent text-on-accent px-4 py-2 text-[13px] font-medium whitespace-nowrap hover:brightness-105 hover:-translate-y-0.5 transition-transform duration-300 cursor-pointer"
                 >
                   <span className="hidden sm:inline">Adicionar cliente</span>
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -412,7 +413,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={`px-3 py-1.5 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap ${
-                      active ? "bg-[#234048] text-[#F4F7F6]" : "text-[#A8B5B3] hover:text-[#F4F7F6]"
+                      active ? "bg-primary text-on-surface" : "text-on-surface-variant hover:text-on-surface"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -423,7 +424,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="px-3 py-1.5 rounded-full text-[12px] text-[#A8B5B3] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="px-3 py-1.5 rounded-full text-[12px] text-on-surface-variant inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sair</span>
@@ -440,8 +441,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* RODAPÉ DISCRETO E CENTRALIZADO */}
         <footer className="py-8 px-6 text-center border-t border-white/[.06]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/moura-hub-logo.png" alt="Moura Hub" width={943} height={218} className="mx-auto h-auto w-[120px]" />
-          <div className="mt-1 text-[13px] text-[#A8B5B3]">© 2026 · Moura Digital</div>
+          <HubLogo className="mx-auto" />
+          <div className="mt-1 text-[13px] text-on-surface-variant">© 2026 · Moura Digital</div>
         </footer>
       </div>
 

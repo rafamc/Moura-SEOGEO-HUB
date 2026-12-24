@@ -135,15 +135,15 @@ export function MultichannelGenerator({
     <section id="motor-multicanal" aria-label="Gerador multicanal" className="space-y-5 scroll-mt-24">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>
-          <p className="rf-label text-[#A8B5B3] mb-1.5">SEO + GEO + Social</p>
-          <h2 className="text-[22px] font-normal text-[#F4F7F6]">Gerador multicanal</h2>
-          <div className="h-px w-12 bg-[#D77E36] mt-2" />
+          <p className="rf-label text-on-surface-variant mb-1.5">SEO + GEO + Social</p>
+          <h2 className="text-[22px] font-normal text-on-surface">Gerador multicanal</h2>
+          <div className="h-px w-12 bg-accent mt-2" />
           <p className="text-[13px] text-sec mt-2.5 max-w-[640px]">
             Transforme oportunidades do Search Console em estrutura pronta para Blog, LinkedIn Nativo e Carrossel respeitando regras de silo e schema.
           </p>
         </div>
         {initialTema && (
-          <span className="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-medium bg-[rgba(215,126,54,0.18)] text-[#F0A868] border border-[#D77E36]/40 self-start sm:self-auto">
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-medium bg-[rgba(231,98,150,0.18)] text-accent-text border border-accent/40 self-start sm:self-auto">
             Pré-preenchido via Oportunidade GSC
           </span>
         )}
@@ -152,7 +152,7 @@ export function MultichannelGenerator({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left: Briefing Form on Solid Panel */}
         <div className="lg:col-span-5 glass-2 p-6 flex flex-col gap-4">
-          <h3 className="text-[15px] heading-tight text-[#F4F7F6]">
+          <h3 className="text-[15px] heading-tight text-on-surface">
             Motor Multicanal — Briefing
           </h3>
 
@@ -203,11 +203,11 @@ export function MultichannelGenerator({
               onChange={(e) => setSiloId(e.target.value)}
               className="input-dark w-full px-3 py-2 text-[13px] cursor-pointer"
             >
-              <option value="" className="bg-[#0F1B1F] text-[#F4F7F6]">
+              <option value="" className="bg-surface text-on-surface">
                 Selecionar silo...
               </option>
               {silos.map((s) => (
-                <option key={s.id} value={s.id} className="bg-[#0F1B1F] text-[#F4F7F6]">
+                <option key={s.id} value={s.id} className="bg-surface text-on-surface">
                   {s.name} ({s.role === "trafego" ? "Tráfego" : "Autoridade"})
                 </option>
               ))}
@@ -218,14 +218,14 @@ export function MultichannelGenerator({
                 <strong
                   className={
                     siloAllowsFaq(selectedSilo.schema_rule)
-                      ? "font-medium text-[#F0A868]"
-                      : "font-medium text-[#F4F7F6]"
+                      ? "font-medium text-accent-text"
+                      : "font-medium text-on-surface"
                   }
                 >
                   {selectedSilo.schema_rule}
                 </strong>{" "}
                 · Hub:{" "}
-                <span className="font-mono-code text-[#F4F7F6]">
+                <span className="font-mono-code text-on-surface">
                   {selectedSilo.hub_url || "/"}
                 </span>
               </p>
@@ -243,7 +243,7 @@ export function MultichannelGenerator({
               <p
                 id="brief-cta"
                 role="alert"
-                className="rounded-xl border border-[#D77E36]/40 bg-[#D77E36]/10 px-3 py-2 text-[12px] text-[#F0A868] flex items-center gap-2"
+                className="rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-[12px] text-accent-text flex items-center gap-2"
               >
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>Cadastre um CTA para este site (em “Silos e CTAs deste site”, acima).</span>
@@ -256,7 +256,7 @@ export function MultichannelGenerator({
                 className="input-dark w-full px-3 py-2 text-[13px] cursor-pointer"
               >
                 {ctas.map((c) => (
-                  <option key={c.id} value={c.id} className="bg-[#0F1B1F] text-[#F4F7F6]">
+                  <option key={c.id} value={c.id} className="bg-surface text-on-surface">
                     {c.label}
                   </option>
                 ))}
@@ -285,7 +285,7 @@ export function MultichannelGenerator({
           </div>
 
           {savedNotice && (
-            <p className="text-[12px] text-[#7FB8C9] font-medium">
+            <p className="text-[12px] text-positive font-medium">
               Salvo na Caixa de Ideias abaixo (sem data = ideia).
             </p>
           )}
@@ -313,14 +313,14 @@ export function MultichannelGenerator({
                     onClick={() => setActiveTab(t.id)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium cursor-pointer transition-all duration-150 ${
                       active
-                        ? "bg-[#234048] border border-[rgba(255,255,255,0.22)] text-[#F4F7F6]"
-                        : "border border-transparent text-sec hover:text-[#F4F7F6]"
+                        ? "bg-primary border border-[rgba(255,255,255,0.22)] text-on-surface"
+                        : "border border-transparent text-sec hover:text-on-surface"
                     }`}
                   >
                     <Icon
                       className="h-3.5 w-3.5"
                       strokeWidth={1.5}
-                      color={active ? "#D77E36" : "currentColor"}
+                      color={active ? "#FF8A65" : "currentColor"}
                     />
                     <span>{t.label}</span>
                   </button>
@@ -338,7 +338,7 @@ export function MultichannelGenerator({
                 className="btn-secondary shrink-0 px-3.5 py-1.5 text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {copied ? (
-                  <Check className="h-3.5 w-3.5 text-[#7FB8C9]" />
+                  <Check className="h-3.5 w-3.5 text-positive" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
@@ -357,7 +357,7 @@ export function MultichannelGenerator({
                 [activeTab]: e.target.value,
               }))
             }
-            className="w-full flex-1 rounded-xl bg-[#0F1B1F] border border-[rgba(255,255,255,0.08)] font-mono-code text-[12px] text-[#F4F7F6] p-4 leading-relaxed focus:outline-none focus:border-[#3E7788]"
+            className="w-full flex-1 rounded-xl bg-surface border border-[rgba(255,255,255,0.08)] font-mono-code text-[12px] text-on-surface p-4 leading-relaxed focus:outline-none focus:border-outline"
           />
         </div>
       </div>
