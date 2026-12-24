@@ -37,6 +37,7 @@ import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import ConnectorHealthBadges, { GoogleExpiryNotice, StaleKpi } from "@/components/ConnectorHealthBadges";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import type { DashboardPayload, SiteAnnotationRecord } from "@/lib/types";
+import { contactKind, type ContactKind } from "@/lib/contact-events";
 
 function formatDateBr(iso: string | null): string {
   if (!iso) return "—";
@@ -376,9 +377,13 @@ export default function DashboardPage() {
       : null;
 
   const sparklineClicks = data.metrics.organicClicksSeries.slice(-14).map((s) => s.clicks);
-  const whatsappCount =
-    data.metrics.contactEvents.byEvent.find((e) => e.eventName === "clique_whatsapp")?.count ?? 0;
-  const formCount = data.metrics.contactEvents.total - whatsappCount;
+  const countByKind = (kind: ContactKind) =>
+    data.metrics.contactEvents.byEvent
+      .filter((e) => contactKind(e.eventName) === kind)
+      .reduce((acc, e) => acc + e.count, 0);
+  const whatsappCount = countByKind("whatsapp");
+  const formCount = countByKind("formulario");
+  const otherCount = countByKind("outro");
   const pendingIntegrations =
     (data.integrationsSummary?.open ?? 0) + (data.integrationsSummary?.inProgress ?? 0);
 
@@ -530,7 +535,7 @@ export default function DashboardPage() {
                   </StaleKpi>
                 </div>
               </div>
-              <div className={`mt-5 grid grid-cols-3 gap-3 pt-4 border-t border-white/10 tabular-nums ${ga4Down ? "hidden" : ""}`}>
+              <div className={`mt-5 grid ${otherCount > 0 ? "grid-cols-4" : "grid-cols-3"} gap-3 pt-4 border-t border-white/10 tabular-nums ${ga4Down ? "hidden" : ""}`}>
                 <div>
                   <div className="text-[13px] text-on-surface/75">WhatsApp</div>
                   <div className="text-[20px] text-on-surface mt-0.5">{whatsappCount}</div>
@@ -539,6 +544,12 @@ export default function DashboardPage() {
                   <div className="text-[13px] text-on-surface/75">Formulário</div>
                   <div className="text-[20px] text-on-surface mt-0.5">{formCount}</div>
                 </div>
+                {otherCount > 0 && (
+                  <div>
+                    <div className="text-[13px] text-on-surface/75">Outros</div>
+                    <div className="text-[20px] text-on-surface mt-0.5">{otherCount}</div>
+                  </div>
+                )}
                 <div>
                   <div className="text-[13px] text-on-surface/75">Total</div>
                   <div className="text-[20px] text-accent-text mt-0.5">
@@ -910,7 +921,9 @@ export default function DashboardPage() {
               <div>
                 <h2 className="text-[16px] font-medium text-on-surface flex items-center gap-1.5">Contatos gerados pelo site <HelpTooltip helpKey="painel.contatos" align="left" /></h2>
                 <div className="h-px w-12 bg-accent mt-2" />
-                <p className="text-[13px] text-sec mt-3">Cliques no WhatsApp e envios de formulário</p>
+                <p className="text-[13px] text-sec mt-3">
+                  {otherCount > 0 ? "WhatsApp, formulários e outros contatos" : "Cliques no WhatsApp e envios de formulário"}
+                </p>
                 <div className="mt-4 flex items-baseline gap-2.5 tabular-nums">
                   <StaleKpi health={ga4Health}>
                     <span className="rf-kpi text-accent-text">
@@ -925,13 +938,17 @@ export default function DashboardPage() {
                   <div
                     className="h-2 w-full rounded-full bg-white/10 overflow-hidden flex"
                     role="img"
-                    aria-label={`${whatsappCount} pelo WhatsApp e ${Math.max(0, formCount)} por formulário`}
+                    aria-label={`${whatsappCount} pelo WhatsApp, ${formCount} por formulário e ${otherCount} por outros contatos`}
                   >
                     <div
                       className="h-full bg-outline"
                       style={{ width: `${(whatsappCount / data.metrics.contactEvents.total) * 100}%` }}
                     />
-                    <div className="h-full bg-accent flex-1" />
+                    <div
+                      className="h-full bg-accent"
+                      style={{ width: `${(formCount / data.metrics.contactEvents.total) * 100}%` }}
+                    />
+                    <div className="h-full bg-white/40 flex-1" />
                   </div>
                 )}
                 <div className="flex items-center justify-between text-[13px]">
@@ -941,8 +958,14 @@ export default function DashboardPage() {
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-on-surface">
                     <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-                    Formulários {Math.max(0, formCount)}
+                    Formulários {formCount}
                   </span>
+                  {otherCount > 0 && (
+                    <span className="inline-flex items-center gap-1.5 text-on-surface">
+                      <span className="h-2 w-2 rounded-full bg-white/40" aria-hidden="true" />
+                      Outros {otherCount}
+                    </span>
+                  )}
                 </div>
                 {!ga4FullyTrusted && (
                   <span className="text-[12px] text-accent-text inline-flex items-center gap-1.5">
@@ -1600,7 +1623,7 @@ export default function DashboardPage() {
                   9. Contato por página de entrada <HelpTooltip helpKey="painel.contato-por-pagina" align="left" />
                 </h2>
                 <p className="text-[13px] text-sec">
-                  Conversões de WhatsApp e formulário por URL de chegada
+                  Conversões por URL de chegada. O total inclui outros contatos.
                 </p>
               </div>
               <div className="overflow-x-auto">
@@ -1641,7 +1664,7 @@ export default function DashboardPage() {
                           {row.cliqueWhatsapp}
                         </td>
                         <td className="py-2 px-3 text-right text-on-surface">
-                          {row.generateLead + row.leadContatoSite}
+                          {row.formulario}
                         </td>
                         <td className="py-2 pl-3 text-right font-medium text-accent-text">
                           {row.total}

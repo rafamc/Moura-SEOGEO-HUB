@@ -108,7 +108,7 @@ export const HELP = {
     anchor: "contatos",
     title: "Contatos gerados pelo site",
     // REVISAR
-    text: "Cliques no WhatsApp e formulários enviados no período. É a métrica que mais se aproxima de clientes reais.",
+    text: "Cliques no WhatsApp, formulários enviados e outros eventos de contato no período. Em Outros entram eventos que não confirmam um envio, como o início do diagnóstico. É como separar, no WordPress, os envios do Contact Form 7 dos cliques em um botão.",
   },
   "painel.contato-por-pagina": {
     screen: "painel",

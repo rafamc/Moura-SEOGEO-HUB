@@ -7,6 +7,7 @@ import type {
   SiteRecord,
 } from "./types";
 import { cleanPath } from "./url-normalizer";
+import { contactKind } from "./contact-events";
 
 const CONTACT_LABELS: Record<string, string> = {
   clique_whatsapp: "Cliques no WhatsApp",
@@ -496,7 +497,7 @@ export async function getDashboardPayload(
   const contactSeriesMap = new Map<string, number>();
   const landingAgg = new Map<
     string,
-    { cliqueWhatsapp: number; generateLead: number; leadContatoSite: number; total: number }
+    { cliqueWhatsapp: number; formulario: number; total: number }
   >();
 
   for (const r of contactRows) {
@@ -507,13 +508,12 @@ export async function getDashboardPayload(
     const lp = cleanPath(r.landing_page);
     const current = landingAgg.get(lp) ?? {
       cliqueWhatsapp: 0,
-      generateLead: 0,
-      leadContatoSite: 0,
+      formulario: 0,
       total: 0,
     };
-    if (r.event_name === "clique_whatsapp") current.cliqueWhatsapp += cnt;
-    else if (r.event_name === "generate_lead") current.generateLead += cnt;
-    else if (r.event_name === "lead_contato_site") current.leadContatoSite += cnt;
+    const kind = contactKind(r.event_name);
+    if (kind === "whatsapp") current.cliqueWhatsapp += cnt;
+    else if (kind === "formulario") current.formulario += cnt;
     current.total += cnt;
     landingAgg.set(lp, current);
   }

@@ -668,8 +668,7 @@ export interface DashboardPayload {
       postTitle: string | null;
       siloName: string | null;
       cliqueWhatsapp: number;
-      generateLead: number;
-      leadContatoSite: number;
+      formulario: number;
       total: number;
     }>;
     // 10. Sessões vindas de IAs (GEO)
