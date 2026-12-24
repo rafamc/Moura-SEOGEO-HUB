@@ -1,16 +1,25 @@
-# Moura Content Hub (v1 MVP)
+# Moura SEO/GEO Hub
 
-Aplicação web local (Next.js App Router + SQLite embutido via `node:sqlite`) construída para o monitoramento editorial, SEO técnico, GEO (buscas em IAs) e geração de contatos de **rafaelmoura.net** e clientes piloto (**alinefrancis.com.br**).
+Aplicação web (produção: **https://hub.rafaelmoura.net**) para monitoramento editorial, SEO técnico, GEO (buscas em IAs), segurança básica e prospecção de **rafaelmoura.net** e dos clientes piloto (Aline Francis, Calibratec). Regras de trabalho e IDs dos sites piloto: [`CLAUDE.md`](CLAUDE.md).
 
-## Princípios do Projeto
+## Stack
 
-1. **Nada de dado inventado:** o banco já nasce populado com os dados reais verificados (2 sites, 7 silos, 44 artigos publicados, 4 marcos históricos, alias de URL com `merge_metrics = 0`, 8 achados reais da auditoria de 08/12/2026, pautas e consultas-alvo). As tabelas de métricas do GSC e GA4 começam **vazias** até a importação de CSVs reais — com opção explícita de carregar/limpar um **dataset de demonstração fictício** sinalizado no topo da tela.
-2. **Escopo estrito da Ficha SITE (10 métricas):** apenas os 7 sinais do Search Console e 3 sinais de contato/IA do GA4 (sem métricas de vaidade como sessões totais, taxa de rejeição, posição média global, CWV ou backlinks).
-3. **Visão Estratégica (10 métricas) ↔ Visão Cliente (4 métricas):** alternador global no topo que reduz a interface a 4 indicadores em português simples para clientes.
+| Camada | Tecnologia |
+|---|---|
+| Framework | **Next.js 15** (App Router) + **React 19** + **TypeScript** |
+| Estilo | **Tailwind CSS 4** (`@tailwindcss/postcss`) |
+| Banco, login e permissões | **Supabase** (Postgres + Auth + RLS) via `@supabase/ssr` e `@supabase/supabase-js` |
+| Gráficos / ícones | `recharts` / `lucide-react` |
+| Leitura de HTML e CSV | `cheerio` / `papaparse` |
+| Integrações | Google OAuth (GA4 e Search Console), WordPress REST API, ponte com o Claude |
+| Hospedagem | **Hostinger (Node.js)** — push na `main` = deploy automático |
+| Design | Google Stitch (prompts e design system em [`docs/`](docs/)) |
+
+> Histórico: o MVP inicial usava SQLite local (`node:sqlite`). Foi substituído por Supabase; não existe mais `data/moura.db`.
 
 ## Como rodar localmente (Windows PowerShell)
 
-> Em ambientes Windows onde a `ExecutionPolicy` bloqueia `npm.ps1`, use `npm.cmd`.
+> Se a `ExecutionPolicy` bloquear `npm.ps1`, use `npm.cmd`.
 
 ```powershell
 cd C:\Users\rafam\.gemini\antigravity\scratch\moura-content-hub
@@ -18,23 +27,36 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Acesse [http://localhost:3000](http://localhost:3000).
+Acesse [http://localhost:3000](http://localhost:3000) (o preview do Claude Code usa a porta 3001, definida em `.claude/launch.json`).
 
-O banco SQLite é criado e populado automaticamente em `data/moura.db` na primeira requisição.
+Typecheck antes de qualquer commit: `npx tsc --noEmit`.
 
-## Estrutura de Páginas
+## Variáveis de ambiente
 
-- `/` — **Painel Principal:** alterna entre Visão Estratégica (10 métricas) e Visão Cliente (4 métricas), cadência editorial (Ter/Qui), alarme comercial, marcos na série temporal, oportunidades GSC (Pos 8–20 padrão + toggle 4–15) com botão **Gerar Pauta** e modo demonstração opcional.
-- `/conteudo` — **Silos, Inventário, Motor Multicanal & Pautas:** distribuição Tráfego vs. Autoridade, **Motor de Conteúdo Multicanal** em 2 colunas (Briefing + abas Blog SEO+GEO / LinkedIn Nativo / Carrossel com contador de palavras e Copiar Markdown), tabela dos 44 artigos, sincronização ao vivo via WordPress REST API (`POST /api/wp/sync`) e gestão de pautas (*sem data = Caixa de Ideias, com data = Tarefa Planejada*).
-- `/outbound` — **Hub Outbound & Diagnósticos:** CRM enxuto em SQLite (`outbound_leads`) para prospecção ativa com link do `/analisador/`, status (`Mapeado`, `Diagnóstico Enviado`, `Em Negociação`, `Fechado`, `Pausado`), próximo passo com data e modal para visualizar/colar/editar o diagnóstico completo em Markdown.
-- `/auditoria` — **Auditoria Contínua SEO/GEO:** quadro de red flags (`aberta`, `em_correcao`, `resolvida`) e auditor ao vivo (`POST /api/audit/run`) com bypass de cache para JSON-LD, regra de `FAQPage` apenas no silo Preço, links vazados (`claudeusercontent.com`), `H1`, `/robots.txt`, `/llms.txt` e `/sitemap_index.xml`.
-- `/looker` — **Looker Studio:** incorporação configurável por site, guia expansível dos 3 conectores nativos (`GA4`, `GSC Site Impression`, `GSC URL Impression`) + blend `SEO + Conversão (Páginas)` (Left Outer Join), e painel lateral com marcos históricos e alertas de coleta.
-- `/dados` — **Importação CSV, Marcos & Configurações:** importadores de CSV do GSC e GA4 (PT-BR e EN) com normalização `/slug/` → `/blog/slug/` respeitando `url_aliases`, checklist de confiabilidade GA4, marcos históricos, consultas-alvo, objeções do WhatsApp e taxonomia controlada.
+Copie `.env.example` para `.env.local` e preencha. Nomes (nunca commitar valores):
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL`, `OAUTH_ENCRYPTION_KEY`, `TOKEN_ENCRYPTION_KEY`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `BOOTSTRAP_ADMIN_EMAIL`.
+Em produção, ficam nas variáveis de ambiente do Node.js na Hostinger.
 
-## Prontidão para Google Cloud APIs
+## Estrutura do código
 
-O arquivo [`.env.example`](.env.example) já está pré-configurado com `GOOGLE_SERVICE_ACCOUNT_JSON`, `GA4_PROPERTY_ID=G-8HJYSW6PN6` e `GSC_SITE_URL=https://rafaelmoura.net/` para a evolução futura de ingestão direta via APIs do Google.
+- `src/app/` — páginas e rotas de API (`src/app/api/*`, equivalentes aos endpoints da REST API do WP).
+- `src/components/` — componentes React reutilizáveis (≈ template parts).
+- `src/lib/` — regras de negócio: `auditor.ts`, `google-apis.ts`, `wp-sync.ts`, `claude-bridge.ts`, `csv-importers.ts`, `dashboard.ts`, `help-content.ts`, `verticals/` (modelos de conteúdo por tipo de negócio), `supabase/` (clientes do banco).
+- `src/middleware.ts` — protege rotas por login; `/outbound`, `/conteudo` e `/dados` são só para admin.
+- `supabase/migrations/` — esquema do banco, numerado (`0001` … `0008`). Rodar novas migrations no Supabase antes do deploy que dependa delas.
+- `docs/` — cronograma, backlog, prompts de etapas e material do Stitch.
 
-## Prompt para Google Stitch
+## Telas principais
 
-O prompt pronto para refino visual das 5 telas está em [`docs/STITCH-UI-PROMPT.md`](docs/STITCH-UI-PROMPT.md).
+`/` Painel · `/conteudo` Silos, inventário, gerador multicanal e pautas · `/outbound` CRM de prospecção e diagnósticos · `/auditoria` auditoria SEO/GEO contínua · `/seguranca` verificação básica de segurança · `/servicos` serviços e silos por site · `/looker` Looker Studio embutido · `/dados` importação CSV e configurações · `/usuarios` membros e acessos · `/onboarding` novo site · `/ajuda` central de ajuda.
+
+## Princípios
+
+1. **Nada de dado inventado:** métricas vêm de fontes reais (GSC, GA4, auditoria); dados de demonstração são sempre sinalizados.
+2. **Visão Estratégica ↔ Visão Cliente:** alternador que reduz a interface a poucos indicadores em português simples para clientes.
+3. **Toda métrica, alerta ou botão novo** nasce com uma entrada em `src/lib/help-content.ts` e usa `<HelpTooltip helpKey="..." />`.
+4. **Segurança:** valores de chaves e tokens nunca aparecem em código, logs ou conversas.
+
+## Roadmap e decisões
+
+Cronograma: [`docs/cronograma-hub.md`](docs/cronograma-hub.md) · Backlog: [`docs/backlog-brainstorm-2026-12-16.md`](docs/backlog-brainstorm-2026-12-16.md).
