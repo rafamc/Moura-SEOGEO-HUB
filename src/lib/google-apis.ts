@@ -23,6 +23,11 @@ export const GOOGLE_OAUTH_SCOPES = [
   "profile",
 ] as const;
 
+/** As duas permissões de leitura de dados (as demais são só identificação). */
+export function hasRequiredGoogleScopes(granted: string[]): boolean {
+  return GOOGLE_OAUTH_SCOPES.filter((s) => s.startsWith("https://")).every((s) => granted.includes(s));
+}
+
 const DEFAULT_CONTACT_EVENTS = [
   "clique_whatsapp",
   "whatsapp_click",
@@ -77,7 +82,7 @@ export function buildGoogleConsentUrl(params: {
   url.searchParams.set("response_type", "code");
   url.searchParams.set("scope", GOOGLE_OAUTH_SCOPES.join(" "));
   url.searchParams.set("access_type", "offline");
-  url.searchParams.set("prompt", "consent");
+  url.searchParams.set("prompt", "select_account consent");
   url.searchParams.set("include_granted_scopes", "true");
   url.searchParams.set("state", params.state);
   return url.toString();

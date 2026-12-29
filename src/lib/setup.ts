@@ -2,7 +2,8 @@
  * Regras do setup inicial guiado (Começo > Conta Google > Seus dados > Pronto).
  * Analogia WP: o "assistente de configuração" que um plugin abre depois de ativado.
  */
-import type { ConnectorHealth } from "./connector-health";
+import type { ConnectorHealth, GoogleExpiry } from "./connector-health";
+import { clientOAuthProblem, type OAuthProblem } from "./google-oauth-errors";
 import type { GoogleOAuthConnectionStatus, UserRole } from "./types";
 
 /**
@@ -61,7 +62,13 @@ export interface SetupItem {
 export type SetupConnection =
   | { state: "loading" }
   | { state: "error" }
-  | { state: "ready"; googleStatus: SetupContext["googleStatus"]; connectors: ConnectorHealth[] };
+  | {
+      state: "ready";
+      googleStatus: SetupContext["googleStatus"];
+      connectors: ConnectorHealth[];
+      googleEmail: string | null;
+      expiry: GoogleExpiry | null;
+    };
 
 const CONNECTOR_BADGES: Record<ConnectorHealth["status"], { badge: string; tone: SetupTone }> = {
   ok: { badge: "Conectado", tone: "ok" },
@@ -85,7 +92,9 @@ export function buildSetupItems(connection: SetupConnection): SetupItem[] {
 
   const google = (): { badge: string; tone: SetupTone } => {
     if (connection.state !== "ready") return unknown;
-    if (connection.googleStatus === "connected") return { badge: "Conectado", tone: "ok" };
+    if (connection.googleStatus === "connected" && connection.expiry?.state !== "expirada") {
+      return { badge: "Conectado", tone: "ok" };
+    }
     if (connection.googleStatus === null) return { badge: "Não conectado", tone: "pendente" };
     return { badge: "Reconectar", tone: "pendente" };
   };
@@ -95,4 +104,78 @@ export function buildSetupItems(connection: SetupConnection): SetupItem[] {
     { name: "Google Analytics", description: "Quantas pessoas visitam e entram em contato", ...connector("ga4") },
     { name: "Search Console", description: "Como o seu site aparece na busca do Google", ...connector("gsc") },
   ];
+}
+
+export interface GoogleStepProblem extends OAuthProblem {
+  badge: string | null;
+}
+
+export type GoogleStepView =
+  | { view: "verificando" }
+  | { view: "conectar"; retry: boolean; problem: GoogleStepProblem | null }
+  | {
+      view: "conectado";
+      email: string | null;
+      daysLeft: number | null;
+      dataChosen: boolean;
+      problem: GoogleStepProblem | null;
+    };
+
+/**
+ * O que a tela 2 mostra. "Conectado" só vem do status gravado no servidor:
+ * o ?google=connected da URL sozinho não prova nada (qualquer um digita).
+ */
+export function resolveGoogleStep(
+  connection: SetupConnection,
+  errorCode: string | null,
+  returnedConnected: boolean
+): GoogleStepView {
+  if (connection.state === "loading") return { view: "verificando" };
+
+  const failure = errorCode ? { ...clientOAuthProblem(errorCode), badge: "Não conectado" } : null;
+  const retry = (problem: GoogleStepProblem): GoogleStepView => ({ view: "conectar", retry: true, problem });
+
+  if (connection.state === "error") {
+    if (failure) return retry(failure);
+    return {
+      view: "conectar",
+      retry: false,
+      problem: {
+        title: "Não deu para verificar a conexão",
+        text: "Recarregue a página. Se continuar, fale com a Moura Digital.",
+        badge: "Sem informação",
+      },
+    };
+  }
+
+  if (connection.googleStatus === "connected" && connection.expiry?.state !== "expirada") {
+    return {
+      view: "conectado",
+      email: connection.googleEmail,
+      daysLeft: connection.expiry?.daysLeft ?? null,
+      dataChosen:
+        connection.connectors.length > 0 && connection.connectors.every((c) => c.status !== "nao_conectado"),
+      // Tentou trocar de conta e desistiu: a anterior continua valendo.
+      problem: failure
+        ? { title: "A troca de conta não foi feita", text: "Continua valendo a conta abaixo.", badge: null }
+        : null,
+    };
+  }
+
+  if (failure) return retry(failure);
+  if (connection.googleStatus !== null) {
+    return retry({
+      title: "É preciso conectar de novo",
+      text: "A conexão com o Google venceu ou caiu. Sem ela, os números não atualizam.",
+      badge: "Reconectar",
+    });
+  }
+  if (returnedConnected) {
+    return retry({
+      title: "Nada foi conectado",
+      text: "A autorização não chegou até o Hub. Tente de novo.",
+      badge: "Não conectado",
+    });
+  }
+  return { view: "conectar", retry: false, problem: null };
 }

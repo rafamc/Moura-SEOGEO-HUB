@@ -75,6 +75,55 @@ export const HELP = {
     // REVISAR
     text: "Abre a tela de conexão com o Google. Você autoriza com a conta que tem acesso ao Analytics e ao Search Console do site. O Hub só lê os dados.",
   },
+  "setup.conectar": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Conectar com o Google",
+    // REVISAR
+    text: "Abre a página do próprio Google para você autorizar. O Hub só lê os números. A sua senha fica com o Google e não passa pelo Hub.",
+  },
+  "setup.tentar": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Tentar de novo",
+    // REVISAR
+    text: "Abre o Google outra vez. Confira se escolheu o e-mail certo e se marcou as duas permissões: Analytics e Search Console.",
+  },
+  "setup.voltar": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Voltar",
+    // REVISAR
+    text: "Volta para a tela de boas-vindas. Nada muda nas suas conexões.",
+  },
+  "setup.erro": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Por que apareceu este aviso",
+    // REVISAR
+    text: "O Hub só mostra a conta como conectada depois que o Google confirma as duas permissões. Se repetir, mande um print para a Moura Digital.",
+  },
+  "setup.validade": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Conexão por 7 dias",
+    // REVISAR
+    text: "O acesso ao Google ainda está em fase de teste, por isso a conexão vence em 7 dias. O Hub avisa antes, e é só conectar de novo.",
+  },
+  "setup.escolher": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Escolher meus dados",
+    // REVISAR
+    text: "Abre a tela onde você escolhe, no Analytics e no Search Console, qual é o seu site. Sem isso o painel continua sem números.",
+  },
+  "setup.outro-email": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Conectar com outro e-mail",
+    // REVISAR
+    text: "Abre o Google para escolher outra conta. A nova substitui a atual só se a autorização for até o fim.",
+  },
   "setup.pular": {
     screen: "onboarding",
     anchor: "setup-inicial",

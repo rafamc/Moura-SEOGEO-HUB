@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getConnectorHealth } from "@/lib/connector-health";
+import { getConnectorHealth, getGoogleExpiry } from "@/lib/connector-health";
 import type { SetupConnection } from "@/lib/setup";
 import type { GoogleOAuthConnectionStatus, SiteConnectionConfig } from "@/lib/types";
 
@@ -36,6 +36,8 @@ export function useSiteConnection(siteId: string, refreshKey = "") {
           state: "ready",
           googleStatus: json.googleOAuth.status,
           connectors: getConnectorHealth(json.googleOAuth, json.siteConfig),
+          googleEmail: json.googleOAuth.googleEmail,
+          expiry: getGoogleExpiry(json.googleOAuth),
         };
       } catch {
         value = { state: "error" };

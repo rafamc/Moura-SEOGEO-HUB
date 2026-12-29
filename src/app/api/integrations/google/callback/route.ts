@@ -3,6 +3,7 @@ import { verifyOAuthState } from "@/lib/crypto";
 import {
   exchangeGoogleCodeForTokens,
   getGoogleOAuthRedirectUri,
+  hasRequiredGoogleScopes,
   saveGoogleOAuthConnection,
 } from "@/lib/google-apis";
 import { resolvePublicOrigin } from "@/lib/request-origin";
@@ -84,6 +85,13 @@ export async function GET(request: NextRequest) {
 
     const redirectUri = getGoogleOAuthRedirectUri(origin);
     const exchanged = await exchangeGoogleCodeForTokens({ code, redirectUri });
+
+    // O Google deixa desmarcar permissões: sem as duas, nada é gravado (nem parece conectado).
+    if (!hasRequiredGoogleScopes(exchanged.scopes)) {
+      return NextResponse.redirect(
+        buildReturnUrl(origin, returnTo, { siteId: authorizedSiteId, google_error: "missing_scopes" })
+      );
+    }
 
     await saveGoogleOAuthConnection({
       siteId: authorizedSiteId,

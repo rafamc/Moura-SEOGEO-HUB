@@ -5,25 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAppContext } from "@/components/AppProvider";
 import { ApiOnboardingWizard } from "@/components/ApiOnboardingWizard";
 import { SiteMembersPanel } from "@/components/SiteMembersPanel";
-
-function translateOAuthError(code: string, detail?: string | null): string {
-  switch (code) {
-    case "oauth_not_configured":
-      return "Credenciais Google OAuth 2.0 (GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET) ainda não foram configuradas no servidor (.env.local / Vercel).";
-    case "encryption_key_missing":
-      return "Chave OAUTH_ENCRYPTION_KEY (ou TOKEN_ENCRYPTION_KEY) não configurada no servidor.";
-    case "access_denied":
-      return "Autorização Google cancelada. Você pode clicar em 'Conectar Conta Google' novamente quando quiser.";
-    case "invalid_state":
-      return detail || "Sessão de autorização expirada ou inválida. Clique em 'Conectar Conta Google' novamente.";
-    case "session_mismatch":
-      return "A sessão de login mudou durante a autorização Google. Faça login novamente e repita o vínculo.";
-    case "exchange_failed":
-      return detail || "Falha ao concluir a troca de tokens com o Google. Confira se a URI de redirecionamento está cadastrada no Google Cloud Console.";
-    default:
-      return detail || `Não foi possível concluir a conexão com o Google (${code}).`;
-  }
-}
+import { translateOAuthError } from "@/lib/google-oauth-errors";
 
 function OnboardingContent() {
   const { activeSite, sites, setActiveSiteId, role } = useAppContext();

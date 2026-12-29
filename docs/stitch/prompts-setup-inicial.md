@@ -10,6 +10,12 @@
 - Tela 1 e aviso fixo aprovados. No desktop, as telas do setup usam 2 colunas para não ter rolagem.
 - Pendência: o código indica app do Google em modo Teste (e-mail em "Usuários de teste", conexão vence em 7 dias). Conferir no Google Cloud antes de entregar a um leigo.
 
+## Tela 2 (Conta Google)
+
+- Stitch aprovado em 28/12/2026 (telas `noite_04` a `noite_07`).
+- Permissão parcial no Google não grava a conexão (`google_error=missing_scopes`).
+- O passo da tela 2 fica em `/comecar?passo=google`.
+
 ## Prompt 1: Boas-vindas e aviso fixo (um só, 3 telas)
 
 ```
