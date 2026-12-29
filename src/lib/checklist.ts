@@ -1,7 +1,7 @@
 import { compareVersions } from "./version-compare";
 
 /**
- * Checklist (medição e contatos; entrega do WordPress): os itens e a regra de cada estado, sem banco e sem rede.
+ * Checklist (medição e contatos; entrega do WordPress; qualidade da página): os itens e a regra de cada estado, sem banco e sem rede.
  * Regra da casa: sem dado = "não deu para conferir", nunca reprovado.
  */
 
@@ -12,7 +12,7 @@ export const CHAVE_MEDICAO_DESDE = "medicao_desde";
 export type Estado = "ok" | "pendente" | "sem_dado" | "na";
 
 /** Cada grupo é uma aba da tela. */
-export const GRUPOS = { medicao: "Medição e contatos", entrega: "Entrega do WordPress" } as const;
+export const GRUPOS = { medicao: "Medição e contatos", entrega: "Entrega do WordPress", qualidade: "Qualidade da página" } as const;
 export type Grupo = keyof typeof GRUPOS;
 
 export const ITENS_MANUAIS = [
@@ -29,6 +29,12 @@ export const ITENS_MANUAIS = [
   { id: "licencas", grupo: "entrega", rotulo: "Licenças pagas ativas", help: "checklist.licencas" },
   { id: "logins", grupo: "entrega", rotulo: "Cada pessoa com o próprio login, sem usuário de teste", help: "checklist.logins" },
   { id: "dominio", grupo: "entrega", rotulo: "Domínio no nome do cliente e renovação em dia", help: "checklist.dominio" },
+  { id: "velocidade", grupo: "qualidade", rotulo: "Velocidade no celular: nota 70 ou mais", help: "checklist.velocidade" },
+  { id: "layout_celular", grupo: "qualidade", rotulo: "Layout certo no celular", help: "checklist.layoutCelular" },
+  { id: "menu_celular", grupo: "qualidade", rotulo: "Menu e botões fáceis de usar no celular", help: "checklist.menuCelular" },
+  { id: "previa_whatsapp", grupo: "qualidade", rotulo: "Prévia do link certa no WhatsApp", help: "checklist.previaWhatsapp" },
+  { id: "leitura_facil", grupo: "qualidade", rotulo: "Textos fáceis de ler", help: "checklist.leituraFacil" },
+  { id: "textos_revisados", grupo: "qualidade", rotulo: "Textos e dados de contato revisados", help: "checklist.textosRevisados" },
 ] as const;
 
 export const ITENS_AUTO = {
@@ -42,6 +48,11 @@ export const ITENS_AUTO = {
   links_amigaveis: { grupo: "entrega", rotulo: "Endereços legíveis (links permanentes)", help: "checklist.linksAmigaveis" },
   conteudo_exemplo: { grupo: "entrega", rotulo: "Conteúdo de exemplo apagado", help: "checklist.conteudoExemplo" },
   wp_versao: { grupo: "entrega", rotulo: "WordPress na versão atual", help: "checklist.wpVersao" },
+  imagem_compartilhamento: { grupo: "qualidade", rotulo: "Imagem de compartilhamento", help: "checklist.imagemCompartilhamento" },
+  imagens_alt: { grupo: "qualidade", rotulo: "Imagens com texto alternativo", help: "checklist.imagensAlt" },
+  imagens_leves: { grupo: "qualidade", rotulo: "Imagens leves", help: "checklist.imagensLeves" },
+  viewport: { grupo: "qualidade", rotulo: "Página preparada para celular", help: "checklist.viewport" },
+  idioma: { grupo: "qualidade", rotulo: "Idioma da página declarado", help: "checklist.idioma" },
 } as const;
 
 export type IdAuto = keyof typeof ITENS_AUTO;
@@ -230,4 +241,84 @@ export function avaliarEntrega(s: SinaisEntrega, hoje: string): ItemAuto[] {
   }
 
   return [favicon, erro404, links, exemplo, wp];
+}
+
+/** Tudo sobre a página inicial. */
+export interface SinaisQualidade {
+  /** status null = o arquivo não respondeu. */
+  compartilhamento: { declarada: boolean; status: number | null; ehImagem: boolean };
+  alt: { total: number; sem: number };
+  /** total = imagens diferentes na página; visitadas = quantas o Hub tentou medir. */
+  pesos: { total: number; visitadas: number; medidas: { url: string; bytes: number }[] };
+  viewport: string;
+  idioma: string;
+}
+
+/**
+ * TODO (Rafael): regra de negócio. Hoje qualquer imagem acima de 500 KB deixa o item "pendente".
+ * Se quiser tolerar uma foto grande no topo (hero), dá para cobrar só a partir de duas, ou subir o limite.
+ */
+export const LIMITE_IMAGEM_KB = 500;
+export function imagemPesada(bytes: number): boolean {
+  return bytes > LIMITE_IMAGEM_KB * 1024;
+}
+
+/** user-scalable=no ou maximum-scale abaixo de 2 impedem a pessoa de aumentar a letra. */
+function bloqueiaZoom(viewport: string): boolean {
+  const maximo = viewport.match(/maximum-scale\s*=\s*([\d.]+)/i);
+  return /user-scalable\s*=\s*(no|0)/i.test(viewport) || (!!maximo && Number(maximo[1]) < 2);
+}
+
+function nomeDoArquivo(url: string): string {
+  const nome = new URL(url).pathname.split("/").pop() || url;
+  return nome.length > 32 ? `${nome.slice(0, 29)}...` : nome;
+}
+
+/** null = a página inicial não abriu. */
+export function avaliarQualidade(s: SinaisQualidade | null): ItemAuto[] {
+  const item = (id: IdAuto, estado: Estado, detalhe: string): ItemAuto => ({ id, estado, detalhe });
+  if (!s) {
+    return (["imagem_compartilhamento", "imagens_alt", "imagens_leves", "viewport", "idioma"] as const).map((id) =>
+      item(id, "sem_dado", "Não deu para abrir o site agora.")
+    );
+  }
+
+  const { declarada, status, ehImagem } = s.compartilhamento;
+  let compartilhar: ItemAuto;
+  if (!declarada) compartilhar = item("imagem_compartilhamento", "pendente", "A página inicial não indica nenhuma imagem.");
+  else if (status === 404 || status === 410) compartilhar = item("imagem_compartilhamento", "pendente", "A imagem indicada não existe mais.");
+  else if (status !== 200) compartilhar = item("imagem_compartilhamento", "sem_dado", "Há imagem indicada, mas não deu para abrir o arquivo.");
+  else if (!ehImagem) compartilhar = item("imagem_compartilhamento", "pendente", "O endereço indicado não é de uma imagem.");
+  else compartilhar = item("imagem_compartilhamento", "ok", "Imagem indicada e no ar.");
+
+  const semImagens = "Nenhuma imagem encontrada na página inicial.";
+  let alt: ItemAuto;
+  if (s.alt.total === 0) alt = item("imagens_alt", "sem_dado", semImagens);
+  else if (s.alt.sem > 0) alt = item("imagens_alt", "pendente", `${s.alt.sem} de ${s.alt.total} imagens sem o texto na página inicial.`);
+  else alt = item("imagens_alt", "ok", `${s.alt.total} imagens conferidas na página inicial.`);
+
+  const { total, visitadas, medidas } = s.pesos;
+  const pesadas = medidas.filter((m) => imagemPesada(m.bytes)).sort((a, b) => b.bytes - a.bytes);
+  let leves: ItemAuto;
+  if (total === 0) leves = item("imagens_leves", "sem_dado", semImagens);
+  else if (pesadas.length > 0) {
+    const maior = `${nomeDoArquivo(pesadas[0].url)} (${Math.round(pesadas[0].bytes / 1024).toLocaleString("pt-BR")} KB)`;
+    leves = item("imagens_leves", "pendente", `${pesadas.length} acima de ${LIMITE_IMAGEM_KB} KB. A maior: ${maior}.`);
+  } else if (medidas.length < visitadas) {
+    leves = item("imagens_leves", "sem_dado", `Só deu para medir ${medidas.length} de ${visitadas} imagens.`);
+  } else {
+    const quais = total > visitadas ? `as ${visitadas} primeiras de ${total} imagens` : `${total} imagens`;
+    leves = item("imagens_leves", "ok", `Medi ${quais}: nenhuma passa de ${LIMITE_IMAGEM_KB} KB.`);
+  }
+
+  let viewport: ItemAuto;
+  if (!/width\s*=/i.test(s.viewport)) viewport = item("viewport", "pendente", "Falta a tag viewport: a página abre encolhida no celular.");
+  else if (bloqueiaZoom(s.viewport)) viewport = item("viewport", "pendente", "A página impede o visitante de dar zoom.");
+  else viewport = item("viewport", "ok", "Ajusta à tela e permite zoom.");
+
+  const idioma = s.idioma
+    ? item("idioma", "ok", `Declarado: ${s.idioma}. Confira se é o idioma do texto.`)
+    : item("idioma", "pendente", "A página não informa o idioma.");
+
+  return [compartilhar, alt, leves, viewport, idioma];
 }

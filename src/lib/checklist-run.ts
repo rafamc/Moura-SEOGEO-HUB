@@ -1,7 +1,8 @@
 /** Checklist (só servidor): junta a visita ao site, o Conector, o GA4, o Search Console e o que foi confirmado. */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { avaliarAutomaticos, avaliarEntrega, avaliarManuais, CHAVE_MEDICAO_DESDE, type ItemAuto, type ItemManual, type LinhaSalva } from "./checklist";
+import { avaliarAutomaticos, avaliarEntrega, avaliarManuais, avaliarQualidade, CHAVE_MEDICAO_DESDE, type ItemAuto, type ItemManual, type LinhaSalva } from "./checklist";
 import { consultarSinaisGa4, getGoogleConnectionStatus, getSiteConnectionConfig } from "./google-apis";
+import { lerQualidade } from "./page-quality";
 import { hojeEmBrasilia } from "./relatorio";
 
 export interface Checklist {
@@ -13,6 +14,8 @@ export interface Checklist {
 
 interface Pagina {
   status: number;
+  /** Endereço final, depois dos redirecionamentos. */
+  url: string;
   /** Caminho final, depois dos redirecionamentos. */
   caminho: string;
   tipo: string;
@@ -25,6 +28,7 @@ async function abrir(endereco: string): Promise<Pagina | null> {
     const res = await fetch(endereco, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
     return {
       status: res.status,
+      url: res.url || endereco,
       caminho: new URL(res.url || endereco).pathname,
       tipo: res.headers.get("content-type") ?? "",
       html: await res.text(),
@@ -89,6 +93,7 @@ async function visitarSite(domain: string) {
     status404: inexistente?.status ?? null,
     links: homeOk ? linksInternos(homeOk.html, base) : null,
     exemplos: inconclusivo ? null : abertos,
+    qualidade: homeOk ? await lerQualidade(homeOk.html, homeOk.url) : null,
   };
 }
 
@@ -135,6 +140,7 @@ export async function carregarChecklist(admin: SupabaseClient, siteId: string): 
         },
         hoje
       ),
+      ...avaliarQualidade(visita.qualidade),
     ],
     manuais: avaliarManuais(linhas, hoje),
     medicaoDesde: linhas.find((l) => l.item_key === CHAVE_MEDICAO_DESDE)?.confirmed_on ?? null,
