@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   BarChart3,
   Briefcase,
+  CalendarRange,
   CheckSquare,
   Database,
   ChevronDown,
@@ -32,6 +33,13 @@ const ADMIN_NAV_ITEMS = [
     shortLabel: "Painel",
     icon: LayoutDashboard,
     help: "Visão geral das 10 métricas da Ficha SITE (ou 4 na Visão Cliente) para o site selecionado em Projeto ativo.",
+  },
+  {
+    href: "/retrospectiva",
+    label: "Retrospectiva 2026",
+    shortLabel: "2026",
+    icon: CalendarRange,
+    help: "O ano do site no Google: cliques, impressões, posição média, melhores meses e marcos.",
   },
   {
     href: "/onboarding",
@@ -112,6 +120,13 @@ const CLIENT_NAV_ITEMS = [
     shortLabel: "Painel",
     icon: LayoutDashboard,
     help: "Resumo executivo com as 4 métricas essenciais de crescimento orgânico e contatos do seu site.",
+  },
+  {
+    href: "/retrospectiva",
+    label: "Retrospectiva 2026",
+    shortLabel: "2026",
+    icon: CalendarRange,
+    help: "O ano do site no Google: cliques, impressões, posição média, melhores meses e marcos.",
   },
   {
     href: "/onboarding",
@@ -441,7 +456,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
 
         {/* RODAPÉ DISCRETO E CENTRALIZADO */}
-        <footer className="py-8 px-6 text-center border-t border-white/[.06]">
+        {/* A retrospectiva é mostrada ao cliente: no desktop ela cabe inteira, sem o rodapé. */}
+        <footer className={`py-8 px-6 text-center border-t border-white/[.06] ${pathname === "/retrospectiva" ? "lg:hidden" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <HubLogo className="mx-auto" />
           <div className="mt-1 text-[13px] text-on-surface-variant">© 2026 · Moura Digital</div>

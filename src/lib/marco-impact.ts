@@ -27,7 +27,7 @@ function somarDias(iso: string, dias: number): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + dias * DIA_MS).toISOString().slice(0, 10);
 }
 
-function somarPeriodo(rows: DiaGsc[], inicio: string, fim: string): PeriodoMetricas {
+export function somarPeriodo(rows: DiaGsc[], inicio: string, fim: string): PeriodoMetricas {
   let clicks = 0;
   let impressions = 0;
   let somaPosicao = 0;

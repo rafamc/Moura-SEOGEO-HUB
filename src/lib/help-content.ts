@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -21,6 +21,7 @@ export interface HelpEntry {
 /** Ordem e títulos das seções da /ajuda. */
 export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = [
   { id: "painel", label: "Painel", intro: "Os números principais do site, num lugar só." }, // REVISAR
+  { id: "retrospectiva", label: "Retrospectiva", intro: "O ano do site no Google, para rever e mostrar." }, // REVISAR
   { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
   { id: "conteudo", label: "Conteúdo", intro: "Os artigos do blog organizados por assunto e as próximas pautas." }, // REVISAR
   { id: "servicos", label: "Serviços & Páginas", intro: "Serviços e páginas do site (tudo que não é post do blog) e como cada uma aparece no Google." }, // REVISAR
@@ -36,6 +37,50 @@ const TEXTO_ANTES_DEPOIS =
   "Compara os 28 dias antes com os 28 dias depois do marco (o dia dele fica de fora): cliques, impressões e posição média no Google, do site inteiro. Na posição, número menor é melhor. O selo Melhorou ou Piorou aparece quando os cliques mudam 15% ou mais, ou a posição anda 1 ou mais; abaixo disso é Estável. Sem selo: menos de 20 cliques nos dois períodos, ou cliques e posição em direções opostas. Mostra o que mudou depois, não prova que foi o marco: época do ano e mudanças do Google também mexem nesses números.";
 
 export const HELP = {
+  // ─── RETROSPECTIVA ─────────────────────────────────────────
+  "retrospectiva.periodo": {
+    screen: "retrospectiva",
+    anchor: "retrospectiva-periodo",
+    title: "Período coberto",
+    // REVISAR
+    text: "Os dias do ano que entram na conta. O Google entrega os números com uns 2 dias de atraso. Ano incompleto quer dizer que não há dados desde 1º de janeiro; sem atualização quer dizer que o site precisa ser sincronizado.",
+  },
+  "retrospectiva.cliques": {
+    screen: "retrospectiva",
+    anchor: "retrospectiva-cliques",
+    title: "Cliques no ano",
+    // REVISAR
+    text: "Quantas vezes alguém clicou no site a partir da busca do Google no ano. Não inclui redes sociais, anúncios nem acesso direto.",
+  },
+  "retrospectiva.impressoes": {
+    screen: "retrospectiva",
+    anchor: "retrospectiva-impressoes",
+    title: "Impressões no ano",
+    // REVISAR
+    text: "Quantas vezes o site apareceu nos resultados do Google no ano, com ou sem clique.",
+  },
+  "retrospectiva.posicao": {
+    screen: "retrospectiva",
+    anchor: "retrospectiva-posicao",
+    title: "Posição média no ano",
+    // REVISAR
+    text: "Em que lugar o site costuma aparecer no Google; número menor é melhor. Dias com mais impressões pesam mais na média.",
+  },
+  "retrospectiva.destaques": {
+    screen: "retrospectiva",
+    anchor: "retrospectiva-destaques",
+    title: "Destaques do ano",
+    // REVISAR
+    text: "Melhor mês é o de mais cliques. O crescimento compara os 3 últimos meses fechados com os 3 primeiros e mostra o que mais subiu, cliques ou impressões; só aparece com 6 meses fechados e pelo menos 20 no período final. O mês em andamento conta quando faltam poucos dias para acabar.",
+  },
+  "retrospectiva.marcos": {
+    screen: "retrospectiva",
+    anchor: "retrospectiva-marcos",
+    title: "Marcos do ano",
+    // REVISAR
+    text: "As datas importantes do projeto registradas no ano, como publicações e mudanças no site. Aparecem as mais recentes.",
+  },
+
   // ─── PAINEL ────────────────────────────────────────────────
   "conectores.saude": {
     screen: "painel",
