@@ -20,6 +20,7 @@ import {
   Send,
   Sparkles,
   TrendingUp,
+  Unlink,
   Users,
 } from "lucide-react";
 import { AddClientModal } from "./AddClientModal";
@@ -83,6 +84,13 @@ const ADMIN_NAV_ITEMS = [
     shortLabel: "Auditoria",
     icon: CheckSquare,
     help: "Red flags técnicas ao vivo (JSON-LD, llms.txt, sitemap, H1) e checklist guiado de integrações GA4/Search Console.",
+  },
+  {
+    href: "/erros-404",
+    label: "Erros 404",
+    shortLabel: "404",
+    icon: Unlink,
+    help: "Páginas que o Google ainda mostra e não existem mais, com sugestão de redirecionamento.",
   },
   {
     href: "/seguranca",

@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -24,6 +24,7 @@ export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = 
   { id: "retrospectiva", label: "Retrospectiva", intro: "O ano do site no Google, para rever e mostrar." }, // REVISAR
   { id: "ia", label: "Visitas de IA", intro: "Quem chegou pelo ChatGPT e outras IAs, e em quais páginas." }, // REVISAR
   { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
+  { id: "erros404", label: "Erros 404", intro: "Endereços que o Google ainda mostra e que não abrem mais." }, // REVISAR
   { id: "conteudo", label: "Conteúdo", intro: "Os artigos do blog organizados por assunto e as próximas pautas." }, // REVISAR
   { id: "servicos", label: "Serviços & Páginas", intro: "Serviços e páginas do site (tudo que não é post do blog) e como cada uma aparece no Google." }, // REVISAR
   { id: "dados", label: "Dados", intro: "De onde vêm os números do Hub e como mantê-los em dia." }, // REVISAR
@@ -59,6 +60,48 @@ export const HELP = {
     title: "Contatos",
     // REVISAR
     text: "Ações importantes (eventos-chave do Google Analytics) feitas nessas visitas. A conta é do Analytics e pode não bater com a de WhatsApp e formulário do Painel.",
+  },
+  "erros404.verificar": {
+    screen: "erros404",
+    anchor: "erros404-verificar",
+    title: "Verificar agora",
+    // REVISAR
+    text: "Busca no Search Console os endereços que apareceram nos últimos 90 dias e abre cada um para ver se ainda existe. Não muda nada no site.",
+  },
+  "erros404.quebradas": {
+    screen: "erros404",
+    anchor: "erros404-quebradas",
+    title: "Páginas quebradas",
+    // REVISAR
+    text: "Endereços que o Google mostrou e que hoje respondem que a página não existe (erro 404 ou 410). Quem clica neles não encontra nada.",
+  },
+  "erros404.impressoes": {
+    screen: "erros404",
+    anchor: "erros404-impressoes",
+    title: "Impressões nelas",
+    // REVISAR
+    text: "Quantas vezes esses endereços quebrados apareceram nos resultados do Google nos últimos 90 dias. Quanto maior, mais urgente.",
+  },
+  "erros404.verificadas": {
+    screen: "erros404",
+    anchor: "erros404-verificadas",
+    title: "Verificadas",
+    // REVISAR
+    text: "Quantos endereços foram abertos, do total que o Google mostrou. São até 300 por vez, começando pelos que mais aparecem.",
+  },
+  "erros404.destino": {
+    screen: "erros404",
+    anchor: "erros404-destino",
+    title: "Mandar para (301)",
+    // REVISAR
+    text: "O 301 é um aviso de mudança de endereço: leva a pessoa e o Google para a página nova. A sugestão é um palpite pelo nome do endereço, então confira antes. Em branco fica fora do arquivo.",
+  },
+  "erros404.csv": {
+    screen: "erros404",
+    anchor: "erros404-csv",
+    title: "Baixar CSV",
+    // REVISAR
+    text: "Arquivo para o plugin Redirection do WordPress (Ferramentas, Redirection, Importar/Exportar). Só entram as linhas com destino preenchido.",
   },
   "ia.paginas": {
     screen: "ia",

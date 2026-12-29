@@ -1513,3 +1513,50 @@ export async function testAndSyncGoogleApis(
     searchAppearanceProbe: probeResult,
   };
 }
+
+export interface PaginaNoGoogle {
+  url: string;
+  impressoes: number;
+  cliques: number;
+}
+
+/**
+ * URLs cruas que o Google mostrou nos últimos 90 dias, ao vivo (nada é gravado).
+ * O sync não serve aqui: ele reescreve o caminho (url_aliases, /blog/) e a URL velha some.
+ */
+export async function listarPaginasNoGoogle(
+  supabase: SupabaseClient,
+  siteId: string
+): Promise<{ conectado: false } | { conectado: true; paginas: PaginaNoGoogle[] } | { conectado: true; erro: string }> {
+  const [config, token] = await Promise.all([
+    getSiteConnectionConfig(supabase, siteId),
+    getOAuthAccessTokenForSite(siteId),
+  ]);
+  if (!token || !config.gscSiteUrl) return { conectado: false };
+
+  const res = await fetch(
+    `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(config.gscSiteUrl)}/searchAnalytics/query`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token.accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        startDate: isoDateDaysAgo(92),
+        endDate: isoDateDaysAgo(2),
+        dimensions: ["page"],
+        rowLimit: 5000,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    }
+  );
+  const json = (await res.json().catch(() => ({}))) as GscQueryResponse;
+  if (!res.ok) {
+    return { conectado: true, erro: translateGoogleApiError("GSC", res.status, json.error?.message ?? "", token.googleEmail) };
+  }
+  return {
+    conectado: true,
+    paginas: (json.rows ?? [])
+      .filter((r) => r.keys?.[0])
+      .map((r) => ({ url: r.keys![0], impressoes: Math.round(r.impressions ?? 0), cliques: Math.round(r.clicks ?? 0) })),
+  };
+}
