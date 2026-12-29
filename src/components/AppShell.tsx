@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   LogOut,
   Mail,
+  MessageCircleQuestion,
   PlugZap,
   Plus,
   Send,
@@ -101,6 +102,13 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     help: "Inventário dos artigos do blog, silos SEO, sincronização WordPress e Motor de Conteúdo Multicanal.",
   },
   {
+    href: "/perguntas",
+    label: "Perguntas",
+    shortLabel: "Perguntas",
+    icon: MessageCircleQuestion,
+    help: "Dúvidas que as pessoas digitam no Google e em quais o site ainda não tem uma resposta clara.",
+  },
+  {
     href: "/servicos",
     label: "Serviços & Páginas",
     shortLabel: "Serviços",
@@ -175,7 +183,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: "Conteúdo",
     icon: FileText,
     helpKey: "menu.conteudo",
-    hrefs: ["/conteudo", "/servicos"],
+    hrefs: ["/conteudo", "/perguntas", "/servicos"],
   },
   {
     id: "saude",

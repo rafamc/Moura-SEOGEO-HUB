@@ -1,6 +1,7 @@
 /** AEO (só servidor): as páginas principais respondem perguntas de um jeito fácil de citar? */
 import * as cheerio from "cheerio";
 import type { SinaisAeo } from "./checklist";
+import type { TituloDaPagina } from "./perguntas";
 
 const MAX_PAGINAS = 5;
 const MAX_ARTIGOS = 3;
@@ -20,6 +21,8 @@ const TITULOS = "h2, h3, h4, h5, h6, summary, dt, button[aria-expanded], [role='
 const PERGUNTA_SEM_SINAL = /^(o que (é|são|faz)|como funciona|quanto (custa|tempo)|por que|vale a pena)(\s|$)/i;
 /** "Pronto para começar?" é chamada para contato, não dúvida do cliente. */
 const CHAMADA = /^(pront[oa]s?|quer|precisa de|precisando|vamos|que tal|tem um|ficou|recebeu)\s/i;
+/** Menus, formulários e artigos relacionados: não são o texto da página. */
+const FORA_DO_TEXTO = "nav, footer, form, .previous-post, .next-post, .post-navigation, [class*='related-post'], [class*='related_post']";
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 const limpo = (texto: string) => texto.replace(/\s+/g, " ").trim();
@@ -70,8 +73,8 @@ function lerEmpresa(nos: No[]): string[] | null {
   return faltas.sort((a, b) => a.length - b.length)[0] ?? null;
 }
 
-/** Percorre a página na ordem de leitura: cada pergunta e quantas palavras tem o primeiro trecho logo abaixo. */
-function lerPerguntas($: cheerio.CheerioAPI): { texto: string; palavras: number }[] {
+/** Percorre a página na ordem de leitura: cada título aceito e quantas palavras tem o primeiro trecho logo abaixo. */
+function lerPerguntas($: cheerio.CheerioAPI, aceita: (texto: string) => boolean = ehPergunta): { texto: string; palavras: number }[] {
   const perguntas: { texto: string; palavras: number }[] = [];
   let aberta: { texto: string; palavras: number } | null = null;
 
@@ -91,7 +94,7 @@ function lerPerguntas($: cheerio.CheerioAPI): { texto: string; palavras: number 
         if (!texto || texto === aberta?.texto) return;
         // Título que é link leva a outra página (artigos relacionados, anterior e próximo).
         if (filho.closest("a[href]").length > 0 || filho.find("a[href]:not([href^='#'])").length > 0) return void (aberta = null);
-        aberta = ehPergunta(texto) ? { texto, palavras: 0 } : null;
+        aberta = aceita(texto) ? { texto, palavras: 0 } : null;
         if (aberta) perguntas.push(aberta);
         return;
       }
@@ -122,6 +125,17 @@ function formasDaData(data: string): string[] {
       `${n} de ${curto} de ${ano}`, `${n} ${curto} ${ano}`, `${curto} ${n} ${ano}`,
     ]),
   ].map(simples);
+}
+
+/**
+ * Todos os títulos da página, para o estudo de perguntas: as perguntas como o checklist lê,
+ * os outros subtítulos ("Como calibrar em casa", sem "?") e o título principal.
+ */
+export function lerTitulos(html: string): TituloDaPagina[] {
+  const $ = cheerio.load(html);
+  $(`script, style, noscript, template, svg, #comments, .comments-area, ${FORA_DO_TEXTO}`).remove();
+  const principais = $("h1").toArray().map((el) => ({ texto: textoDoHtml($(el).html() ?? ""), palavras: 0, principal: true }));
+  return [...principais.filter((t) => t.texto), ...lerPerguntas($, (texto) => texto.length <= 200).map((t) => ({ ...t, principal: false }))];
 }
 
 /** Só leitura do HTML, sem rede. */
@@ -164,7 +178,7 @@ export function lerPaginaAeo(html: string) {
     })
     .map((q) => limpo(q.name));
 
-  $("nav, footer, form, .previous-post, .next-post, .post-navigation, [class*='related-post'], [class*='related_post']").remove();
+  $(FORA_DO_TEXTO).remove();
   return {
     perguntas: lerPerguntas($),
     autorVisivel,

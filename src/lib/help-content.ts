@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "alertas" | "relatorio" | "checklist";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "alertas" | "relatorio" | "checklist" | "perguntas";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -29,6 +29,7 @@ export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = 
   { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
   { id: "erros404", label: "Erros 404", intro: "Endereços que o Google ainda mostra e que não abrem mais." }, // REVISAR
   { id: "conteudo", label: "Conteúdo", intro: "Os artigos do blog organizados por assunto e as próximas pautas." }, // REVISAR
+  { id: "perguntas", label: "Perguntas", intro: "As dúvidas que as pessoas digitam no Google e em quais o site ainda não responde com clareza." }, // REVISAR
   { id: "servicos", label: "Serviços & Páginas", intro: "Serviços e páginas do site (tudo que não é post do blog) e como cada uma aparece no Google." }, // REVISAR
   { id: "dados", label: "Dados", intro: "De onde vêm os números do Hub e como mantê-los em dia." }, // REVISAR
   { id: "outbound", label: "Outbound", intro: "Prospecção de novos clientes a partir de diagnósticos gratuitos." }, // REVISAR
@@ -54,7 +55,7 @@ export const HELP = {
     anchor: "menu-conteudo",
     title: "Menu: Conteúdo",
     // REVISAR
-    text: "Telas sobre as páginas do site: os artigos do blog com as próximas pautas, e os serviços e outras páginas.",
+    text: "Telas sobre as páginas do site: os artigos do blog com as próximas pautas, as perguntas que as pessoas fazem no Google, e os serviços e outras páginas.",
   },
   "menu.saude": {
     screen: "painel",
@@ -557,6 +558,48 @@ export const HELP = {
     title: "Aviso por e-mail",
     // REVISAR
     text: "Uma vez por dia o Hub atualiza os números do Google e confere os sites. O e-mail sai quando um alerta começa e quando é resolvido, não todo dia. Sem base ainda quer dizer que faltam dados para julgar.",
+  },
+  "perguntas.buscar": {
+    screen: "perguntas",
+    anchor: "perguntas-buscar",
+    title: "Buscar perguntas",
+    // REVISAR
+    text: "Pega no Search Console as buscas dos últimos 90 dias, separa as que são dúvidas (como, quanto custa, o que é...) e abre as páginas do site para ver se respondem. Não muda nada no site. Buscas com o nome da empresa e frases muito longas ficam de fora, e o Google esconde as buscas muito raras.",
+  },
+  "perguntas.pergunta": {
+    screen: "perguntas",
+    anchor: "perguntas-pergunta",
+    title: "Pergunta",
+    // REVISAR
+    text: "O que as pessoas digitaram no Google. Jeitos parecidos de perguntar a mesma coisa viram uma linha só, com o jeito mais usado em destaque. Embaixo fica a página do site que mais apareceu.",
+  },
+  "perguntas.impressoes": {
+    screen: "perguntas",
+    anchor: "perguntas-impressoes",
+    title: "Impressões",
+    // REVISAR
+    text: "Quantas vezes o site apareceu no Google para essa pergunta nos últimos 90 dias, somando os jeitos parecidos. Quanto maior, mais gente tem essa dúvida.",
+  },
+  "perguntas.posicao": {
+    screen: "perguntas",
+    anchor: "perguntas-posicao",
+    title: "Posição",
+    // REVISAR
+    text: "Em que lugar do Google o site aparece, em média. Número menor é melhor: até 10 costuma ser a primeira página.",
+  },
+  "perguntas.situacao": {
+    screen: "perguntas",
+    anchor: "perguntas-situacao",
+    title: "Situação",
+    // REVISAR
+    text: "Com resposta: a página tem um título parecido com a pergunta e texto sobre ele. Sem resposta clara: não achamos esse título; a resposta pode estar no meio do texto ou com outras palavras, então confira antes de escrever. Não deu para conferir: a página não abriu ou não conseguimos ler os títulos.",
+  },
+  "perguntas.pauta": {
+    screen: "perguntas",
+    anchor: "perguntas-pauta",
+    title: "Virar pauta",
+    // REVISAR
+    text: "Guarda a pergunta como ideia na tela Conteúdo, com a busca e a página anotadas. Pode virar um artigo novo ou um trecho na página que já aparece. Nada é publicado no site.",
   },
   "erros404.verificar": {
     screen: "erros404",

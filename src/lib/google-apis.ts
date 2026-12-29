@@ -18,6 +18,7 @@ import { insertAiSessions, SEM_PAGINA } from "./ai-pages";
 import { insertGscDaily } from "./gsc-daily";
 import type { EntradaRelatorio, Periodo } from "./relatorio";
 import type { SinaisGa4 } from "./checklist";
+import type { ConsultaNoGoogle } from "./perguntas";
 import { contactKind, type ContactKind } from "./contact-events";
 
 export const GOOGLE_OAUTH_SCOPES = [
@@ -1705,5 +1706,63 @@ export async function listarPaginasNoGoogle(
     paginas: (json.rows ?? [])
       .filter((r) => r.keys?.[0])
       .map((r) => ({ url: r.keys![0], impressoes: Math.round(r.impressions ?? 0), cliques: Math.round(r.clicks ?? 0) })),
+  };
+}
+
+/**
+ * Buscas dos últimos 90 dias e a página que mais apareceu em cada uma, ao vivo (nada é gravado).
+ * São duas consultas: com `page` junto, a mesma busca conta uma vez por página e o total incha.
+ * Por isso os números vêm só de `query`, e `query` + `page` serve apenas para achar o endereço.
+ */
+export async function listarConsultasNoGoogle(
+  supabase: SupabaseClient,
+  siteId: string
+): Promise<
+  | { conectado: false }
+  | { conectado: true; consultas: ConsultaNoGoogle[]; paginaDe: Map<string, string> }
+  | { conectado: true; erro: string }
+> {
+  const [config, token] = await Promise.all([
+    getSiteConnectionConfig(supabase, siteId),
+    getOAuthAccessTokenForSite(siteId),
+  ]);
+  if (!token || !config.gscSiteUrl) return { conectado: false };
+
+  const consultar = async (dimensions: string[]) => {
+    const res = await fetch(
+      `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(config.gscSiteUrl!)}/searchAnalytics/query`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token.accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ startDate: isoDateDaysAgo(92), endDate: isoDateDaysAgo(2), dimensions, rowLimit: 25_000 }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
+      }
+    );
+    return { res, json: (await res.json().catch(() => ({}))) as GscQueryResponse };
+  };
+
+  const [porConsulta, porPagina] = await Promise.all([consultar(["query"]), consultar(["query", "page"])]);
+  const falha = [porConsulta, porPagina].find((c) => !c.res.ok);
+  if (falha) {
+    return { conectado: true, erro: translateGoogleApiError("GSC", falha.res.status, falha.json.error?.message ?? "", token.googleEmail) };
+  }
+
+  const paginaDe = new Map<string, string>();
+  for (const r of [...(porPagina.json.rows ?? [])].sort((a, b) => (b.impressions ?? 0) - (a.impressions ?? 0))) {
+    const [consulta, pagina] = r.keys ?? [];
+    if (consulta && pagina && !paginaDe.has(consulta)) paginaDe.set(consulta, pagina);
+  }
+  return {
+    conectado: true,
+    consultas: (porConsulta.json.rows ?? [])
+      .filter((r) => r.keys?.[0])
+      .map((r) => ({
+        consulta: r.keys![0],
+        impressoes: Math.round(r.impressions ?? 0),
+        cliques: Math.round(r.clicks ?? 0),
+        posicao: Number(r.position ?? 0),
+      })),
+    paginaDe,
   };
 }
