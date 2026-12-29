@@ -11,6 +11,16 @@
 - Abre sozinho só para cliente que ainda não saiu do setup daquele site e não tem nada ligado (nunca conectou o Google, ou conectou sem escolher nenhum dado).
 - Conferido em 28/12/2026: o app do Google está "Em produção", ainda sem verificação. O prazo de 7 dias continua no código até o teste de um site piloto em 30/12/2026.
 
+## Teste real em produção (28/12/2026)
+
+Conta Google real, site `2027.rafaelmoura.net`, que nunca tinha sido conectado.
+
+- Telas 1 a 4 concluídas. A tela 4 mostrou "Tudo certo", com os dois dados confirmados pelo Google.
+- **Falha:** as duas listas já vieram marcadas ("Parece ser este") e não há como desmarcar. Não dá para salvar só um dado. Corrigida no código com "Não conectar agora" em cada lista (falta refazer o teste em produção).
+- **Falha:** a tela 2 mandava clicar em "Continuar". O Google mostra o link "Acessar Moura Content Hub (não seguro)".
+- O aviso de app não verificado mostra ao cliente o e-mail pessoal do desenvolvedor.
+- Ainda não testado: salvar só um dado, tela 4 parcial e abertura automática com login de cliente.
+
 ## Tela 2 (Conta Google)
 
 - Stitch aprovado em 28/12/2026 (telas `noite_04` a `noite_07`).

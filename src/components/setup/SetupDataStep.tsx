@@ -61,6 +61,8 @@ export function SetupDataStep({ siteId, domain, onNotConnected, onFinish, ...scr
   const [attempt, setAttempt] = useState(0);
   const [ga4Id, setGa4Id] = useState<string | null>(null);
   const [gscId, setGscId] = useState<string | null>(null);
+  // "Não conectar agora" é diferente de não ter marcado nada: apaga o que estava salvo.
+  const [skipped, setSkipped] = useState({ ga4: false, gsc: false });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [result, setResult] = useState<ResultRow[] | null>(null);
@@ -100,6 +102,7 @@ export function SetupDataStep({ siteId, domain, onNotConnected, onFinish, ...scr
         email: saved?.googleOAuth.googleEmail ?? found?.googleEmail ?? null,
         daysLeft: saved ? (getGoogleExpiry(saved.googleOAuth)?.daysLeft ?? null) : null,
       });
+      setSkipped({ ga4: false, gsc: false });
       setGa4Id(initialChoice(ga4, config?.ga4PropertyId ?? null));
       setGscId(initialChoice(gsc, config?.gscSiteUrlSaved ? config.gscSiteUrl : null));
     }
@@ -114,10 +117,14 @@ export function SetupDataStep({ siteId, domain, onNotConnected, onFinish, ...scr
     setSaving(true);
     setSaveError(false);
 
-    // 1. Gravar. Chave ausente no JSON = a rota não mexe naquele campo.
+    // 1. Gravar. Chave ausente no JSON = a rota não mexe naquele campo; null = apaga.
     const stored = await readJson(
       "/api/integrations/credentials",
-      post({ siteId, ga4PropertyId: ga4Id ?? undefined, gscSiteUrl: gscId ?? undefined })
+      post({
+        siteId,
+        ga4PropertyId: skipped.ga4 ? null : (ga4Id ?? undefined),
+        gscSiteUrl: skipped.gsc ? null : (gscId ?? undefined),
+      })
     );
     if (!stored) {
       setSaveError(true);
@@ -128,7 +135,8 @@ export function SetupDataStep({ siteId, domain, onNotConnected, onFinish, ...scr
     // 2. Conferir. syncData grava o "funcionou" e já traz os primeiros números.
     const test = await readJson<{ result: GoogleTestResult }>(
       "/api/integrations/test-google",
-      post({ siteId, syncData: true })
+      // O que ficou sem escolha não é lido (a busca tem um endereço padrão pelo domínio).
+      post({ siteId, syncData: true, skip: [...(ga4Id ? [] : ["ga4"]), ...(gscId ? [] : ["gsc"])] })
     );
 
     const title = (picker: Picker, id: string | null) =>
@@ -163,8 +171,24 @@ export function SetupDataStep({ siteId, domain, onNotConnected, onFinish, ...scr
       gscId={gscId}
       saving={saving}
       saveError={saveError}
-      onSelectGa4={setGa4Id}
-      onSelectGsc={setGscId}
+      ga4Skipped={skipped.ga4}
+      gscSkipped={skipped.gsc}
+      onSelectGa4={(id) => {
+        setGa4Id(id);
+        setSkipped((s) => ({ ...s, ga4: false }));
+      }}
+      onSelectGsc={(id) => {
+        setGscId(id);
+        setSkipped((s) => ({ ...s, gsc: false }));
+      }}
+      onSkipGa4={() => {
+        setGa4Id(null);
+        setSkipped((s) => ({ ...s, ga4: true }));
+      }}
+      onSkipGsc={() => {
+        setGscId(null);
+        setSkipped((s) => ({ ...s, gsc: true }));
+      }}
       onRetry={() => setAttempt((n) => n + 1)}
       onSave={() => void save()}
     />

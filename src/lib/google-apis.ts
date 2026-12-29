@@ -763,7 +763,9 @@ interface GscQueryResponse {
 export async function testAndSyncGoogleApis(
   supabase: SupabaseClient,
   siteId: string,
-  syncData = false
+  syncData = false,
+  /** Conectores que a pessoa deixou de fora: não são lidos nem têm saúde gravada. */
+  skip: ReadonlyArray<"ga4" | "gsc"> = []
 ): Promise<GoogleTestResult> {
   const { data: siteData, error: siteErr } = await supabase
     .from("sites")
@@ -882,7 +884,9 @@ export async function testAndSyncGoogleApis(
     message: "GA4 Property ID (numérico) não preenchido para este site.",
   };
 
-  if (siteConfig.ga4PropertyId && /^\d{6,12}$/.test(siteConfig.ga4PropertyId)) {
+  if (skip.includes("ga4")) {
+    // Fora por escolha: fica "não testado".
+  } else if (siteConfig.ga4PropertyId && /^\d{6,12}$/.test(siteConfig.ga4PropertyId)) {
     ga4Result.tested = true;
     const ga4Endpoint = `https://analyticsdata.googleapis.com/v1beta/properties/${siteConfig.ga4PropertyId}:runReport`;
 
@@ -1104,7 +1108,7 @@ export async function testAndSyncGoogleApis(
     hasAiOverviews: false,
   };
 
-  if (siteConfig.gscSiteUrl) {
+  if (siteConfig.gscSiteUrl && !skip.includes("gsc")) {
     gscResult.tested = true;
     const gscEndpoint = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(
       siteConfig.gscSiteUrl

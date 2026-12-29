@@ -21,16 +21,19 @@ interface ColumnProps {
   disabled: boolean;
   compact: boolean;
   connectHref: string | null;
+  /** A pessoa escolheu "Não conectar agora" neste dado. */
+  skipped: boolean;
   onSelect: (id: string) => void;
+  onSkip: () => void;
   onRetry: () => void;
 }
 
 function Column(props: ColumnProps) {
-  const { name, picker, selected, disabled, connectHref, onSelect, onRetry } = props;
-  // Desktop: lista longa rola por dentro, a página não.
+  const { name, picker, selected, skipped, disabled, connectHref, onSelect, onSkip, onRetry } = props;
+  // Desktop: lista longa rola por dentro, a página não (os 56px a mais são o "Não conectar agora").
   const height = props.compact
-    ? "lg:max-h-[clamp(140px,calc(100vh-510px),360px)]"
-    : "lg:max-h-[clamp(140px,calc(100vh-452px),360px)]";
+    ? "lg:max-h-[clamp(96px,calc(100vh-566px),360px)]"
+    : "lg:max-h-[clamp(120px,calc(100vh-508px),360px)]";
 
   return (
     <fieldset className="min-w-0 flex flex-col gap-3 lg:rounded-2xl lg:border lg:border-white/[.08] lg:p-4">
@@ -123,6 +126,27 @@ function Column(props: ColumnProps) {
           })}
         </div>
       )}
+
+      {picker.state === "lista" && (
+        // Fora da área que rola: a saída precisa estar sempre à vista.
+        <span className="mt-auto flex items-center gap-2">
+          <label
+            className={`flex-1 min-h-11 flex items-center gap-3 rounded-xl border border-dashed px-3 py-2 cursor-pointer transition-colors ${skipped ? "border-accent/60 bg-accent/10" : "border-white/15 hover:border-white/30"}`}
+          >
+            <input
+              type="radio"
+              name={name}
+              value=""
+              checked={skipped}
+              disabled={disabled}
+              onChange={onSkip}
+              className="shrink-0 accent-accent"
+            />
+            <span className="text-[14px] font-medium">Não conectar agora</span>
+          </label>
+          <HelpTooltip helpKey="setup.nao-conectar" align="right" />
+        </span>
+      )}
     </fieldset>
   );
 }
@@ -137,8 +161,12 @@ interface SetupDataProps {
   saving: boolean;
   saveError: boolean;
   connectHref: string | null;
+  ga4Skipped: boolean;
+  gscSkipped: boolean;
   onSelectGa4: (id: string) => void;
   onSelectGsc: (id: string) => void;
+  onSkipGa4: () => void;
+  onSkipGsc: () => void;
   onRetry: () => void;
   onSave: () => void;
   onBack: () => void;
@@ -190,7 +218,9 @@ export function SetupData(props: SetupDataProps) {
               where="no Analytics"
               picker={props.ga4}
               selected={ga4Id}
+              skipped={props.ga4Skipped}
               onSelect={props.onSelectGa4}
+              onSkip={props.onSkipGa4}
             />
             <Column
               {...column}
@@ -201,7 +231,9 @@ export function SetupData(props: SetupDataProps) {
               where="na busca"
               picker={props.gsc}
               selected={gscId}
+              skipped={props.gscSkipped}
               onSelect={props.onSelectGsc}
+              onSkip={props.onSkipGsc}
             />
           </div>
 

@@ -208,6 +208,13 @@ export const HELP = {
     // REVISAR
     text: "Como o site aparece no Google vem do Search Console. Domínio inteiro inclui todos os endereços do site; só este endereço conta apenas o que começa exatamente assim.",
   },
+  "setup.nao-conectar": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Não conectar agora",
+    // REVISAR
+    text: "Deixa este dado de fora: o painel não vai mostrá-lo por enquanto. Se ele já estava escolhido antes, a escolha é apagada ao salvar. Dá para voltar e conectar quando quiser.",
+  },
   "setup.salvar-conferir": {
     screen: "onboarding",
     anchor: "setup-inicial",

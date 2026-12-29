@@ -15,6 +15,7 @@ export async function POST(request: NextRequest) {
     const body = (await request.json().catch(() => ({}))) as {
       siteId?: string;
       syncData?: boolean;
+      skip?: unknown;
     };
     const rawSiteId =
       body.siteId !== undefined && body.siteId !== null
@@ -23,7 +24,11 @@ export async function POST(request: NextRequest) {
     const siteId = await resolveAuthorizedSiteId(ctx, rawSiteId);
     const syncData = Boolean(body.syncData);
 
-    const result = await testAndSyncGoogleApis(ctx.supabase, siteId, syncData);
+    const skip = Array.isArray(body.skip)
+      ? body.skip.filter((v): v is "ga4" | "gsc" => v === "ga4" || v === "gsc")
+      : [];
+
+    const result = await testAndSyncGoogleApis(ctx.supabase, siteId, syncData, skip);
     const refreshed = await getIntegrationTasksForSite(ctx.supabase, siteId);
 
     return NextResponse.json({

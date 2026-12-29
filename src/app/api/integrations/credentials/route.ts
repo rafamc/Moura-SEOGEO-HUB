@@ -93,6 +93,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: msg }, { status });
     }
 
+    // Escolha apagada (null): o "já funcionou" antigo não vale mais, senão o painel
+    // continuaria mostrando o conector como conectado.
+    const cleared = {
+      ...(body.ga4PropertyId === null && { ga4_last_ok_at: null, ga4_last_error: null }),
+      ...(body.gscSiteUrl === null && { gsc_last_ok_at: null, gsc_last_error: null }),
+    };
+    if (Object.keys(cleared).length > 0 && getSupabaseServiceRoleKey()) {
+      await createSupabaseAdminClient()
+        .from("google_oauth_connections")
+        .update(cleared)
+        .eq("site_id", siteId);
+    }
+
     const googleOAuth = await getGoogleConnectionStatus(siteId);
 
     let tasksData = await getIntegrationTasksForSite(ctx.supabase, siteId);
