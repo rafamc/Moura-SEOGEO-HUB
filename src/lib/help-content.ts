@@ -34,7 +34,7 @@ export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = 
   { id: "outbound", label: "Outbound", intro: "Prospecção de novos clientes a partir de diagnósticos gratuitos." }, // REVISAR
   { id: "onboarding", label: "Onboarding", intro: "Como conectar o Google e o WordPress ao Hub." }, // REVISAR
   { id: "usuarios", label: "Usuários", intro: "Quem tem acesso ao Hub e a quais sites (só o administrador vê)." }, // REVISAR
-  { id: "seguranca", label: "Segurança", intro: "Verificação básica do site, olhando de fora como um visitante. Não é garantia de site seguro." }, // REVISAR
+  { id: "seguranca", label: "Segurança", intro: "Verificação básica do site, olhando de fora como um visitante e, com o Moura Conector, conferindo as versões dos plugins. Não é garantia de site seguro." }, // REVISAR
 ];
 
 // Mesmo texto no Painel e em Dados.
@@ -899,7 +899,7 @@ export const HELP = {
     anchor: "seguranca-basica",
     title: "Verificação básica de segurança",
     // REVISAR
-    text: "Olha o site de fora, só lendo, como um visitante: HTTPS, certificado, cabeçalhos de proteção, conteúdo misto, arquivos expostos (.env, .git, listagem de pastas) e, conforme a plataforma detectada (WordPress, React/Next, Python), regras específicas dela. Não é um teste de invasão nem garante que o site é seguro. Esses alertas não mexem nas notas de SEO, GEO e Conversão.",
+    text: "Olha o site de fora, só lendo, como um visitante: HTTPS, certificado, cabeçalhos de proteção, conteúdo misto, arquivos expostos (.env, .git, listagem de pastas) e, conforme a plataforma detectada (WordPress, React/Next, Python), regras específicas dela. Não é um teste de invasão nem garante que o site é seguro. Com o Moura Conector instalado, também compara as versões dos plugins com uma base pública de falhas conhecidas. Esses alertas não mexem nas notas de SEO, GEO e Conversão.",
   },
   "auditoria.seg-https": {
     screen: "seguranca",
@@ -1088,7 +1088,7 @@ export const HELP = {
     anchor: "seguranca-inacessivel",
     title: "Site inacessível",
     // REVISAR
-    text: "O Hub não conseguiu abrir a Home do site (DNS falhando, demora demais para responder ou redirecionamento para outro domínio). Sem a Home, a plataforma não pode ser detectada e quase nenhuma checagem roda, então esta verificação básica ficou incompleta. Nada foi gravado e nenhum alerta antigo foi fechado. Exceção: se a causa for o certificado HTTPS vencido ou inválido, esse alerta é registrado. Não significa que está tudo certo: tente de novo mais tarde.",
+    text: "O Hub não conseguiu abrir a Home do site (DNS falhando, demora demais para responder ou redirecionamento para outro domínio). Sem a Home, a plataforma não pode ser detectada e quase nenhuma checagem roda, então esta verificação básica ficou incompleta. Nada foi gravado e nenhum alerta antigo foi fechado. Exceção: se a causa for o certificado HTTPS vencido ou inválido, esse alerta é registrado. A comparação de plugins não depende do site aberto e continua rodando. Não significa que está tudo certo: tente de novo mais tarde.",
   },
   "seguranca.nao-se-aplica": {
     screen: "seguranca",
@@ -1116,7 +1116,7 @@ export const HELP = {
     anchor: "seguranca-secoes",
     title: "Seções da verificação",
     // REVISAR
-    text: "Os alertas ficam agrupados por tipo de checagem: HTTPS e certificado, cabeçalhos, arquivos expostos, exposição do WordPress, código do front-end (React/Next) e aplicação Python. Seções que não fazem sentido para a plataforma do site aparecem como \"Não se aplica\" e não rodam.",
+    text: "Os alertas ficam agrupados por tipo de checagem: plugins e temas, HTTPS e certificado, cabeçalhos, arquivos expostos, exposição do WordPress, código do front-end (React/Next) e aplicação Python. Seções que não fazem sentido para a plataforma do site aparecem como \"Não se aplica\" e não rodam.",
   },
   "seguranca.vigia": {
     screen: "seguranca",
@@ -1130,7 +1130,7 @@ export const HELP = {
     anchor: "seguranca-conector",
     title: "Moura Conector",
     // REVISAR
-    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. Com essa lista o Hub poderá comparar as versões com uma base pública de falhas conhecidas. Ele só envia: não recebe comandos, não pede senha de administrador e não altera nada no site. Só o administrador vê esta tela.",
+    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. Com essa lista o Hub compara as versões com uma base pública de falhas conhecidas. Ele só envia: não recebe comandos, não pede senha de administrador e não altera nada no site. Passou de 3 dias sem lista nova, aparece Desatualizada. Só o administrador vê esta parte.",
   },
   "seguranca.conector-chave": {
     screen: "seguranca",
@@ -1144,7 +1144,28 @@ export const HELP = {
     anchor: "seguranca-atualizar",
     title: "Atualizar verificação",
     // REVISAR
-    text: "Roda de novo só as checagens de segurança básica, sem a auditoria inteira de SEO/GEO e sem mexer nas notas. Alerta que sumiu vira Resolvido; um que voltou é reaberto. Se o site não respondeu, nada muda.",
+    text: "Roda de novo só as checagens de segurança básica, sem a auditoria inteira de SEO/GEO e sem mexer nas notas. Alerta que sumiu vira Resolvido; um que voltou é reaberto. Se o site não respondeu, nada muda. Em sites com o Moura Conector, também compara a última lista de plugins com a base de falhas conhecidas.",
+  },
+  "seguranca.falha-conhecida": {
+    screen: "seguranca",
+    anchor: "seguranca-falha-conhecida",
+    title: "Falha conhecida em plugin ou tema",
+    // REVISAR
+    text: "A versão instalada tem um problema de segurança já publicado, então qualquer pessoa pode saber como explorar. Quase sempre basta atualizar: a versão indicada escapa de todas as falhas conhecidas, não só da primeira. Faça um backup antes. Plugin desativado também conta, porque os arquivos continuam no site. O alerta fecha sozinho quando chega uma lista com a versão corrigida.",
+  },
+  "seguranca.sem-falha-conhecida": {
+    screen: "seguranca",
+    anchor: "seguranca-sem-falha-conhecida",
+    title: "Sem falha conhecida na base",
+    // REVISAR
+    text: "Plugins e temas que a base pública WPVulnerability conhece e que não têm falha registrada para a versão instalada. Não quer dizer que são seguros: pode existir uma falha que ninguém publicou ainda.",
+  },
+  "seguranca.fora-da-base": {
+    screen: "seguranca",
+    anchor: "seguranca-fora-da-base",
+    title: "Sem dados para avaliar",
+    // REVISAR
+    text: "Plugins e temas que não constam na base pública ou que não informam a versão. É comum em plugins pagos, da hospedagem ou feitos sob medida, como um tema filho. O Hub não sabe se eles têm falha: confira as atualizações com o fabricante.",
   },
   "sobre.entrar": {
     screen: "onboarding",

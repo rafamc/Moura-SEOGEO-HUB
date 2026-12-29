@@ -176,3 +176,26 @@ export async function getVulnerabilities(
   }
   return result;
 }
+
+/** Só o que já está no cache, de qualquer idade. checkedAt = a consulta mais antiga entre os itens. */
+export async function readCachedVulnerabilities(
+  supabase: SupabaseClient,
+  items: { kind: VulnKind; slug: string }[]
+): Promise<{ records: Map<string, VulnRecord>; checkedAt: string | null }> {
+  const { data, error } = await supabase
+    .from("vuln_cache")
+    .select("kind, slug, in_database, vulnerabilities, checked_at")
+    .in("slug", [...new Set(items.map((i) => i.slug))]);
+  if (error) throw new Error(`Erro ao ler vuln_cache: ${error.message}`);
+  const wanted = new Set(items.map((i) => vulnKey(i.kind, i.slug)));
+  const rows = ((data || []) as CacheRow[]).filter((r) => wanted.has(vulnKey(r.kind, r.slug)));
+  return {
+    records: new Map(
+      rows.map((r) => [
+        vulnKey(r.kind, r.slug),
+        { inDatabase: r.in_database, vulnerabilities: r.vulnerabilities, fresh: false },
+      ])
+    ),
+    checkedAt: rows.length > 0 ? rows.map((r) => r.checked_at).reduce((a, b) => (Date.parse(b) < Date.parse(a) ? b : a)) : null,
+  };
+}

@@ -15,6 +15,12 @@ export interface SecuritySection {
 
 export const SECURITY_SECTIONS: SecuritySection[] = [
   {
+    id: "plugins",
+    label: "Plugins e temas",
+    description: "Compara as versões instaladas com uma base pública de falhas conhecidas.",
+    ruleKeys: ["security.plugin_vulnerable", "security.theme_vulnerable"],
+  },
+  {
     id: "https",
     label: "HTTPS e certificado",
     description: "O cadeado do site: abre em https, redireciona de http e o certificado está válido.",
@@ -116,6 +122,8 @@ export const PYTHON_FLAVOR_LABEL: Record<PythonFlavor, string> = {
  * Site híbrido (ex.: WordPress + React): a regra roda se QUALQUER plataforma da lista estiver no escopo.
  */
 export const SECURITY_RULE_SCOPE: Record<string, "universal" | SecurityPlatform[]> = {
+  "security.plugin_vulnerable": ["wordpress"],
+  "security.theme_vulnerable": ["wordpress"],
   "security.xmlrpc_exposed": ["wordpress"],
   "security.users_endpoint_exposed": ["wordpress"],
   "security.wp_readme_exposed": ["wordpress"],
@@ -149,6 +157,8 @@ export const SECURITY_OTHER_SECTION: SecuritySection = {
 };
 
 export const SECURITY_HELP_BY_RULE: Record<string, HelpKey> = {
+  "security.plugin_vulnerable": "seguranca.falha-conhecida",
+  "security.theme_vulnerable": "seguranca.falha-conhecida",
   "security.https_missing": "auditoria.seg-https",
   "security.https_redirect_missing": "auditoria.seg-https",
   "security.cert_invalid": "auditoria.seg-certificado",

@@ -8,10 +8,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SecurityChange } from "./auditor";
 import { normalizeDomain } from "./bridge-ids";
 import type { InventoryItem } from "./connector";
-import { STALE_AFTER_MS } from "./connector-status";
+import { STALE_AFTER_MS, type PluginSummary } from "./connector-status";
 import type { FindingSeverity, FindingStatus } from "./types";
 import { compareVersions, versionMatches } from "./version-compare";
-import { getVulnerabilities, vulnKey, type VulnKind, type VulnRecord, type Vulnerability } from "./vuln-database";
+import { getVulnerabilities, readCachedVulnerabilities, vulnKey, type VulnKind, type VulnRecord, type Vulnerability } from "./vuln-database";
 
 export const CONNECTOR_SOURCE = "conector";
 const OWN_SLUG = "moura-conector";
@@ -255,5 +255,41 @@ export async function runPluginCheck(
     unknown: result.unknown.length,
     failed: result.failed,
     changes,
+  };
+}
+
+/** Resumo para a tela: usa só o que já está guardado, sem consultar a base de fora. null = sem lista. */
+export async function readPluginSummary(
+  supabase: SupabaseClient,
+  siteId: string,
+  now: Date = new Date()
+): Promise<PluginSummary | null> {
+  const [site, inventory, alerts] = await Promise.all([
+    supabase.from("sites").select("domain").eq("id", siteId).maybeSingle(),
+    supabase.from("site_inventory").select("received_at, items").eq("site_id", siteId).maybeSingle(),
+    supabase.from("audit_findings").select("stable_id, status, title").eq("site_id", siteId).eq("source", CONNECTOR_SOURCE),
+  ]);
+  const readError = site.error || inventory.error || alerts.error;
+  if (readError) throw new Error(`Erro ao ler o resumo de plugins: ${readError.message}`);
+  if (!site.data || !inventory.data) return null;
+
+  const items = inventory.data.items as InventoryItem[];
+  const { records, checkedAt } = await readCachedVulnerabilities(
+    supabase,
+    items.map((i) => ({ kind: i.type, slug: i.slug }))
+  );
+  const result = evaluateInventory(String(site.data.domain), items, records);
+  const open = new Map(
+    ((alerts.data || []) as FindingRow[]).filter((a) => a.status !== "resolvida").map((a) => [a.stable_id, a.title])
+  );
+  const sameAlerts =
+    open.size === result.findings.length && result.findings.every((f) => open.get(f.stableId) === f.title);
+  return {
+    clean: result.clean,
+    unknown: result.unknown,
+    notCompared: result.failed,
+    checkedAt,
+    // Lista velha não fecha alerta: pedir para atualizar não resolveria nada.
+    outdated: !sameAlerts && now.getTime() - Date.parse(String(inventory.data.received_at)) <= STALE_AFTER_MS,
   };
 }
