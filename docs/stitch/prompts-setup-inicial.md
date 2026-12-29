@@ -8,7 +8,8 @@
 - "Já saiu do setup" fica no `user_metadata` do login (sem migration).
 - Sem nada conectado, o Hub nunca pode parecer conectado.
 - Tela 1 e aviso fixo aprovados. No desktop, as telas do setup usam 2 colunas para não ter rolagem.
-- Pendência: o código indica app do Google em modo Teste (e-mail em "Usuários de teste", conexão vence em 7 dias). Conferir no Google Cloud antes de entregar a um leigo.
+- Abre sozinho só para cliente que ainda não saiu do setup daquele site e não tem nada ligado (nunca conectou o Google, ou conectou sem escolher nenhum dado).
+- Conferido em 28/12/2026: o app do Google está "Em produção", ainda sem verificação. O prazo de 7 dias continua no código até o teste de um site piloto em 30/12/2026.
 
 ## Tela 2 (Conta Google)
 

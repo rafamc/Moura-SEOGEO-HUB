@@ -25,15 +25,15 @@ export interface SetupContext {
 /**
  * O setup deve abrir SOZINHO depois do login?
  * (Abrir pelo botão "Retomar configuração" não passa por aqui.)
+ *
+ * Só para cliente, uma vez por site, e só quando não há nada ligado: nunca
+ * conectou o Google, ou conectou e não escolheu nenhum dos dois dados. Conexão
+ * que caiu não conta (os conectores ficam "caido", não "nao_conectado").
  */
 export function shouldShowSetup(ctx: SetupContext): boolean {
-  // TODO(Rafael): escreva a regra aqui (5 a 10 linhas).
-  // 1. Quem vê: só "client", ou o "admin" também?
-  // 2. Já saiu deste site (ctx.dismissedSiteIds)? Então não reabre.
-  // 3. O que é "falta configurar": só quem nunca conectou o Google
-  //    (ctx.googleStatus === null) ou também quem conectou e não escolheu a
-  //    propriedade (algum ctx.connectors com status "nao_conectado")?
-  return false; // enquanto não houver regra, nunca abre sozinho
+  if (ctx.role !== "client") return false;
+  if (ctx.dismissedSiteIds.includes(ctx.siteId)) return false;
+  return isNotConnected(ctx.connectors);
 }
 
 /** Guarda no navegador que o usuário saiu nesta sessão (rede de segurança se a gravação falhar). */
