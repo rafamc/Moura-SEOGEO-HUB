@@ -821,7 +821,7 @@ export const HELP = {
     anchor: "seguranca-inacessivel",
     title: "Site inacessível",
     // REVISAR
-    text: "O Hub não conseguiu abrir a Home do site (DNS falhando, demora demais para responder ou redirecionamento para outro domínio). Sem a Home, a plataforma não pode ser detectada e quase nenhuma checagem roda, então esta verificação básica ficou incompleta. Nada foi gravado e nenhum alerta antigo foi fechado. Não significa que está tudo certo: tente de novo mais tarde.",
+    text: "O Hub não conseguiu abrir a Home do site (DNS falhando, demora demais para responder ou redirecionamento para outro domínio). Sem a Home, a plataforma não pode ser detectada e quase nenhuma checagem roda, então esta verificação básica ficou incompleta. Nada foi gravado e nenhum alerta antigo foi fechado. Exceção: se a causa for o certificado HTTPS vencido ou inválido, esse alerta é registrado. Não significa que está tudo certo: tente de novo mais tarde.",
   },
   "seguranca.nao-se-aplica": {
     screen: "seguranca",
@@ -850,6 +850,13 @@ export const HELP = {
     title: "Seções da verificação",
     // REVISAR
     text: "Os alertas ficam agrupados por tipo de checagem: HTTPS e certificado, cabeçalhos, arquivos expostos, exposição do WordPress, código do front-end (React/Next) e aplicação Python. Seções que não fazem sentido para a plataforma do site aparecem como \"Não se aplica\" e não rodam.",
+  },
+  "seguranca.vigia": {
+    screen: "seguranca",
+    anchor: "seguranca-vigia",
+    title: "Vigia diário",
+    // REVISAR
+    text: "O Hub roda esta verificação básica sozinho, uma vez por dia, às 6h, e manda um e-mail ao administrador só quando algo muda: alerta novo, alerta que voltou, alerta resolvido, site que saiu do ar ou voltou. A primeira verificação de cada site só registra a situação atual (e avisa se ele já estiver fora do ar). Como roda uma vez por dia, uma queda curta no meio do dia pode passar despercebida.",
   },
   "seguranca.atualizar": {
     screen: "seguranca",

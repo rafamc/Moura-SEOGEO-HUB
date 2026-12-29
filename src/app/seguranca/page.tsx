@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
+import { WatchCard } from "@/components/WatchCard";
 import type { AuditFindingRecord, FindingSeverity, SiteRecord } from "@/lib/types";
 import { getFixGuides } from "@/lib/security-fixes";
 import {
@@ -104,6 +105,11 @@ export default function SegurancaPage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Falha ao verificar.");
       setUnreachable(Boolean(json.unreachable));
+      if (json.unreachable && json.certInvalid) {
+        setRefreshMsg("O certificado HTTPS está vencido ou inválido e impede a leitura do site. O alerta foi registrado.");
+        await load();
+        return;
+      }
       if (json.unreachable) {
         setRefreshMsg("Site inacessível: verificação incompleta, tente de novo. Nada foi gravado.");
         return;
@@ -236,7 +242,8 @@ export default function SegurancaPage() {
         )}
       </div>
 
-      <section className="grid grid-cols-2 gap-4 max-w-[480px]">
+      <section className={`grid grid-cols-2 gap-4 ${isAdmin ? "lg:grid-cols-4" : "max-w-[480px]"}`}>
+        {isAdmin && <WatchCard siteId={data.site.id} />}
         <div className="glass-tile rounded-xl p-4">
           <div className="flex items-center gap-1.5 text-[12px] text-sec">
             <span>Abertos</span>

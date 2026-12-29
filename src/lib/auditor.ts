@@ -1480,6 +1480,13 @@ export async function runLiveAudit(
   };
 }
 
+/** Um alerta que mudou de situação nesta verificação (usado pelo e-mail do vigia diário). */
+export interface SecurityChange {
+  stableId: string;
+  title: string;
+  severity: FindingSeverity;
+}
+
 export interface SecurityRefreshResult {
   checkedAt: string;
   found: number;
@@ -1487,8 +1494,17 @@ export interface SecurityRefreshResult {
   reopened: number;
   /** Plataforma detectada nesta verificação (não é salva). */
   platform: { platforms: string[]; subtype: string | null };
-  /** Home não respondeu: nada foi gravado e nenhum alerta antigo foi fechado. */
+  /**
+   * Home não respondeu: nenhum alerta antigo de outras regras foi fechado e nada foi gravado,
+   * exceto o de certificado quando `certInvalid` (é ele que impede a leitura da Home).
+   */
   unreachable?: boolean;
+  /** Certificado vencido/inválido: explica a Home "inacessível". */
+  certInvalid?: boolean;
+  /** Status HTTP da Home (null = não respondeu). */
+  homeStatus?: number | null;
+  /** O que mudou em relação à verificação anterior. */
+  changes: { opened: SecurityChange[]; reopened: SecurityChange[]; resolved: SecurityChange[] };
 }
 
 /**
@@ -1514,31 +1530,53 @@ export async function runSecurityRefresh(
   const out = await runBasicSecurityChecks(base);
 
   // Home inacessível = verificação incompleta. Não grava nada e não fecha alertas antigos
-  // (senão pareceria "passou limpa").
+  // (senão pareceria "passou limpa"). Exceção: certificado vencido. O fetch recusa a página,
+  // mas a conexão TLS provou a causa, então só as regras de certificado seguem adiante.
+  const certInvalid = out.findings.some((f) => f.ruleKey === "security.cert_invalid");
   if (out.unreachable) {
-    return { checkedAt: nowIso, found: 0, autoResolved: 0, reopened: 0, platform: out.platform, unreachable: true };
+    if (!certInvalid) {
+      return {
+        checkedAt: nowIso,
+        found: 0,
+        autoResolved: 0,
+        reopened: 0,
+        platform: out.platform,
+        unreachable: true,
+        homeStatus: null,
+        changes: { opened: [], reopened: [], resolved: [] },
+      };
+    }
+    const certRules = new Set(["security.cert_invalid", "security.cert_expiring"]);
+    out.findings = out.findings.filter((f) => f.ruleKey !== null && certRules.has(f.ruleKey));
+    out.testedRules = new Set([...out.testedRules].filter((k) => certRules.has(k)));
   }
 
-  const { data: existing } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from("audit_findings")
-    .select("stable_id, status, url, vertical_rule_key, source")
+    .select("stable_id, status, url, vertical_rule_key, source, title, severity")
     .eq("site_id", siteId);
+  // Sem a lista anterior, todo alerta pareceria novo: melhor parar aqui.
+  if (existingError) throw new Error(`Erro ao ler alertas anteriores: ${existingError.message}`);
   const rows = (existing || []) as Array<{
     stable_id: string;
     status: FindingStatus;
     url: string;
     vertical_rule_key: string | null;
     source: string | null;
+    title: string;
+    severity: FindingSeverity;
   }>;
   const prev = new Map(rows.map((r) => [r.stable_id, r.status]));
 
-  let reopened = 0;
+  const changes: SecurityRefreshResult["changes"] = { opened: [], reopened: [], resolved: [] };
   const current = new Map<string, (typeof out.findings)[number] & { status: FindingStatus }>();
   for (const f of out.findings) {
     const stableId = buildStableFindingId(expectedDomain, f.url, f.category, f.title);
     if (current.has(stableId)) continue;
     const before = prev.get(stableId);
-    if (before === "resolvida") reopened += 1;
+    const change: SecurityChange = { stableId, title: f.title, severity: f.severity };
+    if (before === "resolvida") changes.reopened.push(change);
+    else if (before === undefined) changes.opened.push(change);
     current.set(stableId, { ...f, status: before === "em_correcao" ? "em_correcao" : "aberta" });
   }
 
@@ -1565,9 +1603,10 @@ export async function runSecurityRefresh(
   }
 
   const scope = buildScope("site_core", [], [], out.testedRules);
-  const toResolve = rows
+  changes.resolved = rows
     .filter((r) => r.status !== "resolvida" && !current.has(r.stable_id) && isFindingInScope(r, scope))
-    .map((r) => r.stable_id);
+    .map((r) => ({ stableId: r.stable_id, title: r.title, severity: r.severity }));
+  const toResolve = changes.resolved.map((r) => r.stableId);
   for (let i = 0; i < toResolve.length; i += 100) {
     const { error } = await supabase
       .from("audit_findings")
@@ -1577,7 +1616,17 @@ export async function runSecurityRefresh(
     if (error) throw new Error(`Erro ao fechar alertas resolvidos: ${error.message}`);
   }
 
-  return { checkedAt: nowIso, found: current.size, autoResolved: toResolve.length, reopened, platform: out.platform };
+  return {
+    checkedAt: nowIso,
+    found: current.size,
+    autoResolved: toResolve.length,
+    reopened: changes.reopened.length,
+    platform: out.platform,
+    unreachable: out.unreachable,
+    certInvalid,
+    homeStatus: out.homeStatus ?? null,
+    changes,
+  };
 }
 
 export type ReverifyResult = "resolvida" | "persiste" | "reaberta" | "inconclusivo" | "nao_suportado";

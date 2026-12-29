@@ -61,6 +61,8 @@ export interface SecurityOutcome {
    * Aí "Desconhecido" não é "plataforma indefinida": é verificação incompleta. Nunca tratar como "sem achados".
    */
   unreachable: boolean;
+  /** Status HTTP da Home (ex.: 200, 503). null = não respondeu ou não foi pedida. */
+  homeStatus?: number | null;
 }
 
 /** Detecção de plataforma + aviso de Home inacessível (selo da /seguranca). */
@@ -496,7 +498,7 @@ export async function runBasicSecurityChecks(
   // 8) Regras específicas de plataforma (WordPress extra, front-end React/Next, Python)
   await runPlatformRules({ base, host, homeText, run, findings, testedRules });
 
-  return { findings, testedRules, platform, unreachable: needsHome && !home };
+  return { findings, testedRules, platform, unreachable: needsHome && !home, homeStatus: home?.status ?? null };
 }
 
 /* ───────────── Regras por plataforma (só GET passivo; valida CONTEÚDO; nunca guarda o conteúdo) ───────────── */
