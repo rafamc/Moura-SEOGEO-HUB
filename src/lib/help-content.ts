@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -22,6 +22,7 @@ export interface HelpEntry {
 export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = [
   { id: "painel", label: "Painel", intro: "Os números principais do site, num lugar só." }, // REVISAR
   { id: "retrospectiva", label: "Retrospectiva", intro: "O ano do site no Google, para rever e mostrar." }, // REVISAR
+  { id: "ia", label: "Visitas de IA", intro: "Quem chegou pelo ChatGPT e outras IAs, e em quais páginas." }, // REVISAR
   { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
   { id: "conteudo", label: "Conteúdo", intro: "Os artigos do blog organizados por assunto e as próximas pautas." }, // REVISAR
   { id: "servicos", label: "Serviços & Páginas", intro: "Serviços e páginas do site (tudo que não é post do blog) e como cada uma aparece no Google." }, // REVISAR
@@ -37,6 +38,42 @@ const TEXTO_ANTES_DEPOIS =
   "Compara os 28 dias antes com os 28 dias depois do marco (o dia dele fica de fora): cliques, impressões e posição média no Google, do site inteiro. Na posição, número menor é melhor. O selo Melhorou ou Piorou aparece quando os cliques mudam 15% ou mais, ou a posição anda 1 ou mais; abaixo disso é Estável. Sem selo: menos de 20 cliques nos dois períodos, ou cliques e posição em direções opostas. Mostra o que mudou depois, não prova que foi o marco: época do ano e mudanças do Google também mexem nesses números.";
 
 export const HELP = {
+  // ─── VISITAS DE IA ─────────────────────────────────────────
+  "ia.periodo": {
+    screen: "ia",
+    anchor: "ia-periodo",
+    title: "Período",
+    // REVISAR
+    text: "Os últimos 28 dias, contados a partir da última sincronização do site.",
+  },
+  "ia.sessoes": {
+    screen: "ia",
+    anchor: "ia-sessoes",
+    title: "Sessões de IA",
+    // REVISAR
+    text: "Visitas que chegaram por um link dentro do ChatGPT, Gemini, Perplexity e outras IAs. Aplicativos de celular costumam esconder a origem, então o número real tende a ser maior.",
+  },
+  "ia.contatos": {
+    screen: "ia",
+    anchor: "ia-contatos",
+    title: "Contatos",
+    // REVISAR
+    text: "Ações importantes (eventos-chave do Google Analytics) feitas nessas visitas. A conta é do Analytics e pode não bater com a de WhatsApp e formulário do Painel.",
+  },
+  "ia.paginas": {
+    screen: "ia",
+    anchor: "ia-paginas",
+    title: "Páginas",
+    // REVISAR
+    text: "Quantas páginas diferentes receberam a primeira visita de alguém vindo de uma IA.",
+  },
+  "ia.origens": {
+    screen: "ia",
+    anchor: "ia-origens",
+    title: "De qual IA",
+    // REVISAR
+    text: "Clique numa IA para ver só as páginas em que os visitantes dela entraram.",
+  },
   // ─── RETROSPECTIVA ─────────────────────────────────────────
   "retrospectiva.periodo": {
     screen: "retrospectiva",

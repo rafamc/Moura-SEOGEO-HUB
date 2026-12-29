@@ -2,6 +2,7 @@ import Papa from "papaparse";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { UrlAliasRecord } from "./types";
 import { cleanPath, isBrandQuery, normalizeSitePath } from "./url-normalizer";
+import { insertAiSessions } from "./ai-pages";
 import { insertGscDaily } from "./gsc-daily";
 
 export type CsvImportType =
@@ -349,7 +350,9 @@ export async function importCsvForSite(
           pickCol(row, ["eventos-chave", "key events", "conversoes", "conversions", "contatos"])
         )
       );
+      const landing = pickCol(row, ["pagina de destino", "landing page", "pagina de entrada"]);
       inserts.push({
+        ...(landing ? { landing_page: cleanPath(landing) } : {}),
         site_id: siteId,
         period_label: periodLabel,
         source_name: source.trim(),
@@ -365,7 +368,8 @@ export async function importCsvForSite(
         .eq("site_id", siteId)
         .eq("period_label", periodLabel)
         .eq("is_demo", false);
-      await insertInChunks(supabase, "ga4_ai_sessions", inserts);
+      const { error } = await insertAiSessions(supabase, inserts);
+      if (error) throw new Error(error.message);
       rowsImported = inserts.length;
     }
   }

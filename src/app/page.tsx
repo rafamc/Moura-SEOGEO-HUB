@@ -588,6 +588,9 @@ export default function DashboardPage() {
                   {data.metrics.aiSessions.totalContacts} contatos
                 </span>
               </div>
+              <Link href="/visitas-ia" className="mt-2 text-[13px] text-accent-text hover:underline">
+                Ver páginas de entrada →
+              </Link>
             </article>
           </div>
         </section>
@@ -1694,7 +1697,10 @@ export default function DashboardPage() {
                   10. Sessões vindas de IAs (GEO) <HelpTooltip helpKey="painel.sessoes-ia" align="left" />
                 </h2>
                 <p className="text-[13px] text-sec">
-                  Referências por mecanismos generativos identificadas no GA4
+                  Referências por mecanismos generativos identificadas no GA4 ·{" "}
+                  <Link href="/visitas-ia" className="text-accent-text hover:underline">
+                    Ver páginas de entrada →
+                  </Link>
                 </p>
               </div>
               <div className="text-right tabular-nums shrink-0">

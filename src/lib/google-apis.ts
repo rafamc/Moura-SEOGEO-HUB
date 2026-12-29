@@ -14,6 +14,7 @@ import type {
   UrlAliasRecord,
 } from "./types";
 import { cleanPath, isBrandQuery, normalizeSitePath } from "./url-normalizer";
+import { insertAiSessions, SEM_PAGINA } from "./ai-pages";
 import { insertGscDaily } from "./gsc-daily";
 
 export const GOOGLE_OAUTH_SCOPES = [
@@ -970,7 +971,7 @@ export async function testAndSyncGoogleApis(
 
         const aiBody = {
           dateRanges: [{ startDate: "28daysAgo", endDate: "today" }],
-          dimensions: [{ name: "sessionSource" }],
+          dimensions: [{ name: "sessionSource" }, { name: "landingPagePlusQueryString" }],
           metrics: [{ name: "sessions" }, { name: "keyEvents" }],
           dimensionFilter: {
             filter: {
@@ -982,7 +983,7 @@ export async function testAndSyncGoogleApis(
               },
             },
           },
-          limit: 100,
+          limit: 10000,
         };
         let aiRes = await fetch(ga4Endpoint, {
           method: "POST",
@@ -1073,21 +1074,22 @@ export async function testAndSyncGoogleApis(
             const sessions = Math.round(Number(row.metricValues?.[0]?.value ?? "0"));
             const keyEvents = Math.round(Number(row.metricValues?.[1]?.value ?? "0"));
             if (!sourceName || sessions <= 0) continue;
+            const landing = (row.dimensionValues?.[1]?.value || "").trim();
             aiInserts.push({
               site_id: siteId,
               period_label: "current",
               source_name: sourceName,
               sessions,
               contact_events: keyEvents,
+              landing_page:
+                !landing || landing === SEM_PAGINA
+                  ? SEM_PAGINA
+                  : normalizeSitePath(landing, aliases, knownBlogSlugs).normalizedPath,
               is_demo: false,
             });
           }
-          if (aiInserts.length > 0) {
-            const { error } = await writeClient
-              .from("ga4_ai_sessions")
-              .insert(aiInserts);
-            if (error) throw new Error(error.message);
-          }
+          const { error: aiError } = await insertAiSessions(writeClient, aiInserts);
+          if (aiError) throw new Error(aiError.message);
 
           const synced = contactInserts.length + aiInserts.length;
           await writeClient.from("import_logs").insert({

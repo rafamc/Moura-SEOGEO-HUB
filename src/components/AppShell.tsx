@@ -18,6 +18,7 @@ import {
   PlugZap,
   Plus,
   Send,
+  Sparkles,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -40,6 +41,13 @@ const ADMIN_NAV_ITEMS = [
     shortLabel: "2026",
     icon: CalendarRange,
     help: "O ano do site no Google: cliques, impressões, posição média, melhores meses e marcos.",
+  },
+  {
+    href: "/visitas-ia",
+    label: "Visitas de IA",
+    shortLabel: "IA",
+    icon: Sparkles,
+    help: "De qual IA vieram as visitas e em quais páginas elas entraram.",
   },
   {
     href: "/onboarding",
@@ -127,6 +135,13 @@ const CLIENT_NAV_ITEMS = [
     shortLabel: "2026",
     icon: CalendarRange,
     help: "O ano do site no Google: cliques, impressões, posição média, melhores meses e marcos.",
+  },
+  {
+    href: "/visitas-ia",
+    label: "Visitas de IA",
+    shortLabel: "IA",
+    icon: Sparkles,
+    help: "De qual IA vieram as visitas e em quais páginas elas entraram.",
   },
   {
     href: "/onboarding",
@@ -457,7 +472,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* RODAPÉ DISCRETO E CENTRALIZADO */}
         {/* A retrospectiva é mostrada ao cliente: no desktop ela cabe inteira, sem o rodapé. */}
-        <footer className={`py-8 px-6 text-center border-t border-white/[.06] ${pathname === "/retrospectiva" ? "lg:hidden" : ""}`}>
+        <footer className={`py-8 px-6 text-center border-t border-white/[.06] ${pathname === "/retrospectiva" || pathname === "/visitas-ia" ? "lg:hidden" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <HubLogo className="mx-auto" />
           <div className="mt-1 text-[13px] text-on-surface-variant">© 2026 · Moura Digital</div>
