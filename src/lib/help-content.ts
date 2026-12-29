@@ -54,7 +54,7 @@ export const HELP = {
     anchor: "relatorio-destinatarios",
     title: "Quem recebe",
     // REVISAR
-    text: "E-mails que recebem o relatório deste site, separados por vírgula (até 5). Cada um recebe a sua cópia, sem ver os outros.",
+    text: "Pessoas que recebem o relatório de cada empresa (até 10), com nome e e-mail. Não cria usuário nem senha: é só a lista de envio. Cada uma recebe a sua cópia, sem ver as outras.",
   },
   "relatorio.enviar": {
     screen: "relatorio",

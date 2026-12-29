@@ -10,8 +10,6 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MAX_EMAILS = 5;
-const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i;
 const SEM_TABELA = "Falta rodar a migration 0015 no Supabase.";
 
 const erro = (mensagem: string, status: number) => NextResponse.json({ error: mensagem }, { status });
@@ -28,7 +26,7 @@ async function preparar(rawSiteId: string | null) {
 /** Prévia do mês fechado: o e-mail exatamente como o cliente vai receber. */
 export async function GET(request: NextRequest) {
   try {
-    const { siteId, admin, site } = await preparar(request.nextUrl.searchParams.get("siteId"));
+    const { ctx, siteId, admin, site } = await preparar(request.nextUrl.searchParams.get("siteId"));
     const mes = mesDoRelatorio();
     const [relatorio, destinos, envio] = await Promise.all([
       carregarRelatorio(admin, siteId, mes.id),
@@ -44,6 +42,7 @@ export async function GET(request: NextRequest) {
       mes: `${mes.nome} de ${mes.ano}`,
       mesId: mes.id,
       assunto: subject,
+      meuEmail: ctx.email,
       html,
       avisos: relatorio.avisos,
       temConteudo: podeEnviar(relatorio),
@@ -52,27 +51,6 @@ export async function GET(request: NextRequest) {
       enviadoEm: (envio.data?.sent_at as string | undefined) ?? null,
       faltaMigration,
     });
-  } catch (err) {
-    return authErrorResponse(err);
-  }
-}
-
-/** Salva quem recebe o relatório deste site. */
-export async function PUT(request: NextRequest) {
-  try {
-    const body = (await request.json().catch(() => ({}))) as { siteId?: string; emails?: unknown };
-    const { siteId, admin } = await preparar(body.siteId ?? null);
-    if (!Array.isArray(body.emails)) return erro("Envie a lista de e-mails.", 400);
-    const emails = [...new Set(body.emails.map((e) => String(e).trim().toLowerCase()).filter(Boolean))];
-    const invalido = emails.find((e) => !EMAIL.test(e));
-    if (invalido) return erro(`E-mail inválido: ${invalido}`, 400);
-    if (emails.length > MAX_EMAILS) return erro(`No máximo ${MAX_EMAILS} e-mails por site.`, 400);
-
-    const { error } = await admin
-      .from("report_recipients")
-      .upsert({ site_id: siteId, emails, updated_at: new Date().toISOString() }, { onConflict: "site_id" });
-    if (error) return erro(error.code === "PGRST205" ? SEM_TABELA : error.message, 500);
-    return NextResponse.json({ emails });
   } catch (err) {
     return authErrorResponse(err);
   }
