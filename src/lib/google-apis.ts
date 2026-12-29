@@ -16,6 +16,7 @@ import type {
 import { cleanPath, isBrandQuery, normalizeSitePath } from "./url-normalizer";
 import { insertAiSessions, SEM_PAGINA } from "./ai-pages";
 import { insertGscDaily } from "./gsc-daily";
+import type { EntradaRelatorio, Periodo } from "./relatorio";
 
 export const GOOGLE_OAUTH_SCOPES = [
   "https://www.googleapis.com/auth/webmasters.readonly",
@@ -1512,6 +1513,91 @@ export async function testAndSyncGoogleApis(
     gsc: gscResult,
     searchAppearanceProbe: probeResult,
   };
+}
+
+/**
+ * Páginas e contatos de um mês fechado, ao vivo (nada é gravado): o banco só guarda
+ * os últimos 28 dias desses dois. `null` = não deu para consultar (não é "zero").
+ */
+export async function consultarMesNoGoogle(
+  supabase: SupabaseClient,
+  siteId: string,
+  periodos: { atual: Periodo; anterior: Periodo; antes: Periodo }
+): Promise<Pick<EntradaRelatorio, "paginas" | "contatos">> {
+  const [config, token, site] = await Promise.all([
+    getSiteConnectionConfig(supabase, siteId),
+    getOAuthAccessTokenForSite(siteId),
+    supabase.from("sites").select("vertical_config").eq("id", siteId).single(),
+  ]);
+  if (!token) return { paginas: null, contatos: null };
+
+  const chamar = async <T>(url: string, body: Record<string, unknown>): Promise<T> => {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token.accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error(`Google respondeu ${res.status}`);
+    return (await res.json()) as T;
+  };
+
+  const paginasDe = async ({ inicio, fim }: Periodo) => {
+    const json = await chamar<GscQueryResponse>(
+      `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(config.gscSiteUrl!)}/searchAnalytics/query`,
+      { startDate: inicio, endDate: fim, dimensions: ["page"], rowLimit: 5000 }
+    );
+    return (json.rows ?? [])
+      .filter((r) => r.keys?.[0])
+      .map((r) => ({ url: r.keys![0], cliques: Math.round(r.clicks ?? 0) }));
+  };
+
+  const extras = (site.data?.vertical_config as Record<string, unknown> | undefined)?.contact_events;
+  const eventos = [
+    ...new Set([
+      ...DEFAULT_CONTACT_EVENTS,
+      ...(Array.isArray(extras) ? extras.filter((e): e is string => typeof e === "string" && !!e.trim()) : []),
+    ]),
+  ];
+  const contatosDe = async ({ inicio, fim }: Periodo) => {
+    const endpoint = `https://analyticsdata.googleapis.com/v1beta/properties/${config.ga4PropertyId}:runReport`;
+    const dateRanges = [{ startDate: inicio, endDate: fim }];
+    const [porEvento, visitas] = await Promise.all([
+      chamar<Ga4ReportResponse>(endpoint, {
+        dateRanges,
+        dimensions: [{ name: "eventName" }],
+        metrics: [{ name: "eventCount" }],
+        dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: eventos } } },
+      }),
+      chamar<Ga4ReportResponse>(endpoint, { dateRanges, metrics: [{ name: "sessions" }] }),
+    ]);
+    return {
+      eventos: (porEvento.rows ?? []).map((r) => ({
+        nome: r.dimensionValues?.[0]?.value ?? "",
+        total: Math.round(Number(r.metricValues?.[0]?.value ?? 0)),
+      })),
+      sessoes: Math.round(Number(visitas.rows?.[0]?.metricValues?.[0]?.value ?? 0)),
+    };
+  };
+
+  const semDados = (err: unknown) => {
+    console.error(`[relatorio] ${siteId}: ${err instanceof Error ? err.message : "falha"}`);
+    return null;
+  };
+  const [paginas, contatos] = await Promise.all([
+    config.gscSiteUrl
+      ? Promise.all([paginasDe(periodos.atual), paginasDe(periodos.anterior), paginasDe(periodos.antes)])
+          .then(([atual, anterior, antes]) => ({ atual, anterior, antes }))
+          .catch(semDados)
+      : null,
+    config.ga4PropertyId && /^\d{6,12}$/.test(config.ga4PropertyId)
+      ? Promise.all([contatosDe(periodos.atual), contatosDe(periodos.anterior)])
+          .then(([atual, anterior]) => ({ atual, anterior }))
+          .catch(semDados)
+      : null,
+  ]);
+  return { paginas, contatos };
 }
 
 export interface PaginaNoGoogle {

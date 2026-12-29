@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "alertas";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "alertas" | "relatorio";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -22,6 +22,7 @@ export interface HelpEntry {
 export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = [
   { id: "painel", label: "Painel", intro: "Os números principais do site, num lugar só." }, // REVISAR
   { id: "alertas", label: "Alertas", intro: "Quedas, contatos parados e conexões caídas em todos os sites (só o administrador vê)." }, // REVISAR
+  { id: "relatorio", label: "Relatório mensal", intro: "O e-mail do mês para o cliente: você revisa e envia (só o administrador vê)." }, // REVISAR
   { id: "retrospectiva", label: "Retrospectiva", intro: "O ano do site no Google, para rever e mostrar." }, // REVISAR
   { id: "ia", label: "Visitas de IA", intro: "Quem chegou pelo ChatGPT e outras IAs, e em quais páginas." }, // REVISAR
   { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
@@ -40,6 +41,35 @@ const TEXTO_ANTES_DEPOIS =
   "Compara os 28 dias antes com os 28 dias depois do marco (o dia dele fica de fora): cliques, impressões e posição média no Google, do site inteiro. Na posição, número menor é melhor. O selo Melhorou ou Piorou aparece quando os cliques mudam 15% ou mais, ou a posição anda 1 ou mais; abaixo disso é Estável. Sem selo: menos de 20 cliques nos dois períodos, ou cliques e posição em direções opostas. Mostra o que mudou depois, não prova que foi o marco: época do ano e mudanças do Google também mexem nesses números.";
 
 export const HELP = {
+  // ─── RELATÓRIO MENSAL ──────────────────────────────────────
+  "relatorio.mensal": {
+    screen: "relatorio",
+    anchor: "relatorio-mensal",
+    title: "Relatório mensal",
+    // REVISAR
+    text: "Resumo do mês que já terminou, enviado por e-mail ao cliente: cliques do Google, contatos, páginas e o que foi feito. A partir do dia 5 o Hub avisa você; o cliente só recebe quando você clica em Enviar. Os números são do mês fechado, por isso diferem dos últimos 30 dias do Painel.",
+  },
+  "relatorio.destinatarios": {
+    screen: "relatorio",
+    anchor: "relatorio-destinatarios",
+    title: "Quem recebe",
+    // REVISAR
+    text: "E-mails que recebem o relatório deste site, separados por vírgula (até 5). Cada um recebe a sua cópia, sem ver os outros.",
+  },
+  "relatorio.enviar": {
+    screen: "relatorio",
+    anchor: "relatorio-enviar",
+    title: "Enviar ao cliente",
+    // REVISAR
+    text: "Manda o e-mail da prévia para quem está na lista. Vale uma vez por mês em cada site e não dá para desfazer. O botão abre no dia 5. Antes disso, use Enviar teste para mim.",
+  },
+  "relatorio.avisos": {
+    screen: "relatorio",
+    anchor: "relatorio-avisos",
+    title: "Blocos que ficaram de fora",
+    // REVISAR
+    text: "O que não foi medido não entra no e-mail: não vira zero nem queda. Aqui está o motivo de cada bloco ausente. Só você vê esta lista.",
+  },
   // ─── VISITAS DE IA ─────────────────────────────────────────
   "ia.periodo": {
     screen: "ia",

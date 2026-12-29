@@ -25,14 +25,14 @@ const isAlert = (e: WatchEvent) => ALERT_KINDS.includes(e.kind);
 const isProblem = (e: WatchEvent) => e.kind === "caiu" || e.kind === "novo" || e.kind === "voltou" || isAlert(e);
 const cleanDomain = (d: string) => d.replace(/^https?:\/\//i, "").replace(/\/$/, "");
 /** Títulos e nomes vêm do banco: escapar sempre, como o esc_html() do WordPress. */
-const esc = (v: string) =>
+export const esc = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const sortEvents = (events: WatchEvent[]) =>
   [...events].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
 
-const SANS = "font-family:Onest,Arial,sans-serif;";
-const DISPLAY = "font-family:'Funnel Display',Arial,sans-serif;";
-const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+export const SANS = "font-family:Onest,Arial,sans-serif;";
+export const DISPLAY = "font-family:'Funnel Display',Arial,sans-serif;";
+export const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
 
 /**
  * O Gmail transforma domínio solto em link azul. Se o link já vem pronto, ele respeita a cor.
@@ -137,7 +137,8 @@ export function missingEmailEnv(): string[] {
   return ["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SECURITY_ALERT_TO"].filter((k) => !(process.env[k] || "").trim());
 }
 
-export async function sendWatchEmail(reports: SiteReport[]): Promise<void> {
+/** O wp_mail() do Hub: um transporte só, usado pelo vigia e pelo relatório mensal. */
+export async function enviarEmail(msg: { to: string | string[]; subject: string; text: string; html: string }): Promise<void> {
   const missing = missingEmailEnv();
   if (missing.length > 0) throw new Error(`Faltam variáveis de ambiente: ${missing.join(", ")}`);
   const port = Number(process.env.SMTP_PORT || 465);
@@ -151,12 +152,10 @@ export async function sendWatchEmail(reports: SiteReport[]): Promise<void> {
     connectionTimeout: 15_000,
     socketTimeout: 20_000,
   });
-  const { subject, text, html } = buildReportEmail(reports, getAppUrl("https://hub.rafaelmoura.net"));
-  await transport.sendMail({
-    from: { name: "Moura Hub", address: user },
-    to: process.env.SECURITY_ALERT_TO!.trim(),
-    subject,
-    text,
-    html,
-  });
+  await transport.sendMail({ from: { name: "Moura Hub", address: user }, ...msg });
+}
+
+export async function sendWatchEmail(reports: SiteReport[]): Promise<void> {
+  const email = buildReportEmail(reports, getAppUrl("https://hub.rafaelmoura.net"));
+  await enviarEmail({ to: (process.env.SECURITY_ALERT_TO || "").trim(), ...email });
 }

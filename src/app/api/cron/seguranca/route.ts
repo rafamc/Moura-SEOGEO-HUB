@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { rodarAlertas } from "@/lib/alerts-run";
+import { avisarRelatorio } from "@/lib/relatorio-run";
 import { defaultWatchDeps, runSecurityWatch } from "@/lib/security-watch";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sendWatchEmail } from "@/lib/watch-email";
@@ -40,8 +41,13 @@ export async function POST(request: NextRequest) {
       ...defaultWatchDeps,
       sendReport: sendWatchEmail,
     });
-    const ok = summary.failed === 0 && !summary.emailError && alerts !== null;
-    return NextResponse.json({ ok, ...summary, alerts }, { status: ok ? 200 : 500 });
+    // Do dia 5 em diante: avisa só o admin. Nada vai para cliente por aqui.
+    const relatorio = await avisarRelatorio(admin).catch((err) => {
+      console.error("[relatorio]", err);
+      return null;
+    });
+    const ok = summary.failed === 0 && !summary.emailError && alerts !== null && relatorio !== null;
+    return NextResponse.json({ ok, ...summary, alerts, relatorio }, { status: ok ? 200 : 500 });
   } catch (err) {
     console.error("[vigia]", err);
     return NextResponse.json({ error: "O vigia falhou. Veja o log do servidor." }, { status: 500 });
