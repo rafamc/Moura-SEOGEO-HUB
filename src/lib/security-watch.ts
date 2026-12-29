@@ -8,9 +8,10 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { runSecurityRefresh, type SecurityRefreshResult } from "./auditor";
+import { watchPlugins, type PluginWatchResult } from "./plugin-watch";
 import type { FindingSeverity } from "./types";
 
-export type WatchEventKind = "novo" | "voltou" | "resolvido" | "caiu" | "no_ar" | "queda" | "contato" | "conexao";
+export type WatchEventKind = "novo" | "voltou" | "resolvido" | "caiu" | "no_ar" | "queda" | "contato" | "conexao" | "conector";
 
 export interface WatchEvent {
   kind: WatchEventKind;
@@ -35,6 +36,8 @@ interface WatchRow {
 
 export interface WatchDeps {
   refresh: (supabase: SupabaseClient, siteId: string) => Promise<SecurityRefreshResult>;
+  /** Compara os plugins enviados pelo Moura Conector. */
+  plugins: (supabase: SupabaseClient, siteId: string) => Promise<PluginWatchResult>;
   sendReport: (reports: SiteReport[]) => Promise<void>;
   wait: (ms: number) => Promise<void>;
 }
@@ -42,6 +45,8 @@ export interface WatchDeps {
 export interface WatchSummary {
   sites: number;
   failed: number;
+  /** Sites em que a comparação de plugins falhou (o resto da verificação seguiu). */
+  pluginsFailed: number;
   down: number;
   events: number;
   emailSent: boolean;
@@ -107,6 +112,7 @@ export async function runSecurityWatch(supabase: SupabaseClient, deps: WatchDeps
   const memory = new Map(((stateRes.data || []) as WatchRow[]).map((r) => [r.site_id, r]));
   const reports: Array<SiteReport & { siteId: string }> = [];
   let failed = 0;
+  let pluginsFailed = 0;
   let down = 0;
   let newEvents = 0;
 
@@ -117,16 +123,36 @@ export async function runSecurityWatch(supabase: SupabaseClient, deps: WatchDeps
     if (error) throw new Error(`Erro ao salvar security_watch: ${error.message}`);
   };
 
+  const refreshTwice = async (siteId: string) => {
+    const first = await deps.refresh(supabase, siteId);
+    if (!isDown(first)) return first;
+    // Pode ser um soluço de rede: espera e confere de novo antes de avisar.
+    await deps.wait(RETRY_DELAY_MS);
+    return mergeChanges(first, await deps.refresh(supabase, siteId));
+  };
+
   const checkSite = async (site: (typeof sites)[number]) => {
     const prev = memory.get(site.id);
     let pending = prev?.pending_events ?? [];
+    // Separado da verificação do site: vale mesmo com ele fora do ar, e uma falha não derruba a outra.
+    const pluginsFailure = (err: unknown) => {
+      pluginsFailed += 1;
+      console.error(`[vigia] plugins de ${site.name}: ${err instanceof Error ? err.message : "falha"}`);
+      return null;
+    };
+    const [plugins, home] = await Promise.all([
+      deps.plugins(supabase, site.id).catch(pluginsFailure),
+      refreshTwice(site.id).then(
+        (result) => ({ result }),
+        (error: unknown) => ({ error })
+      ),
+    ]);
+    pending = [...pending, ...(plugins?.events ?? [])];
+    newEvents += plugins?.events.length ?? 0;
+    let saved = false;
     try {
-      let result = await deps.refresh(supabase, site.id);
-      if (isDown(result)) {
-        // Pode ser um soluço de rede: espera e confere de novo antes de avisar.
-        await deps.wait(RETRY_DELAY_MS);
-        result = mergeChanges(result, await deps.refresh(supabase, site.id));
-      }
+      if ("error" in home) throw home.error;
+      const result = home.result;
       const events = buildEvents(result, {
         firstRun: !prev?.last_complete_at,
         downSince: prev?.down_since ?? null,
@@ -143,13 +169,20 @@ export async function runSecurityWatch(supabase: SupabaseClient, deps: WatchDeps
         last_error: null,
         pending_events: pending,
       });
+      saved = true;
     } catch (err) {
       // Um site com problema não pode impedir os outros.
       failed += 1;
       const message = err instanceof Error ? err.message : "Falha desconhecida";
       console.error(`[vigia] ${site.name}: ${message}`);
-      await save({ site_id: site.id, last_run_at: new Date().toISOString(), last_error: message }).catch(() => {});
+      const row = { site_id: site.id, last_run_at: new Date().toISOString(), last_error: message, pending_events: pending };
+      saved = await save(row).then(
+        () => true,
+        () => false
+      );
     }
+    // Só marca "já avisei" com o aviso guardado na fila.
+    if (saved && plugins) await plugins.commit().catch(pluginsFailure);
     if (pending.length > 0) {
       reports.push({ siteId: site.id, siteName: site.name, domain: site.domain, events: pending });
     }
@@ -182,10 +215,11 @@ export async function runSecurityWatch(supabase: SupabaseClient, deps: WatchDeps
     }
   }
 
-  return { sites: sites.length, failed, down, events: newEvents, emailSent, emailError };
+  return { sites: sites.length, failed, pluginsFailed, down, events: newEvents, emailSent, emailError };
 }
 
 export const defaultWatchDeps: Omit<WatchDeps, "sendReport"> = {
   refresh: runSecurityRefresh,
+  plugins: watchPlugins,
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };

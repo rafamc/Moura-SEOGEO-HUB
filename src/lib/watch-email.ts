@@ -16,13 +16,14 @@ const KIND_LABEL: Record<WatchEventKind, string> = {
   queda: "Queda de cliques",
   contato: "Contato parado",
   conexao: "Conexão caída",
+  conector: "Conector parado",
 };
-const KIND_ORDER: WatchEventKind[] = ["caiu", "conexao", "queda", "contato", "novo", "voltou", "no_ar", "resolvido"];
+const KIND_ORDER: WatchEventKind[] = ["caiu", "conexao", "queda", "contato", "novo", "voltou", "conector", "no_ar", "resolvido"];
 const SEVERITY_LABEL = { critico: "crítico", alto: "alto", medio: "médio", baixo: "baixo" } as const;
 
 const ALERT_KINDS: WatchEventKind[] = ["queda", "contato", "conexao"];
 const isAlert = (e: WatchEvent) => ALERT_KINDS.includes(e.kind);
-const isProblem = (e: WatchEvent) => e.kind === "caiu" || e.kind === "novo" || e.kind === "voltou" || isAlert(e);
+const isProblem = (e: WatchEvent) => e.kind === "caiu" || e.kind === "novo" || e.kind === "voltou" || e.kind === "conector" || isAlert(e);
 const cleanDomain = (d: string) => d.replace(/^https?:\/\//i, "").replace(/\/$/, "");
 /** Títulos e nomes vêm do banco: escapar sempre, como o esc_html() do WordPress. */
 export const esc = (v: string) =>
@@ -87,7 +88,7 @@ ${reports.map(siteBlock).join("\n")}
 <tr><td style="padding:8px 28px 28px 28px;"><table ${TABLE}><tr><td bgcolor="#FF8A65" style="background-color:#FF8A65;border-radius:999px;">
 <a href="${esc(appUrl)}${hasAlert ? "/alertas" : "/seguranca"}" style="display:inline-block;padding:13px 26px;${SANS}font-size:14px;color:#14112B;text-decoration:none;">${hasAlert ? "Ver os alertas" : hasProblem ? "Ver como corrigir" : "Abrir a Segurança"}</a>
 </td></tr></table></td></tr>
-<tr><td style="padding:20px 28px 28px 28px;border-top:1px solid #2A2547;${SANS}font-size:12px;line-height:1.5;color:#B9B3D1;">Esta é uma verificação básica, feita de fora do site. Não é garantia de site seguro.</td></tr>
+<tr><td style="padding:20px 28px 28px 28px;border-top:1px solid #2A2547;${SANS}font-size:12px;line-height:1.5;color:#B9B3D1;">Esta é uma verificação básica. Não encontrar falha conhecida não é garantia de site seguro.</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -127,7 +128,7 @@ export function buildReportEmail(reports: SiteReport[], appUrl: string, now = ne
     "O que mudou desde o último aviso:",
     ...blocks,
     `Ver detalhes: ${appUrl}${all.some(isAlert) ? "/alertas" : "/seguranca"}`,
-    "Esta é uma verificação básica, feita de fora do site. Não é garantia de site seguro.",
+    "Esta é uma verificação básica. Não encontrar falha conhecida não é garantia de site seguro.",
   ].join("\n\n");
   return { subject, text, html: buildHtml(reports, appUrl, now) };
 }

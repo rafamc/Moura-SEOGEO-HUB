@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       console.error("[relatorio]", err);
       return null;
     });
-    const ok = summary.failed === 0 && !summary.emailError && alerts !== null && relatorio !== null;
+    const ok = summary.failed === 0 && summary.pluginsFailed === 0 && !summary.emailError && alerts !== null && relatorio !== null;
     return NextResponse.json({ ok, ...summary, alerts, relatorio }, { status: ok ? 200 : 500 });
   } catch (err) {
     console.error("[vigia]", err);

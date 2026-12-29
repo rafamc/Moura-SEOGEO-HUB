@@ -118,6 +118,9 @@ export async function getVulnerabilities(
   const result = new Map<string, VulnRecord>();
   const updates: CacheRow[] = [];
 
+  // Base fora do ar: desiste depois de algumas falhas seguidas, em vez de esperar item por item.
+  let failuresInARow = 0;
+
   const check = async ({ kind, slug }: { kind: VulnKind; slug: string }) => {
     const key = vulnKey(kind, slug);
     const cached = cache.get(key);
@@ -131,6 +134,7 @@ export async function getVulnerabilities(
       return;
     }
     try {
+      if (failuresInARow >= PARALLEL) throw new Error("base fora do ar, não consultada");
       const res = await fetcher(`${API}/${kind}/${encodeURIComponent(slug)}/`, {
         headers: {
           "User-Agent": "Mozilla/5.0 (compatible; PluginVersionCheck/1.0)",
@@ -143,6 +147,7 @@ export async function getVulnerabilities(
       if (res.status === 304 && cached) {
         updates.push({ ...cached, checked_at: checkedAt });
         result.set(key, fromCache(true));
+        failuresInARow = 0;
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -156,7 +161,9 @@ export async function getVulnerabilities(
         checked_at: checkedAt,
       });
       result.set(key, { ...parsed, fresh: true });
+      failuresInARow = 0;
     } catch (err) {
+      failuresInARow += 1;
       console.error(`[falhas] ${key}: ${err instanceof Error ? err.message : "erro"}`);
       if (cached) result.set(key, fromCache(false));
     }

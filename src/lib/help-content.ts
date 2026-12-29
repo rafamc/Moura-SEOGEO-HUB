@@ -1123,7 +1123,7 @@ export const HELP = {
     anchor: "seguranca-vigia",
     title: "Vigia diário",
     // REVISAR
-    text: "O Hub roda esta verificação básica sozinho, uma vez por dia, às 6h, e manda um e-mail ao administrador só quando algo muda: alerta novo, alerta que voltou, alerta resolvido, site que saiu do ar ou voltou. A primeira verificação de cada site só registra a situação atual (e avisa se ele já estiver fora do ar). Como roda uma vez por dia, uma queda curta no meio do dia pode passar despercebida.",
+    text: "O Hub roda esta verificação básica sozinho, uma vez por dia, às 6h, e manda um e-mail ao administrador só quando algo muda: alerta novo, alerta que voltou, alerta resolvido, site que saiu do ar ou voltou. A primeira verificação de cada site só registra a situação atual (e avisa se ele já estiver fora do ar). Em sites com o Moura Conector, também compara os plugins com a base de falhas conhecidas; a primeira comparação só registra. Se nenhuma lista chegar por 7 dias, avisa uma vez que o conector parou. Como roda uma vez por dia, uma queda curta no meio do dia pode passar despercebida.",
   },
   "seguranca.conector": {
     screen: "seguranca",

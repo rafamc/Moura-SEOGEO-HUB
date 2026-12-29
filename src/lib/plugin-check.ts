@@ -74,6 +74,10 @@ const stableIdFor = (domain: string, kind: VulnKind, slug: string) =>
 
 const titlePrefix = (item: InventoryItem) => `${item.name} ${item.version} tem falha conhecida`;
 
+/** O título do alerta diz "atualize para..."; no aviso de resolvido isso confundiria. */
+const resolvedTitle = (title: string) =>
+  title.replace(/^(.*) (\S+) tem falha conhecida: .*$/, "$1 não tem mais a falha avisada na versão $2");
+
 function buildFinding(domain: string, item: InventoryItem, all: Vulnerability[]): PluginFinding | null {
   const version = item.version!;
   const hits = all.filter((v) => isAffected(version, v));
@@ -244,7 +248,7 @@ export async function runPluginCheck(
       .eq("site_id", siteId)
       .in("stable_id", toResolve.map((r) => r.stable_id));
     if (error) throw new Error(`Erro ao fechar alertas de plugins: ${error.message}`);
-    changes.resolved = toResolve.map((r) => ({ stableId: r.stable_id, title: r.title, severity: r.severity }));
+    changes.resolved = toResolve.map((r) => ({ stableId: r.stable_id, title: resolvedTitle(r.title), severity: r.severity }));
   }
 
   return {
