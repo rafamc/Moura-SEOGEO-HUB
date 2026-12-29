@@ -29,6 +29,13 @@ const SANS = "font-family:Onest,Arial,sans-serif;";
 const DISPLAY = "font-family:'Funnel Display',Arial,sans-serif;";
 const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
 
+/**
+ * O Gmail transforma domínio solto em link azul. Se o link já vem pronto, ele respeita a cor.
+ */
+const domainLink = (domain: string, label: string, color: string) =>
+  `<a href="https://${esc(cleanDomain(domain))}" style="color:${color};text-decoration:none;">${esc(label)}</a>`;
+const looksLikeDomain = (v: string) => /^[^\s]+\.[a-z]{2,}$/i.test(v.trim());
+
 function eventRow(e: WatchEvent, last: boolean): string {
   const problem = isProblem(e);
   const colors = problem
@@ -49,8 +56,8 @@ function siteBlock(r: SiteReport): string {
   return `<tr><td style="padding:0 28px 18px 28px;">
 <table ${TABLE} width="100%" bgcolor="#14112B" style="background-color:#14112B;border:1px solid #2A2547;border-radius:16px;">
 <tr><td style="padding:20px 24px 14px 24px;border-bottom:1px solid #2A2547;">
-<div style="${DISPLAY}font-size:16px;color:#FBF7F1;">${esc(r.siteName)}</div>
-<div style="${SANS}font-size:13px;color:#B9B3D1;padding-top:2px;">${esc(cleanDomain(r.domain))}</div>
+<div style="${DISPLAY}font-size:16px;color:#FBF7F1;">${looksLikeDomain(r.siteName) ? domainLink(r.domain, r.siteName, "#FBF7F1") : esc(r.siteName)}</div>
+<div style="${SANS}font-size:13px;color:#B9B3D1;padding-top:2px;">${domainLink(r.domain, cleanDomain(r.domain), "#B9B3D1")}</div>
 </td></tr>
 ${events.map((e, i) => eventRow(e, i === events.length - 1)).join("\n")}
 </table></td></tr>`;
