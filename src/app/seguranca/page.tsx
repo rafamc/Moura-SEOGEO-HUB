@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, Check, ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
@@ -239,6 +240,11 @@ export default function SegurancaPage() {
             </span>
             <HelpTooltip helpKey="seguranca.plataforma" align="left" />
           </>
+        )}
+        {isAdmin && platform?.platforms.includes("wordpress") && (
+          <Link href="/seguranca/conector" className="ml-2 text-positive underline underline-offset-2 hover:text-on-surface">
+            Moura Conector
+          </Link>
         )}
       </div>
 

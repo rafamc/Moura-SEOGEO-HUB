@@ -496,7 +496,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* RODAPÉ DISCRETO E CENTRALIZADO */}
         {/* A retrospectiva é mostrada ao cliente: no desktop ela cabe inteira, sem o rodapé. */}
-        <footer className={`py-8 px-6 text-center border-t border-white/[.06] ${pathname === "/retrospectiva" || pathname === "/visitas-ia" || pathname === "/alertas" || pathname === "/relatorio" ? "lg:hidden" : ""}`}>
+        <footer className={`py-8 px-6 text-center border-t border-white/[.06] ${pathname === "/retrospectiva" || pathname === "/visitas-ia" || pathname === "/alertas" || pathname === "/relatorio" || pathname === "/seguranca/conector" ? "lg:hidden" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <HubLogo className="mx-auto" />
           <div className="mt-1 text-[13px] text-on-surface-variant">© 2026 · Moura Digital</div>

@@ -35,7 +35,7 @@ function dateAndClock(d: Date): string {
   return `${d.toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" })}, ${clock(d)}`;
 }
 
-function friendly(d: Date, now: Date): string {
+export function friendly(d: Date, now: Date): string {
   const days = daysBetween(d, now);
   if (days <= 0) return `hoje, ${clock(d)}`;
   if (days === 1) return `ontem, ${clock(d)}`;

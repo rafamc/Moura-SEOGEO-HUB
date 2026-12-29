@@ -997,6 +997,20 @@ export const HELP = {
     // REVISAR
     text: "O Hub roda esta verificação básica sozinho, uma vez por dia, às 6h, e manda um e-mail ao administrador só quando algo muda: alerta novo, alerta que voltou, alerta resolvido, site que saiu do ar ou voltou. A primeira verificação de cada site só registra a situação atual (e avisa se ele já estiver fora do ar). Como roda uma vez por dia, uma queda curta no meio do dia pode passar despercebida.",
   },
+  "seguranca.conector": {
+    screen: "seguranca",
+    anchor: "seguranca-conector",
+    title: "Moura Conector",
+    // REVISAR
+    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. Com essa lista o Hub poderá comparar as versões com uma base pública de falhas conhecidas. Ele só envia: não recebe comandos, não pede senha de administrador e não altera nada no site. Só o administrador vê esta tela.",
+  },
+  "seguranca.conector-chave": {
+    screen: "seguranca",
+    anchor: "seguranca-conector-chave",
+    title: "Chave do conector",
+    // REVISAR
+    text: "Cada site tem a sua chave, que só serve para enviar a lista daquele site. Ela aparece uma única vez, porque o Hub guarda só uma impressão digital dela, como o WordPress faz com as senhas. Perdeu? Gere outra: a anterior para de funcionar na hora. Revogar bloqueia novos envios e não apaga a última lista.",
+  },
   "seguranca.atualizar": {
     screen: "seguranca",
     anchor: "seguranca-atualizar",
