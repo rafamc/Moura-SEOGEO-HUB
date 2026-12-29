@@ -138,7 +138,8 @@ const SCORE_PENALTIES: Record<FindingSeverity, number> = {
 const SCORE_FORMULA_LABEL =
   "Base 100 por pilar (SEO, GEO, Conversão) − achados ativos únicos: Crítico -20, Alto -10, Médio -5, Baixo -2 (piso 0).";
 
-const AI_CRAWLERS = ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"];
+/** OAI-SearchBot é o robô da busca do ChatGPT; o GPTBot só coleta para treinamento. */
+const AI_CRAWLERS = ["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Google-Extended"];
 
 const EXCLUDED_URL_REGEX =
   /\.(jpg|jpeg|png|gif|webp|svg|ico|pdf|zip|rar|mp4|mp3|css|js|xml|json|woff2?|ttf)(\?|$)|\/(wp-content|wp-admin|wp-includes|wp-json|feed|comments|cart|carrinho|checkout|finalizar-compra|minha-conta|my-account|wp-login|tag|author|page\/\d+)/i;
@@ -216,7 +217,7 @@ async function fetchUrl(
  * has a root block (`Disallow: /`) inside its own User-agent section
  * (without false positives from other sections).
  */
-function findBlockedAiBots(robotsTxt: string): string[] {
+export function findBlockedAiBots(robotsTxt: string, bots: readonly string[] = AI_CRAWLERS): string[] {
   const lines = robotsTxt.split(/\r?\n/);
   const rulesByAgent = new Map<string, { allowRoot: boolean; disallowRoot: boolean }>();
   let currentAgents: string[] = [];
@@ -254,7 +255,7 @@ function findBlockedAiBots(robotsTxt: string): string[] {
   const wildcard = rulesByAgent.get("*");
   const blocked: string[] = [];
 
-  for (const bot of AI_CRAWLERS) {
+  for (const bot of bots) {
     const specific = rulesByAgent.get(bot.toLowerCase());
     if (specific) {
       if (specific.disallowRoot && !specific.allowRoot) blocked.push(bot);

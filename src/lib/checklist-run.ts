@@ -1,6 +1,8 @@
 /** Checklist (só servidor): junta a visita ao site, o Conector, o GA4, o Search Console e o que foi confirmado. */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { avaliarAutomaticos, avaliarEntrega, avaliarLocal, avaliarManuais, avaliarQualidade, CHAVE_MEDICAO_DESDE, dispensarLocal, siteSemLocal, type ItemAuto, type ItemManual, type LinhaSalva } from "./checklist";
+import { lerAeo } from "./aeo";
+import { findBlockedAiBots } from "./auditor";
+import { avaliarAeo, avaliarAutomaticos, avaliarEntrega, avaliarLocal, avaliarManuais, avaliarQualidade, CHAVE_MEDICAO_DESDE, dispensarLocal, siteSemLocal, type ItemAuto, type ItemManual, type LinhaSalva } from "./checklist";
 import { consultarSinaisGa4, getGoogleConnectionStatus, getSiteConnectionConfig } from "./google-apis";
 import { lerLocal } from "./local-presence";
 import { lerQualidade } from "./page-quality";
@@ -72,6 +74,9 @@ async function wordpressAtual(): Promise<string | null> {
   }
 }
 
+/** Os que levam a página para uma resposta com link. Robôs que só coletam para treinamento ficam de fora. */
+const ROBOS_DE_BUSCA = ["Googlebot", "Bingbot", "OAI-SearchBot", "PerplexityBot", "Claude-SearchBot"];
+
 /** Tudo o que se descobre visitando o site, como um visitante faria. */
 async function visitarSite(domain: string) {
   const base = new URL(/^https?:\/\//i.test(domain) ? domain : `https://${domain}/`);
@@ -88,9 +93,13 @@ async function visitarSite(domain: string) {
   const inconclusivo = !inexistente || inexistente.status === 200 || exemplos.some((p) => !p);
   const abertos = EXEMPLOS.filter((caminho, i) => exemplos[i]?.status === 200 && exemplos[i]!.caminho.endsWith(caminho));
 
-  const [qualidade, local] = homeOk
-    ? await Promise.all([lerQualidade(homeOk.html, homeOk.url), lerLocal(homeOk.html, homeOk.url, abrir)])
-    : [null, null];
+  const [qualidade, local, aeo] = homeOk
+    ? await Promise.all([
+        lerQualidade(homeOk.html, homeOk.url),
+        lerLocal(homeOk.html, homeOk.url, abrir),
+        lerAeo(homeOk.html, homeOk.url, abrir, (robotsTxt) => findBlockedAiBots(robotsTxt, ROBOS_DE_BUSCA)),
+      ])
+    : [null, null, null];
 
   return {
     tagNaHome: homeOk ? TAG_GOOGLE.test(homeOk.html) : null,
@@ -102,6 +111,7 @@ async function visitarSite(domain: string) {
     exemplos: inconclusivo ? null : abertos,
     qualidade,
     local,
+    aeo,
   };
 }
 
@@ -150,6 +160,7 @@ export async function carregarChecklist(admin: SupabaseClient, siteId: string): 
       ),
       ...avaliarQualidade(visita.qualidade),
       ...avaliarLocal(visita.local),
+      ...avaliarAeo(visita.aeo),
     ], linhas),
     manuais: dispensarLocal(avaliarManuais(linhas, hoje), linhas),
     semLocal: siteSemLocal(linhas),

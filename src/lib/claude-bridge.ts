@@ -129,7 +129,7 @@ function buildVerificationHint(
     return `Abrir ${fullUrl} no navegador ou executar curl -s "${fullUrl}?_chk=1" e conferir quais páginas estão listadas em destaque.`;
   }
   if (hay.includes("/robots.txt") || cat.includes("crawler")) {
-    return `Executar curl -s "${fullUrl}?_chk=1" e conferir as regras User-agent/Disallow para GPTBot, ClaudeBot, PerplexityBot e Google-Extended.`;
+    return `Executar curl -s "${fullUrl}?_chk=1" e conferir as regras User-agent/Disallow para GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot e Google-Extended.`;
   }
   if (hay.includes("sitemap") || cat.includes("indexa")) {
     return `Abrir ${fullUrl} (ou executar curl -s "${fullUrl}?_chk=1") e verificar os sub-sitemaps listados, checando se attachment-sitemap.xml ainda aparece.`;

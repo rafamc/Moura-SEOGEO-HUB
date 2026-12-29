@@ -1,7 +1,7 @@
 import { compareVersions } from "./version-compare";
 
 /**
- * Checklist (medição e contatos; entrega do WordPress; qualidade da página; presença local): os itens e a regra de cada estado, sem banco e sem rede.
+ * Checklist (medição e contatos; entrega do WordPress; qualidade da página; presença local; AEO): os itens e a regra de cada estado, sem banco e sem rede.
  * Regra da casa: sem dado = "não deu para conferir", nunca reprovado.
  */
 
@@ -14,7 +14,7 @@ export const CHAVE_SEM_LOCAL = "sem_local";
 export type Estado = "ok" | "pendente" | "sem_dado" | "na";
 
 /** Cada grupo é uma aba da tela. */
-export const GRUPOS = { medicao: "Medição e contatos", entrega: "Entrega do WordPress", qualidade: "Qualidade da página", local: "Presença local" } as const;
+export const GRUPOS = { medicao: "Medição e contatos", entrega: "Entrega do WordPress", qualidade: "Qualidade da página", local: "Presença local", aeo: "AEO: respostas" } as const;
 export type Grupo = keyof typeof GRUPOS;
 
 export const ITENS_MANUAIS = [
@@ -44,6 +44,11 @@ export const ITENS_MANUAIS = [
   { id: "avaliacoes", grupo: "local", rotulo: "Avaliações respondidas", help: "checklist.avaliacoes" },
   { id: "perfil_fotos", grupo: "local", rotulo: "Fotos recentes e reais no perfil", help: "checklist.perfilFotos" },
   { id: "perfil_duplicado", grupo: "local", rotulo: "Nenhum perfil duplicado ou antigo no Maps", help: "checklist.perfilDuplicado" },
+  { id: "aeo_servicos", grupo: "aeo", rotulo: "Cada serviço diz logo no início o que é e para quem", help: "checklist.aeoServicos" },
+  { id: "aeo_duvidas", grupo: "aeo", rotulo: "Dúvidas reais dos clientes respondidas no site", help: "checklist.aeoDuvidas" },
+  { id: "aeo_fatos", grupo: "aeo", rotulo: "Números e afirmações com fonte ou prova", help: "checklist.aeoFatos" },
+  { id: "aeo_sobre", grupo: "aeo", rotulo: "Página Sobre mostra quem é e por que confiar", help: "checklist.aeoSobre" },
+  { id: "aeo_teste", grupo: "aeo", rotulo: "Perguntei às IAs e anotei se o cliente aparece", help: "checklist.aeoTeste" },
 ] as const;
 
 export const ITENS_AUTO = {
@@ -67,6 +72,12 @@ export const ITENS_AUTO = {
   endereco_visivel: { grupo: "local", rotulo: "Endereço escrito no site", help: "checklist.enderecoVisivel" },
   mapa: { grupo: "local", rotulo: 'Mapa ou link "Como chegar"', help: "checklist.mapa" },
   endereco_dados: { grupo: "local", rotulo: "Endereço e horário nos dados para o Google", help: "checklist.enderecoDados" },
+  aeo_robos: { grupo: "aeo", rotulo: "Buscas com IA podem ler o site", help: "checklist.aeoRobos" },
+  aeo_perguntas: { grupo: "aeo", rotulo: "Páginas com perguntas nos subtítulos", help: "checklist.aeoPerguntas" },
+  aeo_respostas: { grupo: "aeo", rotulo: "Resposta curta logo abaixo da pergunta", help: "checklist.aeoRespostas" },
+  aeo_autoria: { grupo: "aeo", rotulo: "Artigos com autor e data à vista", help: "checklist.aeoAutoria" },
+  aeo_faq: { grupo: "aeo", rotulo: "FAQ do código igual ao da página", help: "checklist.aeoFaq" },
+  aeo_empresa: { grupo: "aeo", rotulo: "Cadastro da empresa nos dados para o Google", help: "checklist.aeoEmpresa" },
 } as const;
 
 export type IdAuto = keyof typeof ITENS_AUTO;
@@ -393,6 +404,102 @@ export function avaliarLocal(s: SinaisLocal | null): ItemAuto[] {
     conferir("mapa", s.temMapa, "Mapa ou link de rota encontrado.", "Não encontrei mapa na página inicial nem na de contato."),
     conferir("endereco_dados", !faltaNosDados, "Endereço e horário preenchidos.", `Falta ${faltaNosDados}.`),
   ];
+}
+
+/** Página inicial, até cinco páginas ligadas a ela e os três artigos mais novos. */
+export interface SinaisAeo {
+  /** null = não deu para ler o robots.txt. */
+  robosBloqueados: string[] | null;
+  naoAbriram: number;
+  /** O que falta no cadastro da empresa. null = nenhum cadastro na página inicial. */
+  empresa: string[] | null;
+  paginas: {
+    caminho: string;
+    artigo: boolean;
+    /** palavras = tamanho do primeiro trecho abaixo da pergunta; 0 = nenhum texto antes do próximo título. */
+    perguntas: { texto: string; palavras: number }[];
+    autorVisivel: boolean;
+    dataVisivel: boolean;
+    /** Perguntas do FAQ nos dados para o Google e as que o visitante não vê. */
+    faq: { total: number; foraDoTexto: string[] };
+  }[];
+}
+
+/**
+ * TODO (Rafael): regra de negócio. Hoje a resposta é curta quando o primeiro trecho tem até 80 palavras,
+ * e o item fica certo quando 8 em cada 10 respostas passam. Limite menor cobra textos mais diretos;
+ * maior aceita explicações longas, mais difíceis de citar.
+ */
+export const LIMITE_RESPOSTA = 80;
+export function estadoDasRespostas(palavras: number[]): Estado {
+  if (palavras.length === 0) return "sem_dado";
+  const curtas = palavras.filter((n) => n > 0 && n <= LIMITE_RESPOSTA).length;
+  return curtas / palavras.length >= 0.8 ? "ok" : "pendente";
+}
+
+const listar = (itens: string[], max = 3) =>
+  itens.slice(0, max).join(", ") + (itens.length > max ? ` e mais ${itens.length - max}` : "");
+const encurtar = (texto: string) => (texto.length > 50 ? `${texto.slice(0, 47).trimEnd()}...` : texto);
+
+/** null = a página inicial não abriu. */
+export function avaliarAeo(s: SinaisAeo | null): ItemAuto[] {
+  const item = (id: IdAuto, estado: Estado, detalhe: string): ItemAuto => ({ id, estado, detalhe });
+  if (!s) {
+    return (["aeo_robos", "aeo_perguntas", "aeo_respostas", "aeo_autoria", "aeo_faq", "aeo_empresa"] as const).map((id) =>
+      item(id, "sem_dado", "Não deu para abrir o site agora.")
+    );
+  }
+
+  let robos: ItemAuto;
+  if (!s.robosBloqueados) robos = item("aeo_robos", "sem_dado", "Não deu para ler o robots.txt agora.");
+  else if (s.robosBloqueados.length > 0) robos = item("aeo_robos", "pendente", `O robots.txt bloqueia: ${s.robosBloqueados.join(", ")}.`);
+  else robos = item("aeo_robos", "ok", "Nenhum robô de busca bloqueado no robots.txt.");
+
+  const semPergunta = s.paginas.filter((p) => p.perguntas.length === 0);
+  const comPergunta = s.paginas.length - semPergunta.length;
+  const naoAbriram = s.naoAbriram > 0 ? ` ${s.naoAbriram} não abriram agora.` : "";
+  // Nem toda página pede pergunta (portfólio, por exemplo): metade já basta.
+  const perguntas =
+    comPergunta * 2 >= s.paginas.length
+      ? item("aeo_perguntas", "ok", `${comPergunta} de ${s.paginas.length} páginas lidas.${naoAbriram}`)
+      : item("aeo_perguntas", "pendente", `${comPergunta} de ${s.paginas.length} páginas lidas. Sem: ${listar(semPergunta.map((p) => p.caminho))}.${naoAbriram}`);
+
+  const todas = s.paginas.flatMap((p) => p.perguntas.map((q) => ({ ...q, caminho: p.caminho })));
+  const longas = todas.filter((q) => q.palavras === 0 || q.palavras > LIMITE_RESPOSTA);
+  const estadoRespostas = estadoDasRespostas(todas.map((q) => q.palavras));
+  let respostas: ItemAuto;
+  if (estadoRespostas === "sem_dado") respostas = item("aeo_respostas", "sem_dado", "Nenhuma pergunta encontrada para avaliar.");
+  else {
+    const exemplo = longas[0] && ` Rever: “${encurtar(longas[0].texto)}” em ${longas[0].caminho}.`;
+    respostas = item("aeo_respostas", estadoRespostas, `${todas.length - longas.length} de ${todas.length} respostas curtas.${exemplo ?? ""}`);
+  }
+
+  const artigos = s.paginas.filter((p) => p.artigo);
+  const semAutoria = artigos.filter((p) => !p.autorVisivel || !p.dataVisivel);
+  let autoria: ItemAuto;
+  if (artigos.length === 0) {
+    autoria = s.naoAbriram > 0 ? item("aeo_autoria", "sem_dado", "Os artigos não abriram agora.") : item("aeo_autoria", "na", "Nenhum artigo encontrado no site.");
+  } else if (semAutoria.length > 0) {
+    const { autorVisivel, dataVisivel, caminho } = semAutoria[0];
+    const falta = [!autorVisivel && "autor", !dataVisivel && "data"].filter(Boolean).join(" e ");
+    autoria = item("aeo_autoria", "pendente", `${semAutoria.length} de ${artigos.length} artigos. Falta ${falta} em ${caminho}.`);
+  } else autoria = item("aeo_autoria", "ok", `${artigos.length} artigo(s) mais novo(s) conferido(s).`);
+
+  const totalFaq = s.paginas.reduce((soma, p) => soma + p.faq.total, 0);
+  const escondido = s.paginas.filter((p) => p.faq.foraDoTexto.length > 0);
+  const foraDoTexto = escondido.reduce((soma, p) => soma + p.faq.foraDoTexto.length, 0);
+  let faq: ItemAuto;
+  if (totalFaq === 0) faq = item("aeo_faq", "na", "Nenhuma página lida usa FAQ no código. É opcional.");
+  else if (foraDoTexto > 0) {
+    faq = item("aeo_faq", "pendente", `${foraDoTexto} de ${totalFaq} perguntas o visitante não vê igual: ${listar(escondido.map((p) => p.caminho), 2)}.`);
+  } else faq = item("aeo_faq", "ok", `${totalFaq} perguntas conferidas.`);
+
+  let empresa: ItemAuto;
+  if (!s.empresa) empresa = item("aeo_empresa", "pendente", "A página inicial não diz de quem é o site.");
+  else if (s.empresa.length > 0) empresa = item("aeo_empresa", "pendente", `Falta: ${s.empresa.join(" e ")}.`);
+  else empresa = item("aeo_empresa", "ok", "Nome, imagem e perfis oficiais preenchidos.");
+
+  return [robos, perguntas, respostas, autoria, faq, empresa];
 }
 
 /** Só a presença local aceita "não se aplica" nos itens automáticos. */
