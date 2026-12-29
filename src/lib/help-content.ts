@@ -198,6 +198,27 @@ export const HELP = {
     // REVISAR
     text: "Funcionando: o Google respondeu com a sua escolha. Não respondeu: a escolha foi gravada, mas a leitura falhou. Não conectado: nada foi escolhido.",
   },
+  "setup.escolher-falta": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Escolher agora",
+    // REVISAR
+    text: "Volta para a escolha dos dados, com o que você já marcou. Escolha o que falta e salve de novo.",
+  },
+  "setup.tentar-conferir": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Voltar e tentar de novo",
+    // REVISAR
+    text: "Volta para a escolha dos dados com a sua marcação. Ao salvar, o Hub pergunta ao Google outra vez.",
+  },
+  "setup.painel-sem-dados": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Ir para o painel assim mesmo",
+    // REVISAR
+    text: "Encerra o passo a passo sem a confirmação. O painel fica sem esses dados até o Google responder.",
+  },
   "setup.ir-painel": {
     screen: "onboarding",
     anchor: "setup-inicial",

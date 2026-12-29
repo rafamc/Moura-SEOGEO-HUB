@@ -21,6 +21,7 @@ export type Picker =
 export type ResultStatus = "funcionando" | "sem_resposta" | "nao_escolhido";
 
 export interface ResultRow {
+  id: "ga4" | "gsc";
   name: string;
   choice: string | null;
   status: ResultStatus;
@@ -119,13 +120,54 @@ export function buildResultRows(
   gsc: { choice: string | null },
   check: GoogleTestResult | null
 ): ResultRow[] {
-  const row = (name: string, choice: string | null, ok: boolean | undefined): ResultRow => ({
+  const row = (id: ResultRow["id"], name: string, choice: string | null, ok: boolean | undefined): ResultRow => ({
+    id,
     name,
     choice,
     status: !choice ? "nao_escolhido" : ok ? "funcionando" : "sem_resposta",
   });
   return [
-    row("Visitas e contatos", ga4.choice, check?.ga4.ok),
-    row("Aparição na busca", gsc.choice, check?.gsc.ok),
+    row("ga4", "Visitas e contatos", ga4.choice, check?.ga4.ok),
+    row("gsc", "Aparição na busca", gsc.choice, check?.gsc.ok),
   ];
+}
+
+/** Tela 4: quanto do que foi salvo o Google confirmou. */
+export type DoneKind = "tudo" | "parte" | "nada";
+
+export function doneKind(rows: ResultRow[]): DoneKind {
+  // TODO(Rafael): ajuste quando a tela pode comemorar, se quiser (3 a 8 linhas).
+  // Hoje: "tudo" só com os DOIS confirmados; "parte" com um; "nada" sem nenhum.
+  // Ideia: quem só quer visitas (não usa Search Console) já poderia ver "Pronto"?
+  const working = rows.filter((r) => r.status === "funcionando").length;
+  if (working === 0) return "nada";
+  return working === rows.length ? "tudo" : "parte";
+}
+
+const SHOWS: Record<ResultRow["id"], string> = {
+  ga4: "visitas e contatos",
+  gsc: "a aparição na busca",
+};
+
+const MISSING: Record<ResultRow["id"], { nao_escolhido: string; sem_resposta: string }> = {
+  ga4: {
+    nao_escolhido: "Visitas e contatos ficam sem dados até você conectar.",
+    sem_resposta: "Visitas e contatos foram salvos, mas o Google não confirmou a leitura.",
+  },
+  gsc: {
+    nao_escolhido: "A aparição na busca fica sem dados até você conectar.",
+    sem_resposta: "A aparição na busca foi salva, mas o Google não confirmou a leitura.",
+  },
+};
+
+/** Frase debaixo do título da tela 4. Nunca promete o que o Google não confirmou. */
+export function doneText(rows: ResultRow[], host: string): string {
+  const kind = doneKind(rows);
+  if (kind === "tudo") return `O Google confirmou a leitura dos dados de ${host}.`;
+  if (kind === "nada") {
+    return "Salvamos a sua escolha, mas o Google não respondeu. Por enquanto o painel não mostra esses dados.";
+  }
+  const shows = rows.filter((r) => r.status === "funcionando").map((r) => `O painel já pode mostrar ${SHOWS[r.id]}.`);
+  const missing = rows.flatMap((r) => (r.status === "funcionando" ? [] : [MISSING[r.id][r.status]]));
+  return [...shows, ...missing].join(" ");
 }

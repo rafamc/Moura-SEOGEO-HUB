@@ -1,19 +1,13 @@
 "use client";
 
-import { ArrowRight, Check, Loader2, RotateCw, TriangleAlert, Unplug } from "lucide-react";
+import { ArrowRight, Loader2, RotateCw, TriangleAlert, Unplug } from "lucide-react";
 import { HelpTooltip } from "@/components/HelpTooltip";
-import { SetupShell } from "@/components/setup/SetupShell";
+import { SETUP_LINK, SETUP_PRIMARY, SetupShell } from "@/components/setup/SetupShell";
 import type { HelpKey } from "@/lib/help-content";
-import { saveLabel, type Picker, type ResultRow } from "@/lib/setup-data";
-
-const PRIMARY =
-  "flex-1 sm:flex-none min-h-12 inline-flex items-center justify-center gap-2 rounded-full bg-accent text-on-accent px-6 text-[14px] font-medium hover:brightness-105 transition cursor-pointer disabled:opacity-50 disabled:cursor-default";
+import { saveLabel, type Picker } from "@/lib/setup-data";
 
 const SECONDARY =
   "min-h-11 inline-flex items-center gap-2 rounded-full border border-white/15 px-4 text-[13px] text-on-surface hover:border-white/30 whitespace-nowrap cursor-pointer";
-
-const LINK =
-  "min-h-11 inline-flex items-center text-[14px] text-on-surface-variant hover:text-on-surface underline underline-offset-4 decoration-white/25 whitespace-nowrap cursor-pointer disabled:opacity-50";
 
 interface ColumnProps {
   name: "ga4" | "gsc";
@@ -142,74 +136,18 @@ interface SetupDataProps {
   gscId: string | null;
   saving: boolean;
   saveError: boolean;
-  /** Preenchido depois de salvar e conferir: troca a tela pelo resultado. */
-  result: ResultRow[] | null;
   connectHref: string | null;
   onSelectGa4: (id: string) => void;
   onSelectGsc: (id: string) => void;
   onRetry: () => void;
   onSave: () => void;
   onBack: () => void;
-  onChooseAgain: () => void;
-  onFinish: () => void;
   onLeave: () => void;
 }
 
-const BADGES: Record<ResultRow["status"], { label: string; className: string }> = {
-  funcionando: { label: "Funcionando", className: "border-emerald-400/35 bg-emerald-400/10 text-emerald-300" },
-  sem_resposta: { label: "Não respondeu", className: "border-warning/35 bg-warning/10 text-warning" },
-  nao_escolhido: { label: "Não conectado", className: "border-warning/35 bg-warning/10 text-warning" },
-};
-
 /** Tela 3 do setup inicial: Seus dados (só visual: o estado chega por props). */
 export function SetupData(props: SetupDataProps) {
-  const { ga4Id, gscId, saving, saveError, result, onLeave } = props;
-
-  if (result) {
-    return (
-      <SetupShell step={2} width="narrow" onLeave={onLeave}>
-        <section className="rounded-[20px] bg-surface-panel border border-white/[.08] p-5 sm:p-10">
-          <h1 className="text-[26px] sm:text-[32px] leading-[1.15]">
-            Conferimos os seus <span className="accent-word">dados</span>
-          </h1>
-          <ul className="mt-6 border-t border-white/[.08]">
-            {result.map((row) => (
-              <li key={row.name} className="py-4 border-b border-white/[.08]">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-medium">{row.name}</p>
-                    {row.choice && <p className="text-[14px] text-on-surface-variant break-words">{row.choice}</p>}
-                  </div>
-                  <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium whitespace-nowrap ${BADGES[row.status].className}`}>
-                    {row.status === "funcionando" && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                    {BADGES[row.status].label}
-                  </span>
-                </div>
-                {row.status === "sem_resposta" && (
-                  <p className="mt-2 text-[12px] text-on-surface-variant">
-                    Salvamos a escolha, mas não conseguimos confirmar a leitura no Google.
-                  </p>
-                )}
-                {row.status !== "funcionando" && (
-                  <button type="button" onClick={props.onChooseAgain} className="mt-1 min-h-11 text-[12px] font-medium text-positive underline underline-offset-4 cursor-pointer">
-                    {row.status === "sem_resposta" ? "Escolher outro" : "Escolher agora"}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-6 flex items-center gap-2">
-            <button type="button" onClick={props.onFinish} className={PRIMARY}>
-              Ir para o painel
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <HelpTooltip helpKey="setup.ir-painel" />
-            <HelpTooltip helpKey="setup.resultado" />
-          </div>
-        </section>
-      </SetupShell>
-    );
-  }
+  const { ga4Id, gscId, saving, saveError, onLeave } = props;
 
   const column = { disabled: saving, compact: saveError, connectHref: props.connectHref, onRetry: props.onRetry };
 
@@ -273,13 +211,13 @@ export function SetupData(props: SetupDataProps) {
             </p>
             <div className="w-full sm:w-auto flex flex-col-reverse sm:flex-row items-center gap-3 sm:gap-5">
               <span className="inline-flex items-center gap-2">
-                <button type="button" onClick={props.onBack} disabled={saving} className={LINK}>
+                <button type="button" onClick={props.onBack} disabled={saving} className={SETUP_LINK}>
                   Voltar
                 </button>
                 <HelpTooltip helpKey="setup.voltar-google" />
               </span>
               <span className="w-full sm:w-auto inline-flex items-center gap-2">
-                <button type="button" onClick={props.onSave} disabled={saving || (!ga4Id && !gscId)} className={PRIMARY}>
+                <button type="button" onClick={props.onSave} disabled={saving || (!ga4Id && !gscId)} className={SETUP_PRIMARY}>
                   {saving ? "Conferindo…" : saveLabel(ga4Id, gscId)}
                   {saving ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

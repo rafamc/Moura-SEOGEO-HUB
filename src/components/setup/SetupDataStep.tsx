@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SetupData } from "@/components/setup/SetupData";
+import { SetupDone } from "@/components/setup/SetupDone";
 import { getGoogleExpiry } from "@/lib/connector-health";
 import {
   buildGa4Picker,
@@ -35,9 +36,11 @@ interface Lists {
   ga4: Picker;
   gsc: Picker;
   email: string | null;
+  /** Dias até a conexão Google vencer; null = sem data. */
+  daysLeft: number | null;
 }
 
-const LOADING: Lists = { ga4: { state: "carregando" }, gsc: { state: "carregando" }, email: null };
+const LOADING: Lists = { ga4: { state: "carregando" }, gsc: { state: "carregando" }, email: null, daysLeft: null };
 
 async function readJson<T>(url: string, init?: RequestInit): Promise<T | null> {
   try {
@@ -52,8 +55,8 @@ function post(body: unknown): RequestInit {
   return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
 }
 
-/** Tela 3: busca as listas, grava a escolha e confere com o Google. */
-export function SetupDataStep({ siteId, domain, onNotConnected, ...screen }: SetupDataStepProps) {
+/** Telas 3 e 4: busca as listas, grava a escolha, confere com o Google e mostra o resultado. */
+export function SetupDataStep({ siteId, domain, onNotConnected, onFinish, ...screen }: SetupDataStepProps) {
   const [lists, setLists] = useState<Lists>(LOADING);
   const [attempt, setAttempt] = useState(0);
   const [ga4Id, setGa4Id] = useState<string | null>(null);
@@ -91,7 +94,12 @@ export function SetupDataStep({ siteId, domain, onNotConnected, ...screen }: Set
       const ga4 = buildGa4Picker(found?.ga4Properties ?? [], found ? found.ga4Error : "falha", host);
       const gsc = buildGscPicker(found?.gscProperties ?? [], found ? found.gscError : "falha", host);
       const config = saved?.siteConfig;
-      setLists({ ga4, gsc, email: saved?.googleOAuth.googleEmail ?? found?.googleEmail ?? null });
+      setLists({
+        ga4,
+        gsc,
+        email: saved?.googleOAuth.googleEmail ?? found?.googleEmail ?? null,
+        daysLeft: saved ? (getGoogleExpiry(saved.googleOAuth)?.daysLeft ?? null) : null,
+      });
       setGa4Id(initialChoice(ga4, config?.ga4PropertyId ?? null));
       setGscId(initialChoice(gsc, config?.gscSiteUrlSaved ? config.gscSiteUrl : null));
     }
@@ -131,6 +139,19 @@ export function SetupDataStep({ siteId, domain, onNotConnected, ...screen }: Set
     setSaving(false);
   }
 
+  if (result) {
+    return (
+      <SetupDone
+        domain={siteHost(domain)}
+        rows={result}
+        daysLeft={lists.daysLeft}
+        onChooseAgain={() => setResult(null)}
+        onFinish={onFinish}
+        onLeave={screen.onLeave}
+      />
+    );
+  }
+
   return (
     <SetupData
       {...screen}
@@ -142,12 +163,10 @@ export function SetupDataStep({ siteId, domain, onNotConnected, ...screen }: Set
       gscId={gscId}
       saving={saving}
       saveError={saveError}
-      result={result}
       onSelectGa4={setGa4Id}
       onSelectGsc={setGscId}
       onRetry={() => setAttempt((n) => n + 1)}
       onSave={() => void save()}
-      onChooseAgain={() => setResult(null)}
     />
   );
 }

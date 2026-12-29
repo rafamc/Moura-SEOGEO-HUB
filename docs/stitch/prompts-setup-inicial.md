@@ -23,6 +23,13 @@
 - "Salvar e conferir" grava e sincroniza; "Funcionando" só com o ok do Google.
 - Search Console só conta como configurado se foi salvo ou se já sincronizou (o domínio preenchido por padrão não conta).
 
+## Tela 4 (Pronto)
+
+- O resultado "Conferimos os seus dados" saiu do passo 3 e virou o passo 4 (28/12/2026).
+- Stitch em 28/12/2026 (telas `noite_12` a `noite_15`); preview do código aprovado em seguida.
+- Três estados: tudo confirmado, só uma parte, nada confirmado. Sem o ok do Google, nada de verde.
+- O prazo no rodapé usa os dias reais da conexão, não um "7" fixo.
+
 ## Prompt 1: Boas-vindas e aviso fixo (um só, 3 telas)
 
 ```
