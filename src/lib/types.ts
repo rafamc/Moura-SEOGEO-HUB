@@ -1,4 +1,5 @@
-export type ViewMode = "estrategica" | "cliente";
+
+import type { MarcoImpacto } from "./marco-impact";export type ViewMode = "estrategica" | "cliente";
 
 export type UserRole = "admin" | "client";
 
@@ -249,6 +250,8 @@ export interface SiteAnnotationRecord {
   title: string;
   description: string;
   impact_note: string | null;
+  /** Calculado na hora (não é coluna do banco). */
+  impacto?: MarcoImpacto;
 }
 
 export interface UrlAliasRecord {

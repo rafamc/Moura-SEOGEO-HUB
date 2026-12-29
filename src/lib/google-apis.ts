@@ -14,6 +14,7 @@ import type {
   UrlAliasRecord,
 } from "./types";
 import { cleanPath, isBrandQuery, normalizeSitePath } from "./url-normalizer";
+import { insertGscDaily } from "./gsc-daily";
 
 export const GOOGLE_OAUTH_SCOPES = [
   "https://www.googleapis.com/auth/webmasters.readonly",
@@ -1113,7 +1114,8 @@ export async function testAndSyncGoogleApis(
     const startDate = isoDateDaysAgo(29);
     const prevEndDate = isoDateDaysAgo(30);
     const prevStartDate = isoDateDaysAgo(57);
-    const dailyStartDate = isoDateDaysAgo(61);
+    // ~16 meses (o máximo que o Search Console guarda), para os marcos terem "antes e depois".
+    const dailyStartDate = isoDateDaysAgo(486);
 
     const runGscQuery = async (body: Record<string, unknown>) => {
       const res = await fetch(gscEndpoint, {
@@ -1134,7 +1136,7 @@ export async function testAndSyncGoogleApis(
         startDate: dailyStartDate,
         endDate,
         dimensions: ["date"],
-        rowLimit: 100,
+        rowLimit: 1000,
       });
       gscResult.httpStatus = dailyCall.res.status;
 
@@ -1258,12 +1260,11 @@ export async function testAndSyncGoogleApis(
               metric_date: row.keys![0],
               clicks: Math.round(row.clicks ?? 0),
               impressions: Math.round(row.impressions ?? 0),
+              position: typeof row.position === "number" ? Number(row.position.toFixed(2)) : null,
               is_demo: false,
             }));
           if (dailyInserts.length > 0) {
-            const { error } = await writeClient
-              .from("gsc_daily_metrics")
-              .insert(dailyInserts);
+            const { error } = await insertGscDaily(writeClient, dailyInserts);
             if (error) throw new Error(error.message);
             synced += dailyInserts.length;
           }

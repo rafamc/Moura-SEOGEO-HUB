@@ -8,6 +8,7 @@ import type {
 } from "./types";
 import { cleanPath } from "./url-normalizer";
 import { contactKind } from "./contact-events";
+import { calcularImpacto, type DiaGsc } from "./marco-impact";
 
 const CONTACT_LABELS: Record<string, string> = {
   clique_whatsapp: "Cliques no WhatsApp",
@@ -128,7 +129,7 @@ export async function getDashboardPayload(
       .order("created_at", { ascending: true }),
     supabase
       .from("gsc_daily_metrics")
-      .select("metric_date, clicks")
+      .select("*")
       .eq("site_id", site.id)
       .eq("is_demo", activeDemoFlag)
       .order("metric_date", { ascending: true }),
@@ -589,7 +590,10 @@ export async function getDashboardPayload(
     hasMetrics,
     isDemoData,
     hasRealData,
-    annotations,
+    annotations: annotations.map((ann) => ({
+      ...ann,
+      impacto: calcularImpacto(ann.event_date, (dailyMetricsRes.data || []) as DiaGsc[]),
+    })),
     cadence: {
       lastPublishedDate: latestPost?.published_at ?? null,
       lastPublishedTitle: latestPost?.title ?? null,
@@ -604,7 +608,8 @@ export async function getDashboardPayload(
     auditSummary,
     integrationsSummary,
     metrics: {
-      organicClicksSeries: dailyRows,
+      // O banco guarda ~16 meses (para os marcos); o gráfico segue mostrando 60 dias.
+      organicClicksSeries: activeDemoFlag ? dailyRows : dailyRows.slice(-60),
       totalOrganicClicks,
       previousOrganicClicks,
       brandSplit,

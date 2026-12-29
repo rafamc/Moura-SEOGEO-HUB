@@ -36,6 +36,7 @@ import { useAppContext } from "@/components/AppProvider";
 import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import ConnectorHealthBadges, { GoogleExpiryNotice, StaleKpi } from "@/components/ConnectorHealthBadges";
 import { HelpTooltip } from "@/components/HelpTooltip";
+import { MarcoResumo } from "@/components/MarcoAntesDepois";
 import type { DashboardPayload, SiteAnnotationRecord } from "@/lib/types";
 import { contactKind, type ContactKind } from "@/lib/contact-events";
 
@@ -1118,6 +1119,10 @@ export default function DashboardPage() {
 
               {data.annotations.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-[rgba(255,255,255,0.08)]">
+                  <p className="col-span-full text-[12px] text-sec flex items-center gap-1.5">
+                    Mudou depois do marco: 28 dias antes x 28 depois
+                    <HelpTooltip helpKey="painel.antes-depois" align="left" />
+                  </p>
                   {data.annotations.map((ann) => (
                     <div key={ann.id} className="rounded-lg glass-tile px-3 py-2 text-[12px]">
                       <div className="flex items-center justify-between gap-1">
@@ -1129,6 +1134,7 @@ export default function DashboardPage() {
                         </span>
                       </div>
                       <p className="text-on-surface mt-1 line-clamp-1">{ann.title}</p>
+                      {ann.impacto && <MarcoResumo impacto={ann.impacto} />}
                     </div>
                   ))}
                 </div>

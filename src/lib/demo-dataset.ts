@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isBrandQuery } from "./url-normalizer";
+import { insertGscDaily } from "./gsc-daily";
 
 /**
  * Loads an EXPLICITLY FICTIONAL demonstration dataset (is_demo = true)
@@ -49,6 +50,7 @@ export async function loadDemoDataset(
       metric_date: iso,
       clicks,
       impressions,
+      position: Math.round((14 - dayIndex * 0.04 + deterministicWave * 0.15) * 100) / 100,
       is_demo: true,
     });
     dayIndex++;
@@ -207,7 +209,7 @@ export async function loadDemoDataset(
   ];
 
   const results = await Promise.all([
-    supabase.from("gsc_daily_metrics").insert(dailyRows),
+    insertGscDaily(supabase, dailyRows),
     supabase.from("gsc_page_metrics").insert(pageRows),
     supabase.from("gsc_query_metrics").insert(queryRows),
     supabase.from("gsc_search_appearance").insert(searchAppRows),

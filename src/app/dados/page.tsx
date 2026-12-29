@@ -14,6 +14,7 @@ import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import { ClaudeBridgePanel } from "@/components/ClaudeBridgePanel";
 import { SiteMembersPanel } from "@/components/SiteMembersPanel";
 import { HelpTooltip } from "@/components/HelpTooltip";
+import { MarcoAntesDepois } from "@/components/MarcoAntesDepois";
 import type { HelpKey } from "@/lib/help-content";
 import type {
   AnnotationCategory,
@@ -662,10 +663,17 @@ export default function DadosPage() {
               </button>
             </form>
 
+            {data.annotations.length > 0 && (
+              <p className="text-[12px] text-sec flex items-center gap-1.5">
+                Antes e depois: 28 dias de cada lado, Google, site inteiro
+                <HelpTooltip helpKey="dados.antes-depois" align="left" />
+              </p>
+            )}
+
             <ul className="divide-y divide-white/[.06] text-[13px] tabular-nums">
               {data.annotations.map((ann) => (
                 <li key={ann.id} className="py-3 flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono-code text-[12px] text-accent-text-hover">
                         {formatDateBr(ann.event_date)}
@@ -676,6 +684,7 @@ export default function DadosPage() {
                       <strong className="font-medium text-on-surface">{ann.title}</strong>
                     </div>
                     <p className="text-[12px] text-sec mt-1 leading-relaxed">{ann.description}</p>
+                    {ann.impacto && <MarcoAntesDepois impacto={ann.impacto} />}
                   </div>
                   <button
                     type="button"

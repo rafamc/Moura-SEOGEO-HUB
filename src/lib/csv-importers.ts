@@ -2,6 +2,7 @@ import Papa from "papaparse";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { UrlAliasRecord } from "./types";
 import { cleanPath, isBrandQuery, normalizeSitePath } from "./url-normalizer";
+import { insertGscDaily } from "./gsc-daily";
 
 export type CsvImportType =
   | "gsc_dates"
@@ -161,11 +162,13 @@ export async function importCsvForSite(
       if (!rawDate) continue;
       const clicks = Math.round(parsePtBrNumber(pickCol(row, ["cliques", "clicks"])));
       const impressions = Math.round(parsePtBrNumber(pickCol(row, ["impressoes", "impressions"])));
+      const rawPosition = pickCol(row, ["posicao", "position"]);
       inserts.push({
         site_id: siteId,
         metric_date: parseDateIso(rawDate),
         clicks,
         impressions,
+        position: rawPosition ? parsePtBrNumber(rawPosition) : null,
         is_demo: false,
       });
     }
@@ -175,7 +178,8 @@ export async function importCsvForSite(
         .delete()
         .eq("site_id", siteId)
         .eq("is_demo", false);
-      await insertInChunks(supabase, "gsc_daily_metrics", inserts);
+      const { error } = await insertGscDaily(supabase, inserts);
+      if (error) throw new Error(`Erro ao inserir em gsc_daily_metrics: ${error.message}`);
       rowsImported = inserts.length;
     }
   } else if (sourceType === "gsc_pages") {

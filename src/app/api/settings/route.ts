@@ -5,6 +5,7 @@ import {
   resolveAuthorizedSiteId,
 } from "@/lib/supabase/auth";
 import { cleanPath } from "@/lib/url-normalizer";
+import { calcularImpacto, type DiaGsc } from "@/lib/marco-impact";
 
 export const dynamic = "force-dynamic";
 
@@ -79,10 +80,25 @@ export async function GET(request: NextRequest) {
       silo_name: wo.silo_id ? siloNameById.get(wo.silo_id) ?? null : null,
     }));
 
+    // Série diária para o "antes e depois" dos marcos; sem dado real, usa o demo (como o Painel).
+    const lerSerie = (isDemo: boolean) =>
+      ctx.supabase
+        .from("gsc_daily_metrics")
+        .select("*")
+        .eq("site_id", siteId)
+        .eq("is_demo", isDemo)
+        .order("metric_date", { ascending: true });
+    let serie = (await lerSerie(false)).data ?? [];
+    if (serie.length === 0) serie = (await lerSerie(true)).data ?? [];
+    const annotations = (annotationsRes.data || []).map((ann) => ({
+      ...ann,
+      impacto: calcularImpacto(String(ann.event_date), serie as DiaGsc[]),
+    }));
+
     return NextResponse.json({
       site: siteRes.data,
       silos: silosRes.data || [],
-      annotations: annotationsRes.data || [],
+      annotations,
       aliases: aliasesRes.data || [],
       targetQueries,
       objections,
