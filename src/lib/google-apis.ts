@@ -16,6 +16,7 @@ import type {
 import { cleanPath, isBrandQuery, normalizeSitePath } from "./url-normalizer";
 import { insertAiSessions, SEM_PAGINA } from "./ai-pages";
 import { insertGscDaily } from "./gsc-daily";
+import type { Cobertura, DiaGsc } from "./marco-impact";
 import type { EntradaRelatorio, Periodo } from "./relatorio";
 import type { SinaisGa4 } from "./checklist";
 import type { ConsultaNoGoogle } from "./perguntas";
@@ -1765,4 +1766,76 @@ export async function listarConsultasNoGoogle(
       })),
     paginaDe,
   };
+}
+
+/**
+ * Dia a dia de cada página nos ~16 meses que o Google guarda, ao vivo (nada é gravado).
+ * `caminhos`: página → endereços que contam como ela (o atual e os antigos).
+ * `cobertura` é o período que o SITE tem no Google: página sem linha num dia coberto teve zero.
+ */
+export async function lerSeriesPorPagina(
+  supabase: SupabaseClient,
+  siteId: string,
+  caminhos: Map<string, string[]>
+): Promise<{ erro: string } | { series: Map<string, DiaGsc[]>; cobertura: Cobertura | null }> {
+  const [config, token] = await Promise.all([
+    getSiteConnectionConfig(supabase, siteId),
+    getOAuthAccessTokenForSite(siteId),
+  ]);
+  if (!token || !config.gscSiteUrl) return { erro: "Search Console não conectado neste site." };
+
+  const consultar = async (expressao: string | null): Promise<DiaGsc[]> => {
+    const res = await fetch(
+      `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(config.gscSiteUrl!)}/searchAnalytics/query`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token.accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          startDate: isoDateDaysAgo(486),
+          endDate: isoDateDaysAgo(2),
+          dimensions: ["date"],
+          rowLimit: 1000,
+          ...(expressao && {
+            dimensionFilterGroups: [
+              { filters: [{ dimension: "page", operator: "includingRegex", expression: expressao }] },
+            ],
+          }),
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
+      }
+    );
+    const json = (await res.json().catch(() => ({}))) as GscQueryResponse;
+    if (!res.ok) throw new Error(translateGoogleApiError("GSC", res.status, json.error?.message ?? "", token.googleEmail));
+    return (json.rows ?? [])
+      .filter((r) => r.keys?.[0])
+      .map((r) => ({
+        metric_date: r.keys![0],
+        clicks: Math.round(r.clicks ?? 0),
+        impressions: Math.round(r.impressions ?? 0),
+        position: r.position ?? null,
+      }));
+  };
+
+  try {
+    const paginas = [...caminhos.keys()];
+    const [site, ...porPagina] = await Promise.all([
+      consultar(null),
+      ...paginas.map((p) => consultar(regexDaPagina(caminhos.get(p)!))),
+    ]);
+    const dias = site.map((d) => d.metric_date).sort();
+    return {
+      series: new Map(paginas.map((p, i) => [p, porPagina[i]])),
+      cobertura: dias.length > 0 ? { primeiro: dias[0], ultimo: dias[dias.length - 1] } : null,
+    };
+  } catch (err) {
+    const demorou = err instanceof Error && err.name === "TimeoutError";
+    return { erro: demorou || !(err instanceof Error) ? "O Google demorou para responder. Tente de novo." : err.message };
+  }
+}
+
+/** Casa só com a página exata (com ou sem www, barra final, ?parâmetros ou #trecho). */
+function regexDaPagina(caminhos: string[]): string {
+  const opcoes = caminhos.map((c) => c.replace(/\/$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return `(?i)^https?://[^/]+(${opcoes.join("|")})/?([?#].*)?$`;
 }

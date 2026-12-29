@@ -92,7 +92,8 @@ export async function GET(request: NextRequest) {
     if (serie.length === 0) serie = (await lerSerie(true)).data ?? [];
     const annotations = (annotationsRes.data || []).map((ann) => ({
       ...ann,
-      impacto: calcularImpacto(String(ann.event_date), serie as DiaGsc[]),
+      // Marco de página: os números vêm de /api/marcos, ao vivo.
+      impacto: ann.page_path ? undefined : calcularImpacto(String(ann.event_date), serie as DiaGsc[]),
     }));
 
     return NextResponse.json({
@@ -121,6 +122,7 @@ export async function POST(request: NextRequest) {
     );
 
     if (entity === "annotation") {
+      const pagina = String(body.page_path || "").trim();
       const { data, error } = await ctx.supabase
         .from("site_annotations")
         .insert({
@@ -130,9 +132,14 @@ export async function POST(request: NextRequest) {
           title: String(body.title || "").trim(),
           description: String(body.description || "").trim(),
           impact_note: body.impact_note ? String(body.impact_note).trim() : null,
+          // Só vai quando preenchido: marco do site inteiro funciona mesmo sem a migration 0019.
+          ...(pagina && { page_path: cleanPath(pagina) }),
         })
         .select("id")
         .single();
+      if (error?.code === "PGRST204") {
+        return NextResponse.json({ error: "Falta rodar a migration 0019 no Supabase." }, { status: 500 });
+      }
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
       return NextResponse.json({ ok: true, id: data.id });
     }

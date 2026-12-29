@@ -15,8 +15,10 @@ import { ClaudeBridgePanel } from "@/components/ClaudeBridgePanel";
 import { SiteMembersPanel } from "@/components/SiteMembersPanel";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { MarcoAntesDepois } from "@/components/MarcoAntesDepois";
+import { LISTA_PAGINAS_ID, MarcoPagina } from "@/components/MarcoPagina";
 import { RetencaoPanel } from "@/components/RetencaoGoogle";
 import type { HelpKey } from "@/lib/help-content";
+import type { MarcoImpacto } from "@/lib/marco-impact";
 import type {
   AnnotationCategory,
   ControlledTaxonomyRecord,
@@ -69,6 +71,14 @@ const SOURCE_CARDS = [
   { value: "ga4_ai_sessions", group: "GA4", name: "Sessões de IAs", desc: "Tráfego vindo de assistentes (GEO)." },
 ] as const;
 
+/** Resposta de /api/marcos: páginas para sugerir e o "antes e depois" dos marcos de página. */
+interface MarcosDePagina {
+  siteId: string;
+  paginas: string[];
+  impactos: Record<string, MarcoImpacto>;
+  erro: string | null;
+}
+
 type HeaderTab = "importacoes" | "marcos" | "configuracoes" | "retencao";
 
 function formatDateBr(iso: string): string {
@@ -93,6 +103,7 @@ export default function DadosPage() {
       if (!hash) return;
       if (hash === "checklist-ga4") setHeaderTab("configuracoes");
       else if (hash === "ponte-claude" || hash === "enviar-csv") setHeaderTab("importacoes");
+      else if (hash === "marcos") setHeaderTab("marcos");
       else if (hash === "retencao") setHeaderTab("retencao");
       setHashTarget(hash);
     };
@@ -131,6 +142,9 @@ export default function DadosPage() {
   const [annCat, setAnnCat] = useState<AnnotationCategory>("seo");
   const [annTitle, setAnnTitle] = useState("");
   const [annDesc, setAnnDesc] = useState("");
+  const [annPagina, setAnnPagina] = useState("");
+  const [annErro, setAnnErro] = useState<string | null>(null);
+  const [marcosDePagina, setMarcosDePagina] = useState<MarcosDePagina | null>(null);
 
   // Alias form
   const [aliasOld, setAliasOld] = useState("");
@@ -183,6 +197,41 @@ export default function DadosPage() {
   useEffect(() => {
     void loadSettings();
   }, [loadSettings]);
+
+  // Marcos de página: lidos no Google só com a aba aberta, e de novo quando os marcos mudam.
+  const annotations = data?.annotations;
+  useEffect(() => {
+    if (headerTab !== "marcos" || !annotations || !activeSiteId) return;
+    const abort = new AbortController();
+    const siteId = String(activeSiteId);
+    const falhou = (erro: string) => setMarcosDePagina({ siteId, paginas: [], impactos: {}, erro });
+    fetch(`/api/marcos?siteId=${siteId}`, { cache: "no-store", signal: abort.signal })
+      .then(async (res) => {
+        const json = await res.json();
+        if (res.ok) setMarcosDePagina({ siteId, ...json });
+        else falhou(json.error || "Não foi possível ler o Google agora.");
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) falhou("Não foi possível ler o Google agora.");
+      });
+    return () => abort.abort();
+  }, [headerTab, annotations, activeSiteId]);
+  const doSite = marcosDePagina?.siteId === String(activeSiteId) ? marcosDePagina : null;
+
+  async function ligarMarco(id: string, pagina: string): Promise<string | null> {
+    const res = await fetch("/api/marcos", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ siteId: activeSiteId, id, page_path: pagina }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      const json = await res?.json().catch(() => null);
+      return json?.error || "Não foi possível salvar.";
+    }
+    setMarcosDePagina((m) => m && { ...m, impactos: {}, erro: null });
+    await loadSettings();
+    return null;
+  }
 
   async function handleImportCsv(e: React.FormEvent) {
     e.preventDefault();
@@ -247,13 +296,19 @@ export default function DadosPage() {
     }
   }
 
-  async function postEntity(payload: Record<string, unknown>) {
+  /** Devolve a mensagem de erro, ou null quando deu certo. */
+  async function postEntity(payload: Record<string, unknown>): Promise<string | null> {
     const res = await fetch("/api/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ siteId: activeSiteId, ...payload }),
     });
-    if (res.ok) await loadSettings();
+    if (!res.ok) {
+      const json = await res.json().catch(() => null);
+      return json?.error || "Não foi possível salvar.";
+    }
+    await loadSettings();
+    return null;
   }
 
   async function deleteEntity(entity: string, id: string) {
@@ -614,13 +669,17 @@ export default function DadosPage() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!annDate || !annTitle.trim()) return;
-                await postEntity({
+                const erro = await postEntity({
                   entity: "annotation",
                   event_date: annDate,
                   category: annCat,
                   title: annTitle,
                   description: annDesc || annTitle,
+                  page_path: annPagina,
                 });
+                setAnnErro(erro);
+                if (erro) return;
+                setAnnPagina("");
                 setAnnDate("");
                 setAnnTitle("");
                 setAnnDesc("");
@@ -659,20 +718,40 @@ export default function DadosPage() {
                 placeholder="Descrição / nota de impacto"
                 value={annDesc}
                 onChange={(e) => setAnnDesc(e.target.value)}
-                className="sm:col-span-9 input-dark rounded-lg px-3 py-2 text-[12px]"
+                className="sm:col-span-5 input-dark rounded-lg px-3 py-2 text-[12px]"
               />
+              <div className="sm:col-span-5 flex items-center gap-1.5">
+                <input
+                  type="text"
+                  list={LISTA_PAGINAS_ID}
+                  aria-label="Página ligada ao marco (opcional)"
+                  placeholder="Página (opcional)"
+                  value={annPagina}
+                  onChange={(e) => setAnnPagina(e.target.value)}
+                  className="flex-1 min-w-0 input-dark rounded-lg px-3 py-2 text-[12px] font-mono-code"
+                />
+                <HelpTooltip helpKey="dados.marco-pagina" align="right" />
+              </div>
               <button
                 type="submit"
-                className="sm:col-span-3 btn-secondary h-[36px] px-3 text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="sm:col-span-2 btn-secondary h-[36px] px-3 text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Novo</span>
               </button>
+              {annErro && (
+                <p role="alert" className="sm:col-span-12 text-[12px] text-accent-text">
+                  {annErro}
+                </p>
+              )}
+              <datalist id={LISTA_PAGINAS_ID}>
+                {doSite?.paginas.map((p) => <option key={p} value={p} />)}
+              </datalist>
             </form>
 
             {data.annotations.length > 0 && (
               <p className="text-[12px] text-sec flex items-center gap-1.5">
-                Antes e depois: 28 dias de cada lado, Google, site inteiro
+                Antes e depois: 28 dias de cada lado, Google, site inteiro ou a página ligada
                 <HelpTooltip helpKey="dados.antes-depois" align="left" />
               </p>
             )}
@@ -691,7 +770,16 @@ export default function DadosPage() {
                       <strong className="font-medium text-on-surface">{ann.title}</strong>
                     </div>
                     <p className="text-[12px] text-sec mt-1 leading-relaxed">{ann.description}</p>
+                    <MarcoPagina pagina={ann.page_path ?? null} onSalvar={(p) => ligarMarco(ann.id, p)} />
                     {ann.impacto && <MarcoAntesDepois impacto={ann.impacto} />}
+                    {ann.page_path &&
+                      (doSite?.impactos[ann.id] ? (
+                        <MarcoAntesDepois impacto={doSite.impactos[ann.id]} />
+                      ) : (
+                        <p className="text-[12px] text-on-surface-variant mt-2">
+                          {doSite?.erro ?? "Lendo a página no Google..."}
+                        </p>
+                      ))}
                   </div>
                   <button
                     type="button"

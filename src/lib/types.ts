@@ -250,6 +250,8 @@ export interface SiteAnnotationRecord {
   title: string;
   description: string;
   impact_note: string | null;
+  /** Página ligada ao marco; vazio = site inteiro (coluna da migration 0019). */
+  page_path?: string | null;
   /** Calculado na hora (não é coluna do banco). */
   impacto?: MarcoImpacto;
 }

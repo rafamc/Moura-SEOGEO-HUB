@@ -112,3 +112,24 @@ export function isBrandQuery(query: string, brandRegex: string): boolean {
     return false;
   }
 }
+
+/**
+ * Todos os endereços que contam como a mesma página: o atual e os antigos.
+ * É o caminho inverso do normalizeSitePath (aliases que somam + `/slug/` → `/blog/slug/`).
+ */
+export function caminhosDaPagina(
+  pagina: string,
+  aliases: Pick<UrlAliasRecord, "old_path" | "new_path" | "merge_metrics">[]
+): string[] {
+  const atual = cleanPath(pagina);
+  const caminhos = new Set([atual]);
+  for (const a of aliases) {
+    if (a.merge_metrics && cleanPath(a.new_path) === atual) caminhos.add(cleanPath(a.old_path));
+  }
+  if (atual.startsWith("/blog/") && atual !== "/blog/") {
+    const semBlog = atual.slice("/blog".length);
+    const temAlias = aliases.some((a) => cleanPath(a.old_path) === semBlog);
+    if (!temAlias && !STATIC_ROOT_PATHS.has(semBlog)) caminhos.add(semBlog);
+  }
+  return [...caminhos];
+}

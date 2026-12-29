@@ -1141,6 +1141,18 @@ export default function DashboardPage() {
                       </div>
                       <p className="text-on-surface mt-1 line-clamp-1">{ann.title}</p>
                       {ann.impacto && <MarcoResumo impacto={ann.impacto} />}
+                      {ann.page_path && (
+                        <div className="text-[11px] mt-1">
+                          <p className="font-mono-code text-sec truncate" title={ann.page_path}>
+                            {ann.page_path}
+                          </p>
+                          {isAdmin && !isClientView && (
+                            <Link href="/dados#marcos" className="text-accent-text hover:underline">
+                              Ver antes e depois da página
+                            </Link>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

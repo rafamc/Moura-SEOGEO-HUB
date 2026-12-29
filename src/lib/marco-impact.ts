@@ -16,6 +16,12 @@ export interface PeriodoMetricas {
   position: number | null;
 }
 
+/** Primeiro e último dia com histórico. */
+export interface Cobertura {
+  primeiro: string;
+  ultimo: string;
+}
+
 export type MarcoImpacto =
   | { status: "sem-dados" }
   | { status: "medindo"; diasDepois: number; antes: PeriodoMetricas | null }
@@ -49,11 +55,12 @@ export function somarPeriodo(rows: DiaGsc[], inicio: string, fim: string): Perio
  * Compara os 28 dias antes com os 28 depois; o dia do marco fica de fora.
  * O Google não devolve linha para dia sem impressão, então um buraco no MEIO do
  * histórico conta como zero; só o que está fora do histórico é "falta de dados".
+ * Para uma página, passe a `cobertura` do site: ela pode ter ficado semanas sem aparecer.
  */
-export function calcularImpacto(eventDate: string, rows: DiaGsc[]): MarcoImpacto {
+export function calcularImpacto(eventDate: string, rows: DiaGsc[], cobertura?: Cobertura | null): MarcoImpacto {
   const marco = eventDate.slice(0, 10);
-  let primeiro = "";
-  let ultimo = "";
+  let primeiro = cobertura?.primeiro ?? "";
+  let ultimo = cobertura?.ultimo ?? "";
   for (const r of rows) {
     if (!primeiro || r.metric_date < primeiro) primeiro = r.metric_date;
     if (r.metric_date > ultimo) ultimo = r.metric_date;

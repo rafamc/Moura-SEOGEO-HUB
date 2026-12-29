@@ -592,7 +592,9 @@ export async function getDashboardPayload(
     hasRealData,
     annotations: annotations.map((ann) => ({
       ...ann,
-      impacto: calcularImpacto(ann.event_date, (dailyMetricsRes.data || []) as DiaGsc[]),
+      impacto: ann.page_path
+        ? undefined
+        : calcularImpacto(ann.event_date, (dailyMetricsRes.data || []) as DiaGsc[]),
     })),
     cadence: {
       lastPublishedDate: latestPost?.published_at ?? null,

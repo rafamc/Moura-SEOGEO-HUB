@@ -40,7 +40,7 @@ export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = 
 
 // Mesmo texto no Painel e em Dados.
 const TEXTO_ANTES_DEPOIS =
-  "Compara os 28 dias antes com os 28 dias depois do marco (o dia dele fica de fora): cliques, impressões e posição média no Google, do site inteiro. Na posição, número menor é melhor. O selo Melhorou ou Piorou aparece quando os cliques mudam 15% ou mais, ou a posição anda 1 ou mais; abaixo disso é Estável. Sem selo: menos de 20 cliques nos dois períodos, ou cliques e posição em direções opostas. Mostra o que mudou depois, não prova que foi o marco: época do ano e mudanças do Google também mexem nesses números.";
+  "Compara os 28 dias antes com os 28 dias depois do marco (o dia dele fica de fora): cliques, impressões e posição média no Google, do site inteiro. Marco ligado a uma página compara só aquela página. Na posição, número menor é melhor. O selo Melhorou ou Piorou aparece quando os cliques mudam 15% ou mais, ou a posição anda 1 ou mais; abaixo disso é Estável. Sem selo: menos de 20 cliques nos dois períodos, ou cliques e posição em direções opostas. Mostra o que mudou depois, não prova que foi o marco: época do ano e mudanças do Google também mexem nesses números.";
 
 export const HELP = {
   "menu.resultados": {
@@ -1145,6 +1145,13 @@ export const HELP = {
     title: "Antes e depois do marco",
     // REVISAR
     text: TEXTO_ANTES_DEPOIS,
+  },
+  "dados.marco-pagina": {
+    screen: "dados",
+    anchor: "marco-pagina",
+    title: "Marco de uma página",
+    // REVISAR
+    text: "Mexeu só em uma página? Ligue o marco a ela e veja cliques (visitas vindas do Google), impressões (vezes em que apareceu) e posição só dela. Escolha na lista ou cole o endereço; vazio vale o site inteiro. Se a página mudou de endereço, o antigo entra na soma. Os números vêm do Google na hora. Página com poucas visitas pode ficar sem selo.",
   },
   "dados.aliases": {
     screen: "dados",
