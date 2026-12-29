@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   BarChart3,
   Bell,
+  Bot,
   Briefcase,
   CalendarRange,
   CheckSquare,
@@ -130,6 +131,13 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     help: "Páginas que o Google ainda mostra e não existem mais, com sugestão de redirecionamento.",
   },
   {
+    href: "/robos-ia",
+    label: "Robôs de IA",
+    shortLabel: "Robôs",
+    icon: Bot,
+    help: "Quais robôs de IA (ChatGPT, Claude, Perplexity...) visitam o site, o que leem e se foram barrados.",
+  },
+  {
     href: "/seguranca",
     label: "Segurança",
     shortLabel: "Segurança",
@@ -190,7 +198,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: "Saúde do site",
     icon: HeartPulse,
     helpKey: "menu.saude",
-    hrefs: ["/auditoria", "/erros-404", "/seguranca"],
+    hrefs: ["/auditoria", "/erros-404", "/robos-ia", "/seguranca"],
   },
   {
     id: "administracao",

@@ -1,9 +1,12 @@
 <?php
-/** Ao apagar o plugin, não fica nada no banco: nem a chave, nem o último envio, nem o agendamento. */
+/** Ao apagar o plugin, não fica nada no banco: nem a chave, nem o último envio, nem as visitas de robôs, nem o agendamento. */
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 function moura_conector_cleanup() {
+	global $wpdb;
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}moura_conector_robos" ); // phpcs:ignore WordPress.DB
+	delete_option( 'moura_conector_table' );
 	delete_option( 'moura_conector_key' );
 	delete_option( 'moura_conector_status' );
 	wp_clear_scheduled_hook( 'moura_conector_daily' );

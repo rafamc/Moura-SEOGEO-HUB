@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "alertas" | "relatorio" | "checklist" | "perguntas";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "robos" | "alertas" | "relatorio" | "checklist" | "perguntas";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -28,6 +28,7 @@ export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = 
   { id: "ia", label: "Visitas de IA", intro: "Quem chegou pelo ChatGPT e outras IAs, e em quais páginas." }, // REVISAR
   { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
   { id: "erros404", label: "Erros 404", intro: "Endereços que o Google ainda mostra e que não abrem mais." }, // REVISAR
+  { id: "robos", label: "Robôs de IA", intro: "Quais robôs do ChatGPT, Claude e outras IAs visitam o site, e o que leem (só o administrador vê)." }, // REVISAR
   { id: "conteudo", label: "Conteúdo", intro: "Os artigos do blog organizados por assunto e as próximas pautas." }, // REVISAR
   { id: "perguntas", label: "Perguntas", intro: "As dúvidas que as pessoas digitam no Google e em quais o site ainda não responde com clareza." }, // REVISAR
   { id: "servicos", label: "Serviços & Páginas", intro: "Serviços e páginas do site (tudo que não é post do blog) e como cada uma aparece no Google." }, // REVISAR
@@ -62,7 +63,7 @@ export const HELP = {
     anchor: "menu-saude",
     title: "Menu: Saúde do site",
     // REVISAR
-    text: "Telas que apontam o que corrigir: a auditoria de SEO e GEO, os endereços que não abrem mais e a verificação básica de segurança.",
+    text: "Telas que apontam o que corrigir: a auditoria de SEO e GEO, os endereços que não abrem mais, os robôs de IA que visitam o site e a verificação básica de segurança.",
   },
   "menu.administracao": {
     screen: "painel",
@@ -642,6 +643,69 @@ export const HELP = {
     title: "Baixar CSV",
     // REVISAR
     text: "Arquivo para o plugin Redirection do WordPress (Ferramentas, Redirection, Importar/Exportar). Só entram as linhas com destino preenchido.",
+  },
+  "robos.visitas": {
+    screen: "robos",
+    anchor: "robos-visitas",
+    title: "Visitas de robôs",
+    // REVISAR
+    text: "Quantas vezes robôs de empresas de IA pediram algo ao site nos últimos 30 dias: páginas, imagens e arquivos. Não são pessoas e não entram no Google Analytics. A contagem é parcial: quando o cache entrega a página pronta, a visita não fica registrada.",
+  },
+  "robos.robos": {
+    screen: "robos",
+    anchor: "robos-robos",
+    title: "Robôs diferentes",
+    // REVISAR
+    text: "Cada empresa tem mais de um robô, com funções diferentes. A OpenAI, por exemplo, usa um para treinar, outro para a busca do ChatGPT e outro para abrir a página que alguém pediu.",
+  },
+  "robos.barradas": {
+    screen: "robos",
+    anchor: "robos-barradas",
+    title: "Barradas",
+    // REVISAR
+    text: "Visitas que o servidor recusou: pedidos demais em pouco tempo (código 429), acesso proibido (401 ou 403) ou site fora do ar (503). Se um robô de busca é barrado, a IA pode deixar de ler e citar o site. Página que não existe (404) não conta aqui.",
+  },
+  "robos.ultima": {
+    screen: "robos",
+    anchor: "robos-ultima",
+    title: "Última visita",
+    // REVISAR
+    text: "Dia e hora, no horário de Brasília, do registro mais recente de um robô de IA. Depende do último arquivo importado ou do último envio do Moura Conector.",
+  },
+  "robos.tipo": {
+    screen: "robos",
+    anchor: "robos-tipo",
+    title: "Tipos de robô",
+    // REVISAR
+    text: "Treino: coleta textos para ensinar a IA. Busca: monta o índice que a IA consulta para responder e citar sites. A pedido: abre a página na hora, porque alguém pediu à IA. Para aparecer nas respostas, os de busca e os a pedido são os que mais importam. Alguns robôs fazem mais de uma função; mostramos a principal.",
+  },
+  "robos.conferido": {
+    screen: "robos",
+    anchor: "robos-conferido",
+    title: "O robô é verdadeiro?",
+    // REVISAR
+    text: "Qualquer programa pode se apresentar como GPTBot: o nome é só um texto. Por isso comparamos o endereço de internet (IP) da visita com a lista oficial da empresa. Confirmado: está na lista. Não confirmado: não está. Pode ser imitação ou, no caso dos robôs a pedido, um programa no computador da própria pessoa. Sem lista: não deu para conferir. O IP é descartado depois.",
+  },
+  "robos.paginas": {
+    screen: "robos",
+    anchor: "robos-paginas",
+    title: "O que ele pediu",
+    // REVISAR
+    text: "As páginas que o robô escolhido pediu, das mais visitadas para as menos. Imagens, estilos e outros arquivos ficam somados em uma linha só. Pedir não garante que o conteúdo será usado nas respostas da IA.",
+  },
+  "robos.importar": {
+    screen: "robos",
+    anchor: "robos-importar",
+    title: "Importar log",
+    // REVISAR
+    text: "No hPanel da Hostinger, abra o site, Analytics, Logs de acesso. Escolha 24 horas, deixe a busca vazia e clique em Baixar logs. Depois envie o arquivo aqui. O seu navegador separa só os robôs de IA; os outros visitantes não são enviados ao Hub. Importar o mesmo arquivo de novo não conta em dobro.",
+  },
+  "robos.parcial": {
+    screen: "robos",
+    anchor: "robos-parcial",
+    title: "De onde vêm os dados",
+    // REVISAR
+    text: "Do log da hospedagem (arquivo que você importa) ou do plugin Moura Conector (envio diário). Nenhum dos dois vê a página entregue pelo cache da rede da Hostinger, então o número real pode ser maior. O conector também não vê as visitas recusadas antes do WordPress. Guardamos 90 dias.",
   },
   "ia.paginas": {
     screen: "ia",
@@ -1490,7 +1554,7 @@ export const HELP = {
     anchor: "seguranca-conector",
     title: "Moura Conector",
     // REVISAR
-    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. Com essa lista o Hub compara as versões com uma base pública de falhas conhecidas. Ele só envia: não recebe comandos, não pede senha de administrador e não altera nada no site. Passou de 3 dias sem lista nova, aparece Desatualizada. Só o administrador vê esta parte.",
+    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. A partir da versão 1.1, conta também as visitas de robôs de IA. Com a lista o Hub compara as versões com uma base pública de falhas conhecidas. Ele só envia: não recebe comandos, não pede senha de administrador e não altera páginas nem configurações do site. Passou de 3 dias sem lista nova, aparece Desatualizada. Só o administrador vê esta parte.",
   },
   "seguranca.conector-chave": {
     screen: "seguranca",

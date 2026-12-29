@@ -7,6 +7,7 @@
 import { createHash, randomBytes } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeDomain } from "./bridge-ids";
+import { ErroRobos, gravarRobos } from "./robos-ia-server";
 
 export interface InventoryItem {
   type: "plugin" | "theme";
@@ -100,24 +101,40 @@ async function readLimited(request: Request): Promise<string | null> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** Recebe a lista de um site. A chave diz qual é o site; o corpo não escolhe. */
+/** Confere a chave do cabeçalho Authorization. Ela diz qual é o site; o corpo não escolhe. */
+async function checkKey(request: Request, getSupabase: () => SupabaseClient) {
+  const key = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  // Formato errado nem chega ao banco.
+  if (!KEY_FORMAT.test(key)) return { denied: reply(401, "Chave inválida.") };
+
+  const supabase = getSupabase();
+  const { data: connector, error } = await supabase
+    .from("site_connectors")
+    .select("site_id, revoked_at, last_received_at")
+    .eq("key_hash", hashConnectorKey(key))
+    .maybeSingle();
+  if (error) throw new Error(`Erro ao ler site_connectors (migration 0014 aplicada?): ${error.message}`);
+  if (!connector || connector.revoked_at) return { denied: reply(401, "Chave inválida ou revogada. Gere outra no Hub.") };
+  return { supabase, connector };
+}
+
+/** Cópia de teste (staging) leva a chave junto: não pode sobrescrever os dados do site real. */
+async function isSameSite(supabase: SupabaseClient, siteId: string, siteUrl: string): Promise<boolean> {
+  const { data: site, error } = await supabase.from("sites").select("domain").eq("id", siteId).maybeSingle();
+  if (error || !site) throw new Error(`Erro ao ler o site do conector: ${error?.message ?? "não encontrado"}`);
+  return normalizeDomain(siteUrl) === normalizeDomain(String(site.domain));
+}
+const WRONG_SITE = "Esta chave é de outro endereço. Gere uma chave para este site no Hub.";
+
+/** Recebe a lista de um site. */
 export async function receiveInventory(
   request: Request,
   getSupabase: () => SupabaseClient,
   now: Date = new Date()
 ): Promise<ConnectorReply> {
-  const key = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
-  // Formato errado nem chega ao banco.
-  if (!KEY_FORMAT.test(key)) return reply(401, "Chave inválida.");
-
-  const supabase = getSupabase();
-  const { data: connector, error: keyError } = await supabase
-    .from("site_connectors")
-    .select("site_id, revoked_at, last_received_at")
-    .eq("key_hash", hashConnectorKey(key))
-    .maybeSingle();
-  if (keyError) throw new Error(`Erro ao ler site_connectors (migration 0014 aplicada?): ${keyError.message}`);
-  if (!connector || connector.revoked_at) return reply(401, "Chave inválida ou revogada. Gere outra no Hub.");
+  const checked = await checkKey(request, getSupabase);
+  if ("denied" in checked) return checked.denied!;
+  const { supabase, connector } = checked;
   if (connector.last_received_at && now.getTime() - Date.parse(connector.last_received_at) < MIN_INTERVAL_MS) {
     return reply(429, "A lista acabou de ser enviada. Espere alguns segundos.");
   }
@@ -133,16 +150,7 @@ export async function receiveInventory(
   const payload = parseInventory(raw);
   if ("error" in payload) return reply(400, payload.error);
 
-  const { data: site, error: siteError } = await supabase
-    .from("sites")
-    .select("domain")
-    .eq("id", connector.site_id)
-    .maybeSingle();
-  if (siteError || !site) throw new Error(`Erro ao ler o site do conector: ${siteError?.message ?? "não encontrado"}`);
-  // Cópia de teste (staging) leva a chave junto: não pode sobrescrever a lista do site real.
-  if (normalizeDomain(payload.siteUrl) !== normalizeDomain(String(site.domain))) {
-    return reply(409, "Esta chave é de outro endereço. Gere uma chave para este site no Hub.");
-  }
+  if (!(await isSameSite(supabase, connector.site_id, payload.siteUrl))) return reply(409, WRONG_SITE);
 
   const receivedAt = now.toISOString();
   const { error: saveError } = await supabase.from("site_inventory").upsert(
@@ -156,4 +164,29 @@ export async function receiveInventory(
     .eq("site_id", connector.site_id);
   if (stampError) throw new Error(`Erro ao registrar o envio: ${stampError.message}`);
   return { status: 200, body: { ok: true, items: payload.items.length } };
+}
+
+/** Recebe as visitas de robôs de IA contadas pelo plugin (1.1 em diante). */
+export async function receiveBots(request: Request, getSupabase: () => SupabaseClient): Promise<ConnectorReply> {
+  const checked = await checkKey(request, getSupabase);
+  if ("denied" in checked) return checked.denied!;
+  const { supabase, connector } = checked;
+
+  const text = await readLimited(request);
+  if (text === null) return reply(413, "O envio é grande demais.");
+  let body: Record<string, unknown> | null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return reply(400, "Formato inválido.");
+  }
+  const siteUrl = cleanText(body?.site_url, 300);
+  if (!siteUrl) return reply(400, "Falta o endereço do site.");
+  if (!(await isSameSite(supabase, connector.site_id, siteUrl))) return reply(409, WRONG_SITE);
+  try {
+    return { status: 200, body: { ok: true, items: await gravarRobos(supabase, connector.site_id, "conector", body?.visits) } };
+  } catch (err) {
+    if (err instanceof ErroRobos) return reply(err.status, err.message);
+    throw err;
+  }
 }
