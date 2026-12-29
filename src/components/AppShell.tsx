@@ -23,6 +23,7 @@ import {
 import { AddClientModal } from "./AddClientModal";
 import { useAppContext } from "./AppProvider";
 import { HelpTooltip } from "./HelpTooltip";
+import { ConnectionNotice } from "./setup/ConnectionNotice";
 
 const ADMIN_NAV_ITEMS = [
   {
@@ -211,8 +212,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Login renderiza em tela cheia, sem casca
-  if (pathname === "/login" || pathname === "/privacidade" || pathname === "/termos") {
+  // Login e setup inicial renderizam em tela cheia, sem casca
+  if (pathname === "/login" || pathname === "/comecar" || pathname === "/privacidade" || pathname === "/termos") {
     return <>{children}</>;
   }
 
@@ -435,6 +436,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* CONTEÚDO (max 1280px) */}
         <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12 flex flex-col gap-8">
+          <ConnectionNotice />
           {children}
         </main>
 

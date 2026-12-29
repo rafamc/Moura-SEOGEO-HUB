@@ -61,6 +61,41 @@ export const HELP = {
     // REVISAR
     text: "Define o que conta como resultado para o site e muda a auditoria, os silos padrão e o texto do Gerador. Serviço, clínica e B2B medem pedidos de contato; Mídia mede leitor que volta; Diretório mede os dois lados, quem se cadastra e quem contrata.",
   },
+  "setup.sair": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Sair do setup",
+    // REVISAR
+    text: "Fecha o passo a passo e vai para o painel. Ele não abre sozinho de novo para este site. Se nada estiver conectado, fica um aviso no topo com o botão para voltar.",
+  },
+  "setup.comecar": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Começar",
+    // REVISAR
+    text: "Abre a tela de conexão com o Google. Você autoriza com a conta que tem acesso ao Analytics e ao Search Console do site. O Hub só lê os dados.",
+  },
+  "setup.pular": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Pular por agora",
+    // REVISAR
+    text: "Deixa para depois. Sem conexão, o painel não mostra visitas nem contatos, e você pode voltar quando quiser.",
+  },
+  "setup.aviso": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Site não conectado",
+    // REVISAR
+    text: "O Hub ainda não recebe dados do Google Analytics nem do Search Console deste site. O aviso some sozinho depois que a conexão for concluída.",
+  },
+  "setup.retomar": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Retomar configuração",
+    // REVISAR
+    text: "Volta ao passo a passo de onde dá para conectar a conta Google deste site.",
+  },
   "painel.visao": {
     screen: "painel",
     anchor: "visao-estrategica-cliente",
