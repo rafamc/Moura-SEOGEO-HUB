@@ -17,7 +17,7 @@ export interface ConnectorState {
 export type ConnectorStage = "sem_chave" | "aguardando" | "em_dia" | "desatualizada" | "revogada";
 
 /** O envio é diário: passou de 3 dias sem lista, algo parou. */
-const STALE_AFTER_MS = 3 * 24 * 3_600_000;
+export const STALE_AFTER_MS = 3 * 24 * 3_600_000;
 
 export function connectorStage({ connector }: ConnectorState, now: Date = new Date()): ConnectorStage {
   if (!connector) return "sem_chave";
