@@ -10,7 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { runSecurityRefresh, type SecurityRefreshResult } from "./auditor";
 import type { FindingSeverity } from "./types";
 
-export type WatchEventKind = "novo" | "voltou" | "resolvido" | "caiu" | "no_ar";
+export type WatchEventKind = "novo" | "voltou" | "resolvido" | "caiu" | "no_ar" | "queda" | "contato" | "conexao";
 
 export interface WatchEvent {
   kind: WatchEventKind;

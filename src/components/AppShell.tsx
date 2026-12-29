@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Bell,
   Briefcase,
   CalendarRange,
   CheckSquare,
@@ -35,6 +36,13 @@ const ADMIN_NAV_ITEMS = [
     shortLabel: "Painel",
     icon: LayoutDashboard,
     help: "Visão geral das 10 métricas da Ficha SITE (ou 4 na Visão Cliente) para o site selecionado em Projeto ativo.",
+  },
+  {
+    href: "/alertas",
+    label: "Alertas",
+    shortLabel: "Alertas",
+    icon: Bell,
+    help: "Quedas de cliques, contatos parados e conexões caídas em todos os sites.",
   },
   {
     href: "/retrospectiva",
@@ -480,7 +488,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* RODAPÉ DISCRETO E CENTRALIZADO */}
         {/* A retrospectiva é mostrada ao cliente: no desktop ela cabe inteira, sem o rodapé. */}
-        <footer className={`py-8 px-6 text-center border-t border-white/[.06] ${pathname === "/retrospectiva" || pathname === "/visitas-ia" ? "lg:hidden" : ""}`}>
+        <footer className={`py-8 px-6 text-center border-t border-white/[.06] ${pathname === "/retrospectiva" || pathname === "/visitas-ia" || pathname === "/alertas" ? "lg:hidden" : ""}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <HubLogo className="mx-auto" />
           <div className="mt-1 text-[13px] text-on-surface-variant">© 2026 · Moura Digital</div>

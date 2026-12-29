@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "alertas";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -21,6 +21,7 @@ export interface HelpEntry {
 /** Ordem e títulos das seções da /ajuda. */
 export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = [
   { id: "painel", label: "Painel", intro: "Os números principais do site, num lugar só." }, // REVISAR
+  { id: "alertas", label: "Alertas", intro: "Quedas, contatos parados e conexões caídas em todos os sites (só o administrador vê)." }, // REVISAR
   { id: "retrospectiva", label: "Retrospectiva", intro: "O ano do site no Google, para rever e mostrar." }, // REVISAR
   { id: "ia", label: "Visitas de IA", intro: "Quem chegou pelo ChatGPT e outras IAs, e em quais páginas." }, // REVISAR
   { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
@@ -60,6 +61,34 @@ export const HELP = {
     title: "Contatos",
     // REVISAR
     text: "Ações importantes (eventos-chave do Google Analytics) feitas nessas visitas. A conta é do Analytics e pode não bater com a de WhatsApp e formulário do Painel.",
+  },
+  "alertas.conexao": {
+    screen: "alertas",
+    anchor: "alertas-conexao",
+    title: "Conexão Google",
+    // REVISAR
+    text: "Avisa quando o Google recusa o acesso do Hub ao site. Sem conexão os números param, e isso não conta como queda.",
+  },
+  "alertas.queda": {
+    screen: "alertas",
+    anchor: "alertas-queda",
+    title: "Queda de cliques",
+    // REVISAR
+    text: "Compara os últimos 7 dias com a média das 4 semanas anteriores e avisa se caiu 30% ou mais. Só vale para sites com 20 cliques por semana e 5 semanas de histórico. Feriados também derrubam os cliques.",
+  },
+  "alertas.contato": {
+    screen: "alertas",
+    anchor: "alertas-contato",
+    title: "Contato parado",
+    // REVISAR
+    text: "Avisa quando passam 14 dias sem nenhum clique no WhatsApp ou envio de formulário, em um site que teve 4 ou mais nos 14 dias anteriores.",
+  },
+  "alertas.email": {
+    screen: "alertas",
+    anchor: "alertas-email",
+    title: "Aviso por e-mail",
+    // REVISAR
+    text: "Uma vez por dia o Hub atualiza os números do Google e confere os sites. O e-mail sai quando um alerta começa e quando é resolvido, não todo dia. Sem base ainda quer dizer que faltam dados para julgar.",
   },
   "erros404.verificar": {
     screen: "erros404",

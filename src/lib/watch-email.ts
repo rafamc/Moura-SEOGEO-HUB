@@ -13,11 +13,16 @@ const KIND_LABEL: Record<WatchEventKind, string> = {
   voltou: "Voltou",
   no_ar: "No ar de novo",
   resolvido: "Resolvido",
+  queda: "Queda de cliques",
+  contato: "Contato parado",
+  conexao: "Conexão caída",
 };
-const KIND_ORDER: WatchEventKind[] = ["caiu", "novo", "voltou", "no_ar", "resolvido"];
+const KIND_ORDER: WatchEventKind[] = ["caiu", "conexao", "queda", "contato", "novo", "voltou", "no_ar", "resolvido"];
 const SEVERITY_LABEL = { critico: "crítico", alto: "alto", medio: "médio", baixo: "baixo" } as const;
 
-const isProblem = (e: WatchEvent) => e.kind === "caiu" || e.kind === "novo" || e.kind === "voltou";
+const ALERT_KINDS: WatchEventKind[] = ["queda", "contato", "conexao"];
+const isAlert = (e: WatchEvent) => ALERT_KINDS.includes(e.kind);
+const isProblem = (e: WatchEvent) => e.kind === "caiu" || e.kind === "novo" || e.kind === "voltou" || isAlert(e);
 const cleanDomain = (d: string) => d.replace(/^https?:\/\//i, "").replace(/\/$/, "");
 /** Títulos e nomes vêm do banco: escapar sempre, como o esc_html() do WordPress. */
 const esc = (v: string) =>
@@ -66,6 +71,7 @@ ${events.map((e, i) => eventRow(e, i === events.length - 1)).join("\n")}
 function buildHtml(reports: SiteReport[], appUrl: string, now: Date): string {
   const date = now.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const hasProblem = reports.some((r) => r.events.some(isProblem));
+  const hasAlert = reports.some((r) => r.events.some(isAlert));
   const plural = reports.length > 1 ? "nos seus sites" : "no site";
   return `<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moura Hub</title></head>
@@ -79,7 +85,7 @@ function buildHtml(reports: SiteReport[], appUrl: string, now: Date): string {
 <tr><td style="padding:28px 28px 24px 28px;"><h1 style="margin:0;${DISPLAY}font-size:26px;line-height:1.25;font-weight:500;color:#FBF7F1;">O que <em style="font-family:Fraunces,Georgia,serif;font-weight:400;color:#FF8A65;">mudou</em> ${plural}</h1></td></tr>
 ${reports.map(siteBlock).join("\n")}
 <tr><td style="padding:8px 28px 28px 28px;"><table ${TABLE}><tr><td bgcolor="#FF8A65" style="background-color:#FF8A65;border-radius:999px;">
-<a href="${esc(appUrl)}/seguranca" style="display:inline-block;padding:13px 26px;${SANS}font-size:14px;color:#14112B;text-decoration:none;">${hasProblem ? "Ver como corrigir" : "Abrir a Segurança"}</a>
+<a href="${esc(appUrl)}${hasAlert ? "/alertas" : "/seguranca"}" style="display:inline-block;padding:13px 26px;${SANS}font-size:14px;color:#14112B;text-decoration:none;">${hasAlert ? "Ver os alertas" : hasProblem ? "Ver como corrigir" : "Abrir a Segurança"}</a>
 </td></tr></table></td></tr>
 <tr><td style="padding:20px 28px 28px 28px;border-top:1px solid #2A2547;${SANS}font-size:12px;line-height:1.5;color:#B9B3D1;">Esta é uma verificação básica, feita de fora do site. Não é garantia de site seguro.</td></tr>
 </table></td></tr></table></body></html>`;
@@ -96,14 +102,15 @@ export function buildReportEmail(reports: SiteReport[], appUrl: string, now = ne
   const problems = all.filter(isProblem).length;
   const where = reports.length === 1 ? reports[0].siteName : `${reports.length} sites`;
   const downSites = reports.filter((r) => r.events.some((e) => e.kind === "caiu"));
+  const prefix = all.some(isAlert) ? "Alertas" : "Segurança";
   const subject =
     downSites.length > 0
       ? downSites.length === 1
         ? `Site fora do ar: ${downSites[0].siteName}`
         : `${downSites.length} sites fora do ar`
       : problems > 0
-        ? `Segurança: ${problems} ${problems === 1 ? "ponto" : "pontos"} de atenção em ${where}`
-        : `Segurança: boas notícias em ${where}`;
+        ? `${prefix}: ${problems} ${problems === 1 ? "ponto" : "pontos"} de atenção em ${where}`
+        : `${prefix}: boas notícias em ${where}`;
 
   const when = (iso: string) =>
     new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
@@ -119,7 +126,7 @@ export function buildReportEmail(reports: SiteReport[], appUrl: string, now = ne
   const text = [
     "O que mudou desde o último aviso:",
     ...blocks,
-    `Ver detalhes e como corrigir: ${appUrl}/seguranca`,
+    `Ver detalhes: ${appUrl}${all.some(isAlert) ? "/alertas" : "/seguranca"}`,
     "Esta é uma verificação básica, feita de fora do site. Não é garantia de site seguro.",
   ].join("\n\n");
   return { subject, text, html: buildHtml(reports, appUrl, now) };

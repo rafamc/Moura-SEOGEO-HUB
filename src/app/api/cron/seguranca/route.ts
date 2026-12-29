@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { rodarAlertas } from "@/lib/alerts-run";
 import { defaultWatchDeps, runSecurityWatch } from "@/lib/security-watch";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sendWatchEmail } from "@/lib/watch-email";
@@ -29,12 +30,18 @@ export async function POST(request: NextRequest) {
 
   running = true;
   try {
-    const summary = await runSecurityWatch(createSupabaseAdminClient(), {
+    const admin = createSupabaseAdminClient();
+    // Alertas primeiro, para os avisos saírem no mesmo e-mail. Se falharem, o vigia segue.
+    const alerts = await rodarAlertas(admin).catch((err) => {
+      console.error("[alertas]", err);
+      return null;
+    });
+    const summary = await runSecurityWatch(admin, {
       ...defaultWatchDeps,
       sendReport: sendWatchEmail,
     });
-    const ok = summary.failed === 0 && !summary.emailError;
-    return NextResponse.json({ ok, ...summary }, { status: ok ? 200 : 500 });
+    const ok = summary.failed === 0 && !summary.emailError && alerts !== null;
+    return NextResponse.json({ ok, ...summary, alerts }, { status: ok ? 200 : 500 });
   } catch (err) {
     console.error("[vigia]", err);
     return NextResponse.json({ error: "O vigia falhou. Veja o log do servidor." }, { status: 500 });
