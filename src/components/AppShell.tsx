@@ -12,6 +12,8 @@ import {
   CheckSquare,
   ClipboardCheck,
   Database,
+  FileText,
+  HeartPulse,
   ChevronDown,
   LayoutDashboard,
   LifeBuoy,
@@ -21,6 +23,7 @@ import {
   PlugZap,
   Plus,
   Send,
+  SlidersHorizontal,
   Sparkles,
   TrendingUp,
   Unlink,
@@ -29,9 +32,10 @@ import {
 import { AddClientModal } from "./AddClientModal";
 import { useAppContext } from "./AppProvider";
 import { HelpTooltip } from "./HelpTooltip";
+import { SideNav, SideNavFooter, type NavGroup, type NavItem } from "./SideNav";
 import { ConnectionNotice } from "./setup/ConnectionNotice";
 
-const ADMIN_NAV_ITEMS = [
+const ADMIN_NAV_ITEMS: NavItem[] = [
   {
     href: "/",
     label: "Painel Principal",
@@ -84,6 +88,7 @@ const ADMIN_NAV_ITEMS = [
   {
     href: "/outbound",
     label: "Outbound & Diagnósticos",
+    menuLabel: "Outbound",
     shortLabel: "Outbound",
     icon: Send,
     help: "Funil comercial de prospecção fria (leads e links do /analisador/), com aba rápida para o Onboarding de APIs.",
@@ -153,7 +158,43 @@ const ADMIN_NAV_ITEMS = [
   },
 ];
 
-const CLIENT_NAV_ITEMS = [
+/**
+ * Submenus do admin. Tela nova: criar o item acima e pôr o href num grupo
+ * (sem grupo, ela aparece solta no menu). Conferir a altura em 1366x650.
+ */
+const ADMIN_NAV_GROUPS: NavGroup[] = [
+  {
+    id: "resultados",
+    label: "Resultados",
+    icon: TrendingUp,
+    helpKey: "menu.resultados",
+    hrefs: ["/relatorio", "/retrospectiva", "/visitas-ia", "/looker"],
+  },
+  {
+    id: "conteudo",
+    label: "Conteúdo",
+    icon: FileText,
+    helpKey: "menu.conteudo",
+    hrefs: ["/conteudo", "/servicos"],
+  },
+  {
+    id: "saude",
+    label: "Saúde do site",
+    icon: HeartPulse,
+    helpKey: "menu.saude",
+    hrefs: ["/auditoria", "/erros-404", "/seguranca"],
+  },
+  {
+    id: "administracao",
+    label: "Administração",
+    icon: SlidersHorizontal,
+    helpKey: "menu.administracao",
+    hrefs: ["/checklist", "/onboarding", "/dados", "/usuarios", "/outbound"],
+  },
+];
+const NO_GROUPS: NavGroup[] = [];
+
+const CLIENT_NAV_ITEMS: NavItem[] = [
   {
     href: "/",
     label: "Painel Principal",
@@ -211,8 +252,6 @@ const CLIENT_NAV_ITEMS = [
   },
 ];
 
-type NavItem = (typeof ADMIN_NAV_ITEMS)[number];
-
 /**
  * Nome da tela atual, usado no breadcrumb "Hub / <tela>".
  * Regra do Stitch: o último item do breadcrumb é SEMPRE o nome da tela atual.
@@ -249,8 +288,6 @@ function SiteInitial({ name, size = 24 }: { name?: string; size?: number }) {
   );
 }
 
-const LABEL = "text-[12px] font-medium uppercase tracking-[0.08em] text-on-surface-variant";
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const {
@@ -280,7 +317,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const isAdmin = role === "admin";
-  const navItems: NavItem[] = isAdmin ? ADMIN_NAV_ITEMS : CLIENT_NAV_ITEMS;
+  const navItems = isAdmin ? ADMIN_NAV_ITEMS : CLIENT_NAV_ITEMS;
   const pageLabel = getPageLabel(pathname, navItems);
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
@@ -340,88 +377,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col lg:flex-row text-on-surface">
       {/* MENU LATERAL FIXO 248px (desktop) */}
       <aside className="hidden lg:flex lg:flex-col lg:justify-between lg:w-[248px] lg:fixed lg:inset-y-0 lg:left-0 z-30 bg-surface/60 backdrop-blur-[20px] border-r border-white/[.08] overflow-x-hidden">
-        <div className="p-6 min-h-0 flex flex-col">
+        <div className="px-4 pt-5 pb-2 min-h-0 flex flex-col">
           {/* Wordmark */}
-          <Link href="/" className="mb-5 block">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+          <Link href="/" className="mb-3 px-1 block">
             <HubLogo />
           </Link>
 
-          {/* Escopo ativo */}
-          <div className="rounded-[14px] bg-white/[.04] border border-white/[.08] p-3.5 mb-6">
-            <div className={`mb-2 ${LABEL}`}>Escopo ativo</div>
-            <div className="flex items-center gap-2.5 mb-2.5 min-w-0">
-              <SiteInitial name={activeSite?.slug} />
-              {activeSite ? (
-                <a
-                  href={activeSite.domain}
-                  target="_blank"
-                  rel="noreferrer"
-                  title="Abrir o site em nova aba"
-                  className="rf-lnk text-[14px] text-on-surface truncate"
-                >
-                  {activeSite.slug}
-                </a>
-              ) : (
-                <span className="text-[14px] text-on-surface-variant">Carregando...</span>
-              )}
-            </div>
-            <span className="inline-flex items-center rounded-full bg-teal-mid border border-white/15 px-2.5 py-0.5 text-[12px] font-medium text-positive whitespace-nowrap">
-              {sites.length} {sites.length === 1 ? "site autorizado" : "sites autorizados"}
-            </span>
+          {/* Site ativo: a troca é no seletor do topo */}
+          <div className="flex items-center gap-2.5 min-w-0 px-1 pb-3 mb-1 border-b border-white/[.08]">
+            <SiteInitial name={activeSite?.slug} />
+            {activeSite ? (
+              <a
+                href={activeSite.domain}
+                target="_blank"
+                rel="noreferrer"
+                title="Abrir o site em nova aba"
+                className="rf-lnk text-[13px] text-on-surface truncate"
+              >
+                {activeSite.slug}
+              </a>
+            ) : (
+              <span className="text-[13px] text-on-surface-variant">Carregando...</span>
+            )}
           </div>
 
-          {/* Navegação: ícone | rótulo | ajuda (coluna própria à direita) */}
-          <nav aria-label="Navegação principal" className="flex flex-col gap-1 overflow-y-auto overflow-x-hidden">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item.href);
-              return (
-                <div
-                  key={item.href}
-                  className={`grid grid-cols-[1fr_18px] items-center gap-1 rounded-full pr-3 transition-colors duration-300 ${
-                    active
-                      ? "bg-primary border-l-2 border-accent"
-                      : "border-l-2 border-transparent hover:bg-white/[.04]"
-                  }`}
-                >
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    title={item.label}
-                    className={`min-w-0 flex items-center gap-2.5 pl-3 py-2 text-[13px] ${
-                      active ? "text-on-surface font-medium" : "text-on-surface-variant hover:text-on-surface"
-                    }`}
-                  >
-                    <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.5} aria-hidden="true" />
-                    {/* Quebra em até 2 linhas em vez de cortar com "…" (menu de 248px) */}
-                    <span className="line-clamp-2 leading-[1.25]">{item.label}</span>
-                  </Link>
-                  <HelpTooltip align="left" title={item.label} text={item.help} />
-                </div>
-              );
-            })}
-          </nav>
+          <SideNav items={navItems} groups={isAdmin ? ADMIN_NAV_GROUPS : NO_GROUPS} isActive={isActive} />
         </div>
 
-        {/* Rodapé do menu */}
-        <div className="flex flex-col gap-2 p-6 pt-4 border-t border-white/[.08]">
-          <Link
-            href="/onboarding"
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2 text-[13px] font-medium text-on-surface whitespace-nowrap hover:bg-white/5 transition-colors"
-          >
-            <PlugZap className="h-4 w-4 text-positive" aria-hidden="true" />
-            <span>Conectar Google</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-1.5 text-[13px] text-on-surface-variant hover:text-on-surface whitespace-nowrap transition-colors cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Sair</span>
-          </button>
-        </div>
+        <SideNavFooter items={navItems} isActive={isActive} onSignOut={() => void signOut()} />
       </aside>
 
       {/* ÁREA PRINCIPAL */}

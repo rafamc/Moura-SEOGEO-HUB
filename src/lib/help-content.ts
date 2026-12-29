@@ -42,6 +42,34 @@ const TEXTO_ANTES_DEPOIS =
   "Compara os 28 dias antes com os 28 dias depois do marco (o dia dele fica de fora): cliques, impressões e posição média no Google, do site inteiro. Na posição, número menor é melhor. O selo Melhorou ou Piorou aparece quando os cliques mudam 15% ou mais, ou a posição anda 1 ou mais; abaixo disso é Estável. Sem selo: menos de 20 cliques nos dois períodos, ou cliques e posição em direções opostas. Mostra o que mudou depois, não prova que foi o marco: época do ano e mudanças do Google também mexem nesses números.";
 
 export const HELP = {
+  "menu.resultados": {
+    screen: "painel",
+    anchor: "menu-resultados",
+    title: "Menu: Resultados",
+    // REVISAR
+    text: "Telas que mostram o que o site conquistou: o relatório para o cliente, a retrospectiva do ano, as visitas vindas de IAs e os painéis do Looker Studio.",
+  },
+  "menu.conteudo": {
+    screen: "painel",
+    anchor: "menu-conteudo",
+    title: "Menu: Conteúdo",
+    // REVISAR
+    text: "Telas sobre as páginas do site: os artigos do blog com as próximas pautas, e os serviços e outras páginas.",
+  },
+  "menu.saude": {
+    screen: "painel",
+    anchor: "menu-saude",
+    title: "Menu: Saúde do site",
+    // REVISAR
+    text: "Telas que apontam o que corrigir: a auditoria de SEO e GEO, os endereços que não abrem mais e a verificação básica de segurança.",
+  },
+  "menu.administracao": {
+    screen: "painel",
+    anchor: "menu-administracao",
+    title: "Menu: Administração",
+    // REVISAR
+    text: "Telas de bastidor: checklist de medição, conexões com o Google e o WordPress, importação de dados, usuários e prospecção. Este grupo só aparece para o administrador.",
+  },
   "checklist.placar": {
     screen: "checklist",
     anchor: "checklist",
