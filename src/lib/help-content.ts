@@ -145,6 +145,62 @@ export const HELP = {
     // REVISAR
     text: "Volta ao passo a passo de onde dá para conectar a conta Google deste site.",
   },
+  "setup.dados-visitas": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Visitas e contatos",
+    // REVISAR
+    text: "Os números de visitas e contatos vêm do Google Analytics. Escolha o nome que corresponde ao seu site. Se ele não aparecer, a conta usada não tem acesso: troque de e-mail ou fale com a Moura Digital.",
+  },
+  "setup.dados-busca": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Aparição na busca",
+    // REVISAR
+    text: "Como o site aparece no Google vem do Search Console. Domínio inteiro inclui todos os endereços do site; só este endereço conta apenas o que começa exatamente assim.",
+  },
+  "setup.salvar-conferir": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Salvar e conferir",
+    // REVISAR
+    text: "Grava a sua escolha e busca os primeiros números no Google. Só aparece como funcionando o que o Google responder.",
+  },
+  "setup.voltar-google": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Voltar",
+    // REVISAR
+    text: "Volta para a Conta Google. A escolha que você ainda não salvou é descartada.",
+  },
+  "setup.procurar": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Procurar de novo",
+    // REVISAR
+    text: "Pede a lista ao Google outra vez. Use depois que alguém liberar o seu acesso.",
+  },
+  "setup.erro-salvar": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Não deu para salvar",
+    // REVISAR
+    text: "O Hub não conseguiu confirmar a gravação. Tente de novo. Se repetir, mande um print para a Moura Digital.",
+  },
+  "setup.resultado": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "O que foi conferido",
+    // REVISAR
+    text: "Funcionando: o Google respondeu com a sua escolha. Não respondeu: a escolha foi gravada, mas a leitura falhou. Não conectado: nada foi escolhido.",
+  },
+  "setup.ir-painel": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Ir para o painel",
+    // REVISAR
+    text: "Encerra o passo a passo. Dá para trocar a escolha depois no Onboarding.",
+  },
   "painel.visao": {
     screen: "painel",
     anchor: "visao-estrategica-cliente",

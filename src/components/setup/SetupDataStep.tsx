@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { SetupData } from "@/components/setup/SetupData";
+import { getGoogleExpiry } from "@/lib/connector-health";
+import {
+  buildGa4Picker,
+  buildGscPicker,
+  buildResultRows,
+  initialChoice,
+  siteHost,
+  type Picker,
+  type ResultRow,
+} from "@/lib/setup-data";
+import type {
+  GoogleOAuthConnectionStatus,
+  GooglePropertiesDiscoveryResult,
+  GoogleTestResult,
+  SiteConnectionConfig,
+} from "@/lib/types";
+
+interface SetupDataStepProps {
+  /** Vazio = ainda não se sabe qual é o site. */
+  siteId: string;
+  domain: string;
+  connectHref: string | null;
+  /** A conta Google caiu ou nunca conectou: volta para a tela 2. */
+  onNotConnected: () => void;
+  onBack: () => void;
+  onFinish: () => void;
+  onLeave: () => void;
+}
+
+interface Lists {
+  ga4: Picker;
+  gsc: Picker;
+  email: string | null;
+}
+
+const LOADING: Lists = { ga4: { state: "carregando" }, gsc: { state: "carregando" }, email: null };
+
+async function readJson<T>(url: string, init?: RequestInit): Promise<T | null> {
+  try {
+    const res = await fetch(url, { cache: "no-store", ...init });
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function post(body: unknown): RequestInit {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
+/** Tela 3: busca as listas, grava a escolha e confere com o Google. */
+export function SetupDataStep({ siteId, domain, onNotConnected, ...screen }: SetupDataStepProps) {
+  const [lists, setLists] = useState<Lists>(LOADING);
+  const [attempt, setAttempt] = useState(0);
+  const [ga4Id, setGa4Id] = useState<string | null>(null);
+  const [gscId, setGscId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [result, setResult] = useState<ResultRow[] | null>(null);
+
+  const notConnectedRef = useRef(onNotConnected);
+  notConnectedRef.current = onNotConnected;
+
+  useEffect(() => {
+    if (!siteId) return;
+    let alive = true;
+    setLists(LOADING);
+
+    async function load() {
+      const query = `?siteId=${encodeURIComponent(siteId)}`;
+      const [saved, found] = await Promise.all([
+        readJson<{ googleOAuth: GoogleOAuthConnectionStatus; siteConfig: SiteConnectionConfig }>(
+          `/api/integrations/credentials${query}`
+        ),
+        readJson<GooglePropertiesDiscoveryResult>(`/api/integrations/google/properties${query}`),
+      ]);
+      if (!alive) return;
+
+      const lost =
+        saved && (saved.googleOAuth.status !== "connected" || getGoogleExpiry(saved.googleOAuth)?.state === "expirada");
+      if (lost) {
+        notConnectedRef.current();
+        return;
+      }
+
+      const host = siteHost(domain);
+      const ga4 = buildGa4Picker(found?.ga4Properties ?? [], found ? found.ga4Error : "falha", host);
+      const gsc = buildGscPicker(found?.gscProperties ?? [], found ? found.gscError : "falha", host);
+      const config = saved?.siteConfig;
+      setLists({ ga4, gsc, email: saved?.googleOAuth.googleEmail ?? found?.googleEmail ?? null });
+      setGa4Id(initialChoice(ga4, config?.ga4PropertyId ?? null));
+      setGscId(initialChoice(gsc, config?.gscSiteUrlSaved ? config.gscSiteUrl : null));
+    }
+
+    void load();
+    return () => {
+      alive = false;
+    };
+  }, [siteId, domain, attempt]);
+
+  async function save() {
+    setSaving(true);
+    setSaveError(false);
+
+    // 1. Gravar. Chave ausente no JSON = a rota não mexe naquele campo.
+    const stored = await readJson(
+      "/api/integrations/credentials",
+      post({ siteId, ga4PropertyId: ga4Id ?? undefined, gscSiteUrl: gscId ?? undefined })
+    );
+    if (!stored) {
+      setSaveError(true);
+      setSaving(false);
+      return;
+    }
+
+    // 2. Conferir. syncData grava o "funcionou" e já traz os primeiros números.
+    const test = await readJson<{ result: GoogleTestResult }>(
+      "/api/integrations/test-google",
+      post({ siteId, syncData: true })
+    );
+
+    const title = (picker: Picker, id: string | null) =>
+      picker.state === "lista" ? (picker.options.find((o) => o.id === id)?.title ?? null) : null;
+    setResult(
+      buildResultRows({ choice: title(lists.ga4, ga4Id) }, { choice: title(lists.gsc, gscId) }, test?.result ?? null)
+    );
+    setSaving(false);
+  }
+
+  return (
+    <SetupData
+      {...screen}
+      domain={siteHost(domain)}
+      email={lists.email}
+      ga4={lists.ga4}
+      gsc={lists.gsc}
+      ga4Id={ga4Id}
+      gscId={gscId}
+      saving={saving}
+      saveError={saveError}
+      result={result}
+      onSelectGa4={setGa4Id}
+      onSelectGsc={setGscId}
+      onRetry={() => setAttempt((n) => n + 1)}
+      onSave={() => void save()}
+      onChooseAgain={() => setResult(null)}
+    />
+  );
+}

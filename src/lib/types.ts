@@ -489,6 +489,8 @@ export interface SiteConnectionConfig {
   ga4PropertyId: string | null;
   ga4MeasurementId: string | null;
   gscSiteUrl: string | null;
+  /** false = gscSiteUrl é só o domínio preenchido por padrão, ninguém escolheu. */
+  gscSiteUrlSaved?: boolean;
   lookerEmbedUrl: string | null;
 }
 

@@ -60,12 +60,15 @@ export function computeConnectorStatus(input: {
 
 export function getConnectorHealth(
   oauth: GoogleOAuthConnectionStatus,
-  config: { ga4PropertyId: string | null; gscSiteUrl: string | null },
+  config: { ga4PropertyId: string | null; gscSiteUrl: string | null; gscSiteUrlSaved?: boolean },
   now: Date = new Date()
 ): ConnectorHealth[] {
+  // O endereço do Search Console vem preenchido com o domínio por padrão: só conta
+  // como configurado se alguém escolheu ou se um sync com ele já funcionou.
+  const gscConfigured = !!config.gscSiteUrl && (config.gscSiteUrlSaved !== false || !!oauth.gscLastOkAt);
   const rows: Array<[ConnectorKey, boolean, string | null, string | null]> = [
     ["ga4", !!config.ga4PropertyId, oauth.ga4LastOkAt ?? null, oauth.ga4LastError ?? null],
-    ["gsc", !!config.gscSiteUrl, oauth.gscLastOkAt ?? null, oauth.gscLastError ?? null],
+    ["gsc", gscConfigured, oauth.gscLastOkAt ?? null, oauth.gscLastError ?? null],
   ];
   return rows.map(([connector, configured, lastOkAt, connectorError]) => {
     // Erro de token vale para os dois conectores.

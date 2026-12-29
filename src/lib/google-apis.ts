@@ -610,6 +610,7 @@ export async function getSiteConnectionConfig(
     ga4PropertyId: site.ga4_property_id?.trim() || null,
     ga4MeasurementId: site.ga4_measurement_id?.trim() || null,
     gscSiteUrl: site.gsc_site_url?.trim() || defaultGsc,
+    gscSiteUrlSaved: !!site.gsc_site_url?.trim(),
     lookerEmbedUrl: site.looker_embed_url?.trim() || null,
   };
 }

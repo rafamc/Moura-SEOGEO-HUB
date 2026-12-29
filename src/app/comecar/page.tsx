@@ -3,6 +3,7 @@
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppContext } from "@/components/AppProvider";
+import { SetupDataStep } from "@/components/setup/SetupDataStep";
 import { SetupGoogle } from "@/components/setup/SetupGoogle";
 import { SetupWelcome } from "@/components/setup/SetupWelcome";
 import { useSiteConnection } from "@/components/setup/useSiteConnection";
@@ -13,7 +14,7 @@ function ComecarContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { activeSite, activeSiteId, sites, setActiveSiteId, authLoading, role } = useAppContext();
-  const { connection: siteConnection } = useSiteConnection(activeSiteId);
+  const { connection: siteConnection } = useSiteConnection(activeSiteId, params.get("passo") ?? "");
 
   const returnedConnected = params.get("google") === "connected";
   const errorCode = params.get("google_error");
@@ -44,21 +45,38 @@ function ComecarContent() {
     router.push(path);
   }
 
+  const connectHref =
+    activeSiteId && !switchingSite
+      ? `/api/integrations/google/connect?siteId=${encodeURIComponent(activeSiteId)}&returnTo=/comecar`
+      : null;
+  const domain = activeSite ? activeSite.domain.replace(/^https?:\/\//, "").replace(/\/$/, "") : "…";
+
+  if (!isGoogleStep && params.get("passo") === "dados" && (authLoading || activeSiteId)) {
+    return (
+      <SetupDataStep
+        // Trocou de site: começa do zero, sem herdar a escolha do anterior.
+        key={activeSiteId}
+        siteId={authLoading || switchingSite ? "" : activeSiteId}
+        domain={domain}
+        connectHref={connectHref}
+        onNotConnected={() => router.replace("/comecar?passo=google")}
+        onBack={() => router.push("/comecar?passo=google")}
+        onFinish={() => leaveTo("/")}
+        onLeave={() => leaveTo("/")}
+      />
+    );
+  }
+
   if (isGoogleStep) {
     return (
       <SetupGoogle
         view={resolveGoogleStep(connection, errorCode, returnedConnected)}
-        connectHref={
-          activeSiteId && !switchingSite
-            ? `/api/integrations/google/connect?siteId=${encodeURIComponent(activeSiteId)}&returnTo=/comecar`
-            : null
-        }
+        connectHref={connectHref}
         technicalDetail={
           role === "admin" && errorCode ? translateOAuthError(errorCode, params.get("google_detail")) : null
         }
         onBack={() => router.push("/comecar")}
-        // A tela 3 ainda não existe: a escolha das propriedades é no Onboarding.
-        onContinue={(dataChosen) => leaveTo(dataChosen ? "/" : "/onboarding")}
+        onContinue={(dataChosen) => (dataChosen ? leaveTo("/") : router.push("/comecar?passo=dados"))}
         onLeave={() => leaveTo("/")}
       />
     );
@@ -66,7 +84,7 @@ function ComecarContent() {
 
   return (
     <SetupWelcome
-      domain={activeSite ? activeSite.domain.replace(/^https?:\/\//, "").replace(/\/$/, "") : "…"}
+      domain={domain}
       connection={connection}
       onStart={() => router.push("/comecar?passo=google")}
       onLeave={() => leaveTo("/")}

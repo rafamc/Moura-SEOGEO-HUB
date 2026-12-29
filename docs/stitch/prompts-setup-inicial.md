@@ -16,6 +16,13 @@
 - Permissão parcial no Google não grava a conexão (`google_error=missing_scopes`).
 - O passo da tela 2 fica em `/comecar?passo=google`.
 
+## Tela 3 (Seus dados)
+
+- Stitch aprovado em 28/12/2026 (telas `noite_08` a `noite_11`); preview do código aprovado em seguida.
+- Abre em `/comecar?passo=dados`. Dá para salvar só as visitas ou só a busca; o outro fica "Não conectado".
+- "Salvar e conferir" grava e sincroniza; "Funcionando" só com o ok do Google.
+- Search Console só conta como configurado se foi salvo ou se já sincronizou (o domínio preenchido por padrão não conta).
+
 ## Prompt 1: Boas-vindas e aviso fixo (um só, 3 telas)
 
 ```
