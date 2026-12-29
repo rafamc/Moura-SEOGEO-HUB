@@ -22,7 +22,7 @@ export interface HelpEntry {
 export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = [
   { id: "painel", label: "Painel", intro: "Os números principais do site, num lugar só." }, // REVISAR
   { id: "alertas", label: "Alertas", intro: "Quedas, contatos parados e conexões caídas em todos os sites (só o administrador vê)." }, // REVISAR
-  { id: "checklist", label: "Checklist", intro: "O que conferir para os números e os contatos do site serem confiáveis (só o administrador vê)." }, // REVISAR
+  { id: "checklist", label: "Checklist", intro: "O que conferir para os números do site serem confiáveis e a entrega do WordPress ficar completa (só o administrador vê)." }, // REVISAR
   { id: "relatorio", label: "Relatório", intro: "O e-mail de resultados para o cliente: você revisa e envia (só o administrador vê)." }, // REVISAR
   { id: "retrospectiva", label: "Retrospectiva", intro: "O ano do site no Google, para rever e mostrar." }, // REVISAR
   { id: "ia", label: "Visitas de IA", intro: "Quem chegou pelo ChatGPT e outras IAs, e em quais páginas." }, // REVISAR
@@ -70,11 +70,83 @@ export const HELP = {
     // REVISAR
     text: "Telas de bastidor: checklist de medição, conexões com o Google e o WordPress, importação de dados, usuários e prospecção. Este grupo só aparece para o administrador.",
   },
+  "checklist.favicon": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Ícone do site",
+    text: "É o desenho pequeno na aba do navegador e nos favoritos. No WordPress: Configurações > Geral > Ícone do site.",
+  },
+  "checklist.erro404": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Erro 404 de verdade",
+    text: "Quando alguém abre um endereço que não existe, o site precisa avisar ao Google que a página não foi encontrada. Se responder como página normal, o Google pode listar endereços errados.",
+  },
+  "checklist.linksAmigaveis": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Endereços legíveis",
+    text: "Endereço como /contato/ é mais fácil de ler e compartilhar do que /?p=123. No WordPress: Configurações > Links permanentes > Nome do post.",
+  },
+  "checklist.conteudoExemplo": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Conteúdo de exemplo",
+    text: "Todo WordPress novo vem com o post “Olá, mundo!” e uma “Página de exemplo”. Se ficarem no ar, o site parece inacabado.",
+  },
+  "checklist.wpVersao": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Versão do WordPress",
+    text: "Versões antigas acumulam falhas. O Hub compara a versão informada pelo Moura Conector com a mais nova do wordpress.org. Faça backup antes de atualizar.",
+  },
+  "checklist.smtp": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Envio de e-mail autenticado",
+    text: "Sem SMTP, o e-mail do formulário costuma cair no spam ou nem chegar. Instale um plugin de SMTP, ligue a uma caixa de e-mail do domínio e envie um teste.",
+  },
+  "checklist.backupExterno": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Backup fora do servidor",
+    text: "Se o servidor falhar ou for invadido, uma cópia guardada nele se perde junto. Confira se há backup automático indo para outro lugar (nuvem) e a data do último.",
+  },
+  "checklist.backupRestauracao": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Restauração testada",
+    text: "Backup que nunca foi restaurado é só uma esperança. Restaure uma cópia num ambiente de teste e veja se o site abre inteiro.",
+  },
+  "checklist.atualizacoes": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Plugins e tema atualizados",
+    text: "Atualizações corrigem falhas e erros. No painel do WordPress, abra Painel > Atualizações: não deve sobrar nada pendente.",
+  },
+  "checklist.licencas": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Licenças pagas",
+    text: "Plugin ou tema pago com licença vencida para de receber atualização. Confira cada um no painel. Se o site só usa gratuitos, marque “Não se aplica”.",
+  },
+  "checklist.logins": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Um login por pessoa",
+    text: "Login compartilhado não mostra quem mudou o quê, e usuário de teste esquecido é uma porta aberta. Confira em Usuários e apague o que sobrou.",
+  },
+  "checklist.dominio": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Domínio e renovação",
+    text: "O domínio é o endereço do site. Se vencer, o site e os e-mails param. Confira no registrador (ex.: Registro.br) se está no CPF ou CNPJ do cliente, a data de vencimento e se o aviso de cobrança chega a alguém.",
+  },
   "checklist.placar": {
     screen: "checklist",
     anchor: "checklist",
     title: "Quanto já está certo",
-    text: "Itens certos sobre o total. Os marcados como “não se aplica” ficam fora da conta.",
+    text: "Itens certos sobre o total da aba. Os marcados como “não se aplica” ficam fora da conta.",
   },
   "checklist.medicaoDesde": {
     screen: "checklist",

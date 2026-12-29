@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Check, CircleDashed, HelpCircle, Minus } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
-import { CHAVE_MEDICAO_DESDE, ITENS_AUTO, ITENS_MANUAIS, VALIDADE_DIAS, type Estado } from "@/lib/checklist";
+import { CHAVE_MEDICAO_DESDE, GRUPOS, ITENS_AUTO, ITENS_MANUAIS, VALIDADE_DIAS, type Estado, type Grupo } from "@/lib/checklist";
 import type { Checklist } from "@/lib/checklist-run";
 import type { HelpKey } from "@/lib/help-content";
 
@@ -47,6 +47,7 @@ export default function ChecklistPage() {
   const [data, setData] = useState<(Checklist & { siteId: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [aba, setAba] = useState<Grupo>("medicao");
 
   const load = useCallback(async (siteId: string, signal?: AbortSignal) => {
     setError(null);
@@ -107,21 +108,30 @@ export default function ChecklistPage() {
     );
   }
 
-  const todos = [...data.automaticos, ...data.manuais].filter((i) => i.estado !== "na");
-  const certos = todos.filter((i) => i.estado === "ok").length;
+  const daAba = (grupo: Grupo) => ({
+    automaticos: data.automaticos.filter((i) => ITENS_AUTO[i.id].grupo === grupo),
+    manuais: data.manuais.filter((i) => ITENS_MANUAIS.find((m) => m.id === i.id)!.grupo === grupo),
+  });
+  const placar = (grupo: Grupo) => {
+    const { automaticos, manuais } = daAba(grupo);
+    const cobrados = [...automaticos, ...manuais].filter((i) => i.estado !== "na");
+    return { certos: cobrados.filter((i) => i.estado === "ok").length, total: cobrados.length };
+  };
+  const { automaticos, manuais } = daAba(aba);
+  const { certos, total } = placar(aba);
   const bloqueado = salvando || data.faltaMigration;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div>
-          <p className="rf-label text-on-surface-variant mb-1">{activeSite?.slug} · Medição e contatos</p>
+          <p className="rf-label text-on-surface-variant mb-1">{activeSite?.slug} · {GRUPOS[aba]}</p>
           <h1 className="rf-display text-on-surface">
             Check<em className="accent-word">list</em>
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-sec">
-          <label className="flex items-center gap-2">
+          {aba === "medicao" && <label className="flex items-center gap-2">
             Medição válida a partir de
             <input
               key={`${data.siteId}-${data.medicaoDesde}`}
@@ -136,12 +146,26 @@ export default function ChecklistPage() {
               className="glass-tile rounded-lg px-2 py-1 text-[13px] text-on-surface"
             />
             <HelpTooltip helpKey="checklist.medicaoDesde" align="right" />
-          </label>
+          </label>}
           <p className="flex items-center gap-1.5">
-            <strong className="text-on-surface tabular-nums">{certos} de {todos.length}</strong> certos
+            <strong className="text-on-surface tabular-nums">{certos} de {total}</strong> certos
             <HelpTooltip helpKey="checklist.placar" align="right" />
           </p>
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {(Object.keys(GRUPOS) as Grupo[]).map((g) => (
+          <button
+            key={g}
+            type="button"
+            aria-pressed={aba === g}
+            onClick={() => setAba(g)}
+            className={`rounded-lg px-3 py-1.5 text-[13px] cursor-pointer ${aba === g ? "btn-amber" : "glass-tile text-on-surface-variant"}`}
+          >
+            {GRUPOS[g]} <span className="tabular-nums">({placar(g).certos}/{placar(g).total})</span>
+          </button>
+        ))}
       </div>
 
       {data.faltaMigration && (
@@ -155,7 +179,7 @@ export default function ChecklistPage() {
         <section className="solid-panel px-4 py-3 lg:col-span-5">
           <h2 className="rf-label text-on-surface-variant">O Hub confere sozinho</h2>
           <ul className="divide-y divide-white/[.06]">
-            {data.automaticos.map((i) => (
+            {automaticos.map((i) => (
               <Linha key={i.id} estado={i.estado} detalhe={i.detalhe} rotulo={ITENS_AUTO[i.id].rotulo} helpKey={ITENS_AUTO[i.id].help} />
             ))}
           </ul>
@@ -164,7 +188,7 @@ export default function ChecklistPage() {
         <section className="solid-panel px-4 py-3 lg:col-span-7">
           <h2 className="rf-label text-on-surface-variant">Você confere (vale {VALIDADE_DIAS} dias)</h2>
           <ul className="divide-y divide-white/[.06]">
-            {data.manuais.map((i) => {
+            {manuais.map((i) => {
               const meta = ITENS_MANUAIS.find((m) => m.id === i.id)!;
               return (
                 <Linha key={i.id} estado={i.estado} detalhe={i.detalhe} rotulo={meta.rotulo} helpKey={meta.help}>
