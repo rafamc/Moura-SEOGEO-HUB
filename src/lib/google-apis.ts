@@ -229,6 +229,9 @@ export async function saveGoogleOAuthConnection(params: {
     throw new Error(`Erro ao salvar conexão Google OAuth: ${error.message}`);
   }
 
+  // Reconectou dentro do prazo: o relógio de exclusão para (o histórico é mantido).
+  await markGoogleDisconnected(params.siteId, null);
+
   // Data da (re)conexão, à parte: se a migração 0008 ainda não rodou, a conexão segue funcionando.
   try {
     await admin
@@ -253,11 +256,25 @@ export async function saveGoogleOAuthConnection(params: {
   return getGoogleConnectionStatus(params.siteId);
 }
 
+/**
+ * Liga (data) ou desliga (null) o relógio de exclusão dos dados do site (ver google-retention.ts).
+ * Não derruba a conexão se falhar, mas deixa rastro no log: sem a data não há prazo.
+ */
+async function markGoogleDisconnected(siteId: string, at: string | null): Promise<void> {
+  const { error } = await createSupabaseAdminClient()
+    .from("sites")
+    .update(at ? { google_disconnected_at: at, google_data_purged_at: null } : { google_disconnected_at: null })
+    .eq("id", siteId);
+  if (error) console.error("[retencao] data de desconexão não gravada:", siteId, error.message);
+}
+
 export async function disconnectGoogleOAuthConnection(
   siteId: string
 ): Promise<GoogleOAuthConnectionStatus> {
   const admin = createSupabaseAdminClient();
   const now = new Date().toISOString();
+
+  let hadConnection = false;
 
   // Best-effort token revocation at Google
   try {
@@ -266,6 +283,7 @@ export async function disconnectGoogleOAuthConnection(
       .select("encrypted_refresh_token")
       .eq("site_id", siteId)
       .maybeSingle();
+    hadConnection = Boolean(existing);
     if (existing?.encrypted_refresh_token) {
       const token = decryptToken(String(existing.encrypted_refresh_token));
       await fetch(
@@ -285,6 +303,9 @@ export async function disconnectGoogleOAuthConnection(
   if (error) {
     throw new Error(`Erro ao desconectar conta Google: ${error.message}`);
   }
+
+  // Só conta quem estava conectado: clicar de novo não reinicia os 90 dias.
+  if (hadConnection) await markGoogleDisconnected(siteId, now);
 
   await admin
     .from("integration_tasks")

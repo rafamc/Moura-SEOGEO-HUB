@@ -35,6 +35,7 @@ import {
 import { useAppContext } from "@/components/AppProvider";
 import LightBox, { PHOTO_BY_SCREEN } from "@/components/LightBox";
 import ConnectorHealthBadges, { GoogleExpiryNotice, StaleKpi } from "@/components/ConnectorHealthBadges";
+import { RetencaoAviso } from "@/components/RetencaoGoogle";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { MarcoResumo } from "@/components/MarcoAntesDepois";
 import type { DashboardPayload, SiteAnnotationRecord } from "@/lib/types";
@@ -448,6 +449,8 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {isAdmin && <RetencaoAviso />}
 
       {connectorHealth.length > 0 && (
         <div className="glass-surface rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3">

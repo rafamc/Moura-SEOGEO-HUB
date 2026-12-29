@@ -7,7 +7,6 @@ import {
   normalizeFindingUrl,
   slugifyAscii,
 } from "./bridge-ids";
-import { cleanPath } from "./url-normalizer";
 import type {
   AuditFindingRecord,
   BridgeExportFinding,
@@ -208,60 +207,17 @@ function buildContactImpact(
   return "Problema técnico de SEO reduz a visibilidade orgânica da página e diminui o fluxo de visitantes qualificados até os canais de contato.";
 }
 
+/**
+ * Números que saem do Hub para a Ponte. Nada do Search Console nem do GA4 entra aqui:
+ * Uso Limitado das APIs do Google, e /privacidade promete não enviá-los a uma IA.
+ */
 async function buildRealMetricsForSite(
   supabase: SupabaseClient,
   site: SiteRecord
 ): Promise<BridgeExportMetric[]> {
   const siteId = site.id;
 
-  // STRICT RULE: ONLY query is_demo = false. Completely ignore demo rows!
-  const [
-    dailyRes,
-    currQueryRes,
-    targetQueriesRes,
-    currPageRes,
-    prevPageRes,
-    ga4ContactRes,
-    ga4AiRes,
-    postsCountRes,
-    findingsRes,
-  ] = await Promise.all([
-    supabase
-      .from("gsc_daily_metrics")
-      .select("metric_date, clicks")
-      .eq("site_id", siteId)
-      .eq("is_demo", false),
-    supabase
-      .from("gsc_query_metrics")
-      .select("query, clicks, position, is_brand")
-      .eq("site_id", siteId)
-      .eq("period_label", "current")
-      .eq("is_demo", false),
-    supabase.from("target_queries").select("query").eq("site_id", siteId),
-    supabase
-      .from("gsc_page_metrics")
-      .select("page_path, clicks, impressions, is_first_impression")
-      .eq("site_id", siteId)
-      .eq("period_label", "current")
-      .eq("is_demo", false),
-    supabase
-      .from("gsc_page_metrics")
-      .select("page_path, clicks, impressions")
-      .eq("site_id", siteId)
-      .eq("period_label", "previous")
-      .eq("is_demo", false),
-    supabase
-      .from("ga4_contact_events")
-      .select("landing_page, event_count")
-      .eq("site_id", siteId)
-      .eq("period_label", "current")
-      .eq("is_demo", false),
-    supabase
-      .from("ga4_ai_sessions")
-      .select("sessions")
-      .eq("site_id", siteId)
-      .eq("period_label", "current")
-      .eq("is_demo", false),
+  const [postsCountRes, findingsRes] = await Promise.all([
     supabase
       .from("posts")
       .select("id", { count: "exact", head: true })
@@ -271,145 +227,10 @@ async function buildRealMetricsForSite(
     supabase.from("audit_findings").select("status").eq("site_id", siteId),
   ]);
 
-  // 1. Cliques orgânicos (28d)
-  const dailyAgg = new Map<string, number>();
-  for (const r of (dailyRes.data || []) as Array<{ metric_date: string; clicks: number }>) {
-    dailyAgg.set(r.metric_date, (dailyAgg.get(r.metric_date) ?? 0) + Number(r.clicks || 0));
-  }
-  const latest28Dates = Array.from(dailyAgg.entries())
-    .sort(([a], [b]) => b.localeCompare(a))
-    .slice(0, 28);
-  const organicClicks28d: number | null =
-    latest28Dates.length > 0
-      ? latest28Dates.reduce((acc, [, clicks]) => acc + clicks, 0)
-      : null;
-
-  // 2, 3, 4. GSC Query metrics (is_demo = false)
-  const currQueries = (currQueryRes.data || []) as Array<{
-    query: string;
-    clicks: number;
-    position: number;
-    is_brand: boolean;
-  }>;
-  let nonBrandSharePct: number | null = null;
-  let opportunityQueriesCount: number | null = null;
-  let trackedTargetQueriesCount: number | null = null;
-
-  if (currQueries.length > 0) {
-    let brandClicks = 0;
-    let nonBrandClicks = 0;
-    let oppCount = 0;
-    const querySet = new Set<string>();
-
-    for (const r of currQueries) {
-      if (r.is_brand) brandClicks += Number(r.clicks || 0);
-      else {
-        nonBrandClicks += Number(r.clicks || 0);
-        if (r.position >= 8 && r.position <= 20) oppCount++;
-      }
-      querySet.add(r.query.trim().toLowerCase());
-    }
-    const totalQClicks = brandClicks + nonBrandClicks;
-    nonBrandSharePct =
-      totalQClicks > 0 ? Math.round((nonBrandClicks / totalQClicks) * 1000) / 10 : null;
-    opportunityQueriesCount = oppCount;
-
-    const targetQueries = (targetQueriesRes.data || []) as Array<{ query: string }>;
-    const matchedTargets = new Set<string>();
-    for (const tq of targetQueries) {
-      const key = tq.query.trim().toLowerCase();
-      if (querySet.has(key)) matchedTargets.add(key);
-    }
-    trackedTargetQueriesCount = matchedTargets.size;
-  }
-
-  // 5, 6, 7. GSC Page metrics (is_demo = false)
-  const currPageAgg = new Map<
-    string,
-    { clicks: number; impressions: number; isFirst: boolean }
-  >();
-  for (const r of (currPageRes.data || []) as Array<{
-    page_path: string;
-    clicks: number;
-    impressions: number;
-    is_first_impression: boolean;
-  }>) {
-    const p = cleanPath(r.page_path);
-    const cur = currPageAgg.get(p) ?? { clicks: 0, impressions: 0, isFirst: false };
-    cur.clicks += Number(r.clicks || 0);
-    cur.impressions += Number(r.impressions || 0);
-    if (r.is_first_impression) cur.isFirst = true;
-    currPageAgg.set(p, cur);
-  }
-  const currPages = Array.from(currPageAgg.entries())
-    .map(([page_path, v]) => ({ page_path, ...v }))
-    .sort((a, b) => b.impressions - a.impressions);
-
-  const prevPageAgg = new Map<string, { clicks: number; impressions: number }>();
-  for (const r of (prevPageRes.data || []) as Array<{
-    page_path: string;
-    clicks: number;
-    impressions: number;
-  }>) {
-    const p = cleanPath(r.page_path);
-    const cur = prevPageAgg.get(p) ?? { clicks: 0, impressions: 0 };
-    cur.clicks += Number(r.clicks || 0);
-    cur.impressions += Number(r.impressions || 0);
-    prevPageAgg.set(p, cur);
-  }
-
-  let highImpressionAvgCtrPct: number | null = null;
-  let risingPagesCount: number | null = null;
-  let firstImpressionPagesCount: number | null = null;
-
-  if (currPages.length > 0) {
-    const top10 = currPages.slice(0, 10);
-    const sumImp = top10.reduce((acc, r) => acc + r.impressions, 0);
-    const sumClk = top10.reduce((acc, r) => acc + r.clicks, 0);
-    highImpressionAvgCtrPct =
-      sumImp > 0 ? Math.round((sumClk / sumImp) * 10000) / 100 : null;
-
-    if (prevPageAgg.size > 0) {
-      let risers = 0;
-      for (const r of currPages) {
-        const prevClicks = prevPageAgg.get(r.page_path)?.clicks ?? 0;
-        if (r.clicks > prevClicks) risers++;
-      }
-      risingPagesCount = risers;
-    }
-
-    firstImpressionPagesCount = currPages.filter((r) => {
-      const prev = prevPageAgg.get(r.page_path);
-      return r.isFirst || (prevPageAgg.size > 0 && (!prev || prev.impressions === 0));
-    }).length;
-  }
-
-  // 8, 9. GA4 Contact events (is_demo = false)
-  const contactRows = (ga4ContactRes.data || []) as Array<{
-    landing_page: string;
-    event_count: number;
-  }>;
-  const contactEventsTotal: number | null =
-    contactRows.length > 0
-      ? contactRows.reduce((acc, r) => acc + Number(r.event_count || 0), 0)
-      : null;
-  const contactLandingPagesCount: number | null =
-    contactRows.length > 0
-      ? new Set(contactRows.filter((r) => r.event_count > 0).map((r) => r.landing_page)).size
-      : null;
-
-  // 10. GA4 AI sessions (is_demo = false)
-  const aiRows = (ga4AiRes.data || []) as Array<{ sessions: number }>;
-  const aiSessionsTotal: number | null =
-    aiRows.length > 0
-      ? aiRows.reduce((acc, r) => acc + Number(r.sessions || 0), 0)
-      : null;
-
-  // 11. Real measured inventory: published posts
   const publishedPostsCount: number | null =
     (postsCountRes.count ?? 0) > 0 ? (postsCountRes.count ?? 0) : null;
 
-  // 12. Real measured audit findings (open)
+  // Achados abertos na auditoria
   const findingsList = (findingsRes.data || []) as Array<{ status: string }>;
   const openFindingsCount: number | null =
     findingsList.length > 0
@@ -417,86 +238,6 @@ async function buildRealMetricsForSite(
       : null;
 
   return [
-    {
-      nome: "Cliques orgânicos (28d)",
-      valor: organicClicks28d,
-      unidade: "cliques",
-      periodo: "28d",
-      origem: "api",
-      fonte: "Google Search Console",
-    },
-    {
-      nome: "Participação de cliques sem marca",
-      valor: nonBrandSharePct,
-      unidade: "%",
-      periodo: "28d",
-      origem: "api",
-      fonte: "Google Search Console",
-    },
-    {
-      nome: "Consultas em oportunidade (pos. 8 a 20)",
-      valor: opportunityQueriesCount,
-      unidade: "consultas",
-      periodo: "28d",
-      origem: "api",
-      fonte: "Google Search Console",
-    },
-    {
-      nome: "Consultas-alvo com posição registrada",
-      valor: trackedTargetQueriesCount,
-      unidade: "consultas",
-      periodo: "28d",
-      origem: "api",
-      fonte: "Google Search Console",
-    },
-    {
-      nome: "CTR médio em páginas de alta impressão",
-      valor: highImpressionAvgCtrPct,
-      unidade: "%",
-      periodo: "28d",
-      origem: "api",
-      fonte: "Google Search Console",
-    },
-    {
-      nome: "Páginas em alta de cliques (vs período anterior)",
-      valor: risingPagesCount,
-      unidade: "paginas",
-      periodo: "28d",
-      origem: "api",
-      fonte: "Google Search Console",
-    },
-    {
-      nome: "Páginas com primeira impressão",
-      valor: firstImpressionPagesCount,
-      unidade: "paginas",
-      periodo: "28d",
-      origem: "api",
-      fonte: "Google Search Console",
-    },
-    {
-      nome: "Eventos de contato (GA4)",
-      valor: contactEventsTotal,
-      unidade: "eventos",
-      periodo: "28d",
-      origem: "api",
-      fonte: "Google Analytics 4",
-    },
-    {
-      nome: "Páginas de entrada com evento de contato",
-      valor: contactLandingPagesCount,
-      unidade: "paginas",
-      periodo: "28d",
-      origem: "api",
-      fonte: "Google Analytics 4",
-    },
-    {
-      nome: "Sessões vindas de IAs (GEO)",
-      valor: aiSessionsTotal,
-      unidade: "sessoes",
-      periodo: "28d",
-      origem: "api",
-      fonte: "Google Analytics 4",
-    },
     {
       nome: "Posts publicados no inventário",
       valor: publishedPostsCount,

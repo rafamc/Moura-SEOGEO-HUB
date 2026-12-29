@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { ArrowRight, Check, CircleAlert, CircleCheck, RotateCw } from "lucide-react";
 import { HelpTooltip } from "@/components/HelpTooltip";
+import { isGoogleExpiringSoon } from "@/lib/connector-health";
 import { SETUP_LINK, SETUP_PRIMARY, SetupShell } from "@/components/setup/SetupShell";
 import { doneKind, doneText, type DoneKind, type ResultRow } from "@/lib/setup-data";
 
@@ -136,7 +137,7 @@ export function SetupDone({ domain, rows, daysLeft, onChooseAgain, onFinish, onL
           </div>
         </div>
 
-        {kind !== "nada" && daysLeft !== null && (
+        {kind !== "nada" && isGoogleExpiringSoon(daysLeft) && (
           <p className="border-t border-white/[.08] pt-4 text-center text-[12px] text-on-surface-variant">
             A conexão vale por {daysLeft} {daysLeft === 1 ? "dia" : "dias"}. O Hub avisa antes de vencer.{" "}
             <HelpTooltip helpKey="setup.validade" />

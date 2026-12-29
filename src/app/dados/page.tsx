@@ -15,6 +15,7 @@ import { ClaudeBridgePanel } from "@/components/ClaudeBridgePanel";
 import { SiteMembersPanel } from "@/components/SiteMembersPanel";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { MarcoAntesDepois } from "@/components/MarcoAntesDepois";
+import { RetencaoPanel } from "@/components/RetencaoGoogle";
 import type { HelpKey } from "@/lib/help-content";
 import type {
   AnnotationCategory,
@@ -68,7 +69,7 @@ const SOURCE_CARDS = [
   { value: "ga4_ai_sessions", group: "GA4", name: "Sessões de IAs", desc: "Tráfego vindo de assistentes (GEO)." },
 ] as const;
 
-type HeaderTab = "importacoes" | "marcos" | "configuracoes";
+type HeaderTab = "importacoes" | "marcos" | "configuracoes" | "retencao";
 
 function formatDateBr(iso: string): string {
   const parts = iso.slice(0, 10).split("-");
@@ -92,6 +93,7 @@ export default function DadosPage() {
       if (!hash) return;
       if (hash === "checklist-ga4") setHeaderTab("configuracoes");
       else if (hash === "ponte-claude" || hash === "enviar-csv") setHeaderTab("importacoes");
+      else if (hash === "retencao") setHeaderTab("retencao");
       setHashTarget(hash);
     };
     applyHash();
@@ -348,6 +350,9 @@ export default function DadosPage() {
               {checkedCount}/{checklist.length}
             </span>
           </button>
+          <button type="button" role="tab" aria-selected={headerTab === "retencao"} onClick={() => setHeaderTab("retencao")} className={tabClass(headerTab === "retencao")}>
+            Exclusão de dados
+          </button>
         </div>
       </section>
 
@@ -597,6 +602,8 @@ export default function DadosPage() {
           <ClaudeBridgePanel activeSiteId={activeSiteId} activeSite={activeSite ?? data.site} />
         </>
       )}
+
+      {headerTab === "retencao" && <RetencaoPanel />}
 
       {headerTab === "marcos" && (
         /* Marcos históricos (Painel Sólido, 7) + Aliases de URL (Sólido Escuro, 5) */

@@ -90,7 +90,10 @@ export function getConnectorHealth(
   });
 }
 
-/** App do Google em modo Teste: o refresh_token vence em 7 dias. */
+/**
+ * Prazo herdado do modo Teste do Google (refresh_token vencia em 7 dias).
+ * O app já está Em produção; o relógio fica até o teste de um site piloto em 30/12/2026.
+ */
 export const GOOGLE_TEST_TOKEN_DAYS = 7;
 /** A partir de quantos dias de conexão o aviso aparece (faltam 2 dias). */
 export const GOOGLE_WARN_FROM_DAY = 5;
@@ -102,6 +105,11 @@ export interface GoogleExpiry {
   daysLeft: number | null;
   /** Data ISO prevista do vencimento. */
   expiresAt: string | null;
+}
+
+/** Faltam poucos dias? Mesmo limite do aviso do painel; antes disso as telas não falam em validade. */
+export function isGoogleExpiringSoon(daysLeft: number | null): daysLeft is number {
+  return daysLeft !== null && daysLeft <= GOOGLE_TEST_TOKEN_DAYS - GOOGLE_WARN_FROM_DAY;
 }
 
 /** Calcula o aviso de expiração. Retorna null se não há conexão Google. */

@@ -42,7 +42,7 @@ function detail(h: ConnectorHealth): string {
   return "Configure no onboarding";
 }
 
-/** Aviso de expiração da conexão Google (modo Teste: vence em 7 dias). Some quando está tudo certo. */
+/** Aviso de expiração da conexão Google. Some quando está tudo certo. */
 export function GoogleExpiryNotice({
   expiry,
   showReconnect = true,
@@ -59,7 +59,7 @@ export function GoogleExpiryNotice({
     expiry.state === "desconhecida"
       ? "Data da conexão Google desconhecida: reconecte uma vez para ativar o aviso de expiração."
       : expired
-        ? "Verificação básica: a conexão com o Google parece expirada e os números não atualizam até reconectar. Se o Google bloquear o login, o e-mail precisa estar em Usuários de teste."
+        ? "Verificação básica: a conexão com o Google parece expirada e os números não atualizam até reconectar."
         : `Verificação básica: a conexão com o Google deve expirar em ${expiry.daysLeft} ${expiry.daysLeft === 1 ? "dia" : "dias"} (${formatDayMonth(expiry.expiresAt)}).`;
 
   return (

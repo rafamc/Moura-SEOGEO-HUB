@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ConsentimentoGoogle } from "@/components/ConsentimentoGoogle";
 import ConnectorHealthBadges, { GoogleExpiryNotice } from "@/components/ConnectorHealthBadges";
 import { getConnectorHealth, getGoogleExpiry } from "@/lib/connector-health";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -634,6 +635,8 @@ export function IntegrationsPanel({
                   webmasters.readonly
                 </code>
               </div>
+
+              <ConsentimentoGoogle />
 
               <div className="flex flex-wrap items-center gap-2">
                 <button

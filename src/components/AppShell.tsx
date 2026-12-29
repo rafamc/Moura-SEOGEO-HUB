@@ -228,7 +228,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Login e setup inicial renderizam em tela cheia, sem casca
-  if (pathname === "/login" || pathname === "/comecar" || pathname === "/privacidade" || pathname === "/termos") {
+  if (pathname === "/login" || pathname === "/comecar" || pathname === "/privacidade" || pathname === "/termos" || pathname === "/sobre") {
     return <>{children}</>;
   }
 

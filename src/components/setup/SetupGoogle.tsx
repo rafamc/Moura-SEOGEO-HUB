@@ -1,14 +1,15 @@
 "use client";
 
-import { ArrowRight, CircleAlert, CircleCheck, Clock, Info, Loader2, RotateCw, Unplug } from "lucide-react";
+import { ArrowRight, CircleCheck, Clock, Info, Loader2, RotateCw, Unplug } from "lucide-react";
+import { ConsentimentoGoogle } from "@/components/ConsentimentoGoogle";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { SetupShell } from "@/components/setup/SetupShell";
-import { GOOGLE_TEST_TOKEN_DAYS } from "@/lib/connector-health";
+import { isGoogleExpiringSoon } from "@/lib/connector-health";
 import type { GoogleStepProblem, GoogleStepView } from "@/lib/setup";
 
 const STEPS_AT_GOOGLE = [
   ["Escolha a conta", "Use o e-mail indicado."],
-  ["Aviso de app não verificado", "Se aparecer, clique em Continuar. O Moura Hub ainda está em fase de teste."],
+  ["Aviso de app não verificado", "Se aparecer, clique em Acessar Moura Content Hub (se não estiver visível, clique antes em Avançado). O Google ainda não verificou o app."],
   ["Marque as duas permissões", "Analytics e Search Console. Sem as duas, os números não aparecem."],
   ["Você volta para cá", "Depois é só escolher os dados do seu site."],
 ];
@@ -72,7 +73,6 @@ export function SetupGoogle({ view, connectHref, technicalDetail, onBack, onCont
   }
 
   if (view.view === "conectado") {
-    const days = view.daysLeft ?? GOOGLE_TEST_TOKEN_DAYS;
     return (
       <SetupShell step={1} width="narrow" onLeave={onLeave}>
         <section className="rounded-[20px] bg-surface-panel border border-white/[.08] overflow-hidden">
@@ -94,13 +94,15 @@ export function SetupGoogle({ view, connectHref, technicalDetail, onBack, onCont
                 ? "Não precisa fazer mais nada aqui."
                 : "O painel ainda não mostra visitas nem contatos. No próximo passo você escolhe qual site acompanhar."}
             </p>
-            <p className="rounded-2xl border border-white/[.08] bg-white/[.04] px-4 py-3 flex items-center gap-3 text-[12px] text-on-surface-variant">
-              <Clock className="h-4 w-4 shrink-0 text-positive" aria-hidden="true" />
-              <span>
-                Esta conexão vale por mais {days} {days === 1 ? "dia" : "dias"}.
-              </span>
-              <HelpTooltip helpKey="setup.validade" />
-            </p>
+            {isGoogleExpiringSoon(view.daysLeft) && (
+              <p className="rounded-2xl border border-white/[.08] bg-white/[.04] px-4 py-3 flex items-center gap-3 text-[12px] text-on-surface-variant">
+                <Clock className="h-4 w-4 shrink-0 text-positive" aria-hidden="true" />
+                <span>
+                  Esta conexão vale por mais {view.daysLeft} {view.daysLeft === 1 ? "dia" : "dias"}.
+                </span>
+                <HelpTooltip helpKey="setup.validade" />
+              </p>
+            )}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
               <span className="w-full sm:w-auto inline-flex items-center gap-2">
                 <button type="button" onClick={() => onContinue(view.dataChosen)} className={PRIMARY}>
@@ -139,7 +141,7 @@ export function SetupGoogle({ view, connectHref, technicalDetail, onBack, onCont
               Conecte a sua conta <span className="accent-word">Google</span>
             </h1>
             <p className="mt-3.5 text-[14px] leading-relaxed text-on-surface-variant">
-              O Google vai perguntar se você autoriza o Moura Hub a ver os números do seu site. O Hub só lê. Ele não
+              O Google vai perguntar se você autoriza o Moura Content Hub a ver os números do seu site. O Hub só lê. Ele não
               apaga, não muda e não publica nada.
             </p>
             <div className="mt-5 lg:mt-4 rounded-2xl border border-positive/25 bg-positive/10 p-4 flex items-start gap-3">
@@ -168,14 +170,7 @@ export function SetupGoogle({ view, connectHref, technicalDetail, onBack, onCont
                 </li>
               ))}
             </ol>
-            <div className="mt-4 rounded-2xl border border-warning/35 bg-warning/10 p-4 flex items-start gap-3">
-              <CircleAlert className="h-4 w-4 shrink-0 mt-0.5 text-warning" aria-hidden="true" />
-              <p className="text-[12px] leading-relaxed">
-                Por enquanto, a conexão vale {GOOGLE_TEST_TOKEN_DAYS} dias. Depois o Hub avisa e você conecta de novo.
-                Se o Google mostrar “Acesso bloqueado”, o seu e-mail ainda não foi liberado: fale com a Moura Digital.
-              </p>
-              <HelpTooltip helpKey="setup.validade" align="right" />
-            </div>
+            <ConsentimentoGoogle className="mt-4 rounded-2xl border border-positive/25 bg-positive/10 p-4" />
           </div>
 
           <div className="lg:col-start-1 lg:row-start-2 lg:self-start flex flex-col sm:flex-row items-center justify-between gap-4">

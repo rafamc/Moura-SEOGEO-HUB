@@ -2,7 +2,7 @@ import Link from "next/link";
 
 /** E-mail de suporte exibido nas páginas legais (precisa ser o MESMO da tela de consentimento do Google). */
 export const SUPPORT_EMAIL = "rafa.moura.br@gmail.com";
-export const LEGAL_UPDATED_AT = "21 de dezembro de 2026";
+export const LEGAL_UPDATED_AT = "28 de dezembro de 2026";
 
 /**
  * Casca das páginas públicas (privacidade/termos): sem login, sem sidebar.
@@ -12,7 +12,7 @@ export function LegalLayout({ title, children }: { title: string; children: Reac
   return (
     <main className="mx-auto max-w-3xl px-6 py-14 text-[15px] leading-relaxed text-[#DDD8EA]">
       <nav className="mb-10 flex items-center justify-between text-[13px] text-on-surface-variant">
-        <Link href="/login" className="hover:text-on-surface">
+        <Link href="/sobre" className="hover:text-on-surface">
           ← Moura Content Hub
         </Link>
         <span className="flex gap-4">

@@ -340,11 +340,8 @@ export function ClaudeBridgePanel({
               </span>
             </div>
             <p className="text-[13px] text-sec mt-1">
-              Exporte achados técnicos e métricas reais (
-              <code className="font-mono-code text-[12px] text-accent-text-hover">
-                valor: null
-              </code>{" "}
-              quando não medido) para o Claude, e importe vereditos e ações
+              Exporte achados técnicos e o total de posts para o Claude, sem números do Google
+              (Search Console e Analytics ficam só no Hub), e importe vereditos e ações
               validadas sem sobrescrever nem duplicar o banco local.
             </p>
           </div>

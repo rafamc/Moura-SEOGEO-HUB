@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth/callback", "/privacidade", "/termos"];
+const PUBLIC_PATHS = ["/login", "/auth/callback", "/privacidade", "/termos", "/sobre"];
 const ADMIN_ONLY_UI_PATHS = ["/outbound", "/conteudo", "/dados"];
 
 export async function middleware(request: NextRequest) {

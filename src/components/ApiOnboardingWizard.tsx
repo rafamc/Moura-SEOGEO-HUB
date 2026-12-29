@@ -30,6 +30,7 @@ import type {
   SiteConnectionConfig,
   SiteRecord,
 } from "@/lib/types";
+import { ConsentimentoGoogle } from "@/components/ConsentimentoGoogle";
 import { useAppContext } from "./AppProvider";
 import { HelpTooltip } from "./HelpTooltip";
 import LightBox, { PHOTO_BY_SCREEN } from "./LightBox";
@@ -961,30 +962,33 @@ export function ApiOnboardingWizard({ site, initialNotice }: ApiOnboardingWizard
               </p>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleConnectGoogle}
-              className="btn-amber h-10 px-5 text-[13px] inline-flex items-center gap-2 cursor-pointer"
-            >
-              <span>{googleOAuth.connected ? "Reconectar Google" : "Conectar Google"}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            {googleOAuth.connected && (
+          <div className="flex flex-col gap-3">
+            <ConsentimentoGoogle className="max-w-[460px]" />
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                disabled={testingGoogle || syncingGoogle}
-                onClick={() => void runGoogleTest(true)}
-                className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                onClick={handleConnectGoogle}
+                className="btn-amber h-10 px-5 text-[13px] inline-flex items-center gap-2 cursor-pointer"
               >
-                {syncingGoogle ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4 text-accent-text" />
-                )}
-                <span>Sincronizar dados reais</span>
+                <span>{googleOAuth.connected ? "Reconectar Google" : "Conectar Google"}</span>
+                <ArrowRight className="h-4 w-4" />
               </button>
-            )}
+              {googleOAuth.connected && (
+                <button
+                  type="button"
+                  disabled={testingGoogle || syncingGoogle}
+                  onClick={() => void runGoogleTest(true)}
+                  className="btn-secondary h-10 px-4 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  {syncingGoogle ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4 text-accent-text" />
+                  )}
+                  <span>Sincronizar dados reais</span>
+                </button>
+              )}
+            </div>
           </div>
         </LightBox>
 

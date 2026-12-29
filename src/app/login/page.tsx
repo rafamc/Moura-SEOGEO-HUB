@@ -283,6 +283,10 @@ function LoginFormInner() {
 
       <footer className="py-6 px-6 text-center text-[13px] text-sec">
         © 2026 · Moura Digital ·{" "}
+        <a href="/sobre" className="underline hover:text-on-surface">
+          Sobre o Hub
+        </a>{" "}
+        ·{" "}
         <a href="/privacidade" className="underline hover:text-on-surface">
           Privacidade
         </a>{" "}

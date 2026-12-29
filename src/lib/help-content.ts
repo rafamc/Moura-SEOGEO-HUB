@@ -94,14 +94,14 @@ export const HELP = {
     anchor: "conexao-google",
     title: "Conexão com o Google",
     // REVISAR
-    text: "Verificação básica: por enquanto o app do Hub está em modo de teste no Google, e nesse modo a conexão com o Analytics e o Search Console costuma vencer em 7 dias. O aviso aparece 2 dias antes e também quando o Google recusa a conexão. Quando vencer, os números param de atualizar até você clicar em Reconectar e autorizar de novo (leva 1 minuto). Se o Google bloquear o login, o seu e-mail precisa estar na lista de Usuários de teste: fale com a Moura Digital.",
+    text: "Verificação básica: algumas conexões com o Google têm prazo para vencer. O aviso aparece 2 dias antes e também quando o Google recusa a conexão. Quando vencer, os números param de atualizar até você clicar em Reconectar e autorizar de novo (leva 1 minuto).",
   },
   "conectores.reconectar": {
     screen: "painel",
     anchor: "conexao-google",
     title: "Botão Reconectar Google",
     // REVISAR
-    text: "Leva ao Onboarding para autorizar a conta Google outra vez. Renova a conexão por mais 7 dias e os números voltam a atualizar sozinhos.",
+    text: "Leva ao Onboarding para autorizar a conta Google outra vez, e os números voltam a atualizar sozinhos.",
   },
   "onboarding.vertical": {
     screen: "onboarding",
@@ -155,9 +155,16 @@ export const HELP = {
   "setup.validade": {
     screen: "onboarding",
     anchor: "setup-inicial",
-    title: "Conexão por 7 dias",
+    title: "Validade da conexão",
     // REVISAR
-    text: "O acesso ao Google ainda está em fase de teste, por isso a conexão vence em 7 dias. O Hub avisa antes, e é só conectar de novo.",
+    text: "Esta conexão está perto de vencer. O Hub avisa antes, e é só conectar de novo.",
+  },
+  "setup.consentimento": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Quem vê os seus números",
+    // REVISAR
+    text: "Você e quem tem acesso ao seu site no painel, além da equipe da Moura Digital, que usa os números para prestar o serviço. O Hub só lê: não muda nada na sua conta Google.",
   },
   "setup.escolher": {
     screen: "onboarding",
@@ -850,6 +857,34 @@ export const HELP = {
     title: "Atualizar verificação",
     // REVISAR
     text: "Roda de novo só as checagens de segurança básica, sem a auditoria inteira de SEO/GEO e sem mexer nas notas. Alerta que sumiu vira Resolvido; um que voltou é reaberto. Se o site não respondeu, nada muda.",
+  },
+  "sobre.entrar": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Entrar no painel",
+    // REVISAR
+    text: "Abre a tela de acesso. O painel é só para clientes da Moura Digital que já receberam o convite por e-mail.",
+  },
+  "retencao.quadro": {
+    screen: "dados",
+    anchor: "exclusao-dados-google",
+    title: "Exclusão de dados do Google",
+    // REVISAR
+    text: "Mostra os sites e o prazo para apagar os números de quem desconectou o Google. O prazo de 90 dias começa no clique em Desconectar e para se o cliente reconectar. Conexão que só caiu não conta.",
+  },
+  "retencao.apagar": {
+    screen: "dados",
+    anchor: "exclusao-dados-google",
+    title: "Botão Apagar dados",
+    // REVISAR
+    text: "Apaga para sempre os números do Search Console e do Analytics deste site. Marcos, artigos e auditoria continuam. Use no fim do prazo, ou quando o cliente pedir por e-mail.",
+  },
+  "retencao.aviso": {
+    screen: "dados",
+    anchor: "exclusao-dados-google",
+    title: "Prazo de exclusão",
+    // REVISAR
+    text: "Um site desconectado está a 15 dias ou menos de completar os 90, ou já passou. Abra Dados, aba Exclusão de dados, e apague.",
   },
 } satisfies Record<string, HelpEntry>;
 
