@@ -1,0 +1,21 @@
+<?php
+/** Ao apagar o plugin, não fica nada no banco: nem a chave, nem o último envio, nem o agendamento. */
+
+defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
+
+function moura_conector_cleanup() {
+	delete_option( 'moura_conector_key' );
+	delete_option( 'moura_conector_status' );
+	wp_clear_scheduled_hook( 'moura_conector_daily' );
+	wp_clear_scheduled_hook( 'moura_conector_soon' );
+}
+
+if ( is_multisite() ) {
+	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $moura_conector_site ) {
+		switch_to_blog( $moura_conector_site );
+		moura_conector_cleanup();
+		restore_current_blog();
+	}
+} else {
+	moura_conector_cleanup();
+}
