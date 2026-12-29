@@ -10,6 +10,7 @@ import {
   Briefcase,
   CalendarRange,
   CheckSquare,
+  ClipboardCheck,
   Database,
   ChevronDown,
   LayoutDashboard,
@@ -44,6 +45,13 @@ const ADMIN_NAV_ITEMS = [
     shortLabel: "Alertas",
     icon: Bell,
     help: "Quedas de cliques, contatos parados e conexões caídas em todos os sites.",
+  },
+  {
+    href: "/checklist",
+    label: "Checklist",
+    shortLabel: "Checklist",
+    icon: ClipboardCheck,
+    help: "O que falta conferir na medição e nos contatos do site ativo.",
   },
   {
     href: "/relatorio",

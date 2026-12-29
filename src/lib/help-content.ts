@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "alertas" | "relatorio";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "alertas" | "relatorio" | "checklist";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -22,6 +22,7 @@ export interface HelpEntry {
 export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = [
   { id: "painel", label: "Painel", intro: "Os números principais do site, num lugar só." }, // REVISAR
   { id: "alertas", label: "Alertas", intro: "Quedas, contatos parados e conexões caídas em todos os sites (só o administrador vê)." }, // REVISAR
+  { id: "checklist", label: "Checklist", intro: "O que conferir para os números e os contatos do site serem confiáveis (só o administrador vê)." }, // REVISAR
   { id: "relatorio", label: "Relatório", intro: "O e-mail de resultados para o cliente: você revisa e envia (só o administrador vê)." }, // REVISAR
   { id: "retrospectiva", label: "Retrospectiva", intro: "O ano do site no Google, para rever e mostrar." }, // REVISAR
   { id: "ia", label: "Visitas de IA", intro: "Quem chegou pelo ChatGPT e outras IAs, e em quais páginas." }, // REVISAR
@@ -41,6 +42,84 @@ const TEXTO_ANTES_DEPOIS =
   "Compara os 28 dias antes com os 28 dias depois do marco (o dia dele fica de fora): cliques, impressões e posição média no Google, do site inteiro. Na posição, número menor é melhor. O selo Melhorou ou Piorou aparece quando os cliques mudam 15% ou mais, ou a posição anda 1 ou mais; abaixo disso é Estável. Sem selo: menos de 20 cliques nos dois períodos, ou cliques e posição em direções opostas. Mostra o que mudou depois, não prova que foi o marco: época do ano e mudanças do Google também mexem nesses números.";
 
 export const HELP = {
+  "checklist.placar": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Quanto já está certo",
+    text: "Itens certos sobre o total. Os marcados como “não se aplica” ficam fora da conta.",
+  },
+  "checklist.medicaoDesde": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Medição válida a partir de",
+    text: "O dia em que as tags e os eventos passaram a funcionar direito. O relatório não compara com antes disso, para não mostrar queda ou alta que é só mudança na medição.",
+  },
+  "checklist.tagHome": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Tag do Google",
+    text: "Sem a tag, o Google Analytics não vê as visitas. Para resolver: instale pelo Site Kit ou Tag Manager no WordPress e limpe o cache. Se o aviso de cookies carrega a tag só depois do aceite, ela pode não aparecer aqui.",
+  },
+  "checklist.ga4Visitas": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "GA4 recebendo visitas",
+    text: "Mostra se o Google Analytics está ligado ao Hub e contando. Para resolver: conecte o Google em Onboarding, informe o ID numérico da propriedade e confira a tag no site.",
+  },
+  "checklist.whatsapp30d": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "WhatsApp medido",
+    text: "Prova de que o clique no botão do WhatsApp é registrado. Para resolver: clique no botão do site pelo celular; se continuar zerado, revise o evento clique_whatsapp no Tag Manager.",
+  },
+  "checklist.formulario30d": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Formulário medido",
+    text: "Prova de que o envio do formulário é registrado. Para resolver: envie um teste; se continuar zerado, revise o evento generate_lead no Tag Manager ou no plugin do formulário.",
+  },
+  "checklist.gsc": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Search Console em dia",
+    text: "É de onde vêm cliques e posição no Google. Para resolver: verifique o site no Search Console, conecte em Onboarding e sincronize.",
+  },
+  "checklist.formularioTeste": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "E-mail do formulário",
+    text: "O evento pode disparar e o e-mail não chegar. Envie um teste pelo site e olhe a caixa de entrada e o spam. Se não chegar, configure um plugin de SMTP.",
+  },
+  "checklist.whatsappNumero": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Número do WhatsApp",
+    text: "Um dígito errado perde todo contato sem avisar. Toque no botão pelo celular e veja se abre a conversa certa. Para corrigir, procure o link wa.me no tema ou no plugin.",
+  },
+  "checklist.eventosChave": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Evento-chave",
+    text: "É como o GA4 sabe quais ações valem um contato. No GA4: Administrador, Eventos-chave, e marque os eventos de WhatsApp e formulário.",
+  },
+  "checklist.retencao": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Retenção de 14 meses",
+    text: "O GA4 vem guardando só 2 meses de detalhe, e o que passa disso não volta. No GA4: Administrador, Coleta e modificação de dados, Retenção de dados, 14 meses.",
+  },
+  "checklist.cookies": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Aviso de cookies",
+    text: "Um aviso mal configurado bloqueia a tag e zera as visitas. Abra o site em janela anônima, aceite o aviso e veja se a visita aparece no Tempo real do GA4.",
+  },
+  "checklist.acessoProprio": {
+    screen: "checklist",
+    anchor: "checklist",
+    title: "Seu acesso e robôs",
+    text: "Suas visitas e as de robôs inflam os números. No GA4, defina o seu IP como tráfego interno (no fluxo de dados) e ative o filtro. Robôs conhecidos o GA4 já descarta.",
+  },
   // ─── RELATÓRIO MENSAL ──────────────────────────────────────
   "relatorio.mensal": {
     screen: "relatorio",

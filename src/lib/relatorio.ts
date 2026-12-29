@@ -171,6 +171,8 @@ export interface EntradaRelatorio {
   paginas: { atual: UrlComCliques[]; anterior: UrlComCliques[]; antes: UrlComCliques[] } | null;
   contatos: { atual: ContatosDoGoogle; anterior: ContatosDoGoogle } | null;
   marcos: { data: string; titulo: string }[];
+  /** "Medição válida a partir de" (checklist): antes disso não há comparação. */
+  medicaoDesde?: string | null;
 }
 
 function somaContatos(c: ContatosDoGoogle) {
@@ -239,7 +241,11 @@ export function montarRelatorio(e: EntradaRelatorio): Relatorio {
   // O período só está completo se o Google foi lido depois que ele acabou (com 2 dias de folga).
   const lidoDepois = !!e.gscLidoEm && e.gscLidoEm.slice(0, 10) >= somarDias(periodo.fim, 2);
   const cobrePeriodo = lidoDepois && !!primeiroDia && primeiroDia <= periodo.inicio;
-  const cobreAnterior = cobrePeriodo && primeiroDia <= anterior.inicio;
+  const antesDaMedicao = !!e.medicaoDesde && anterior.inicio < e.medicaoDesde;
+  const cobreAnterior = cobrePeriodo && primeiroDia <= anterior.inicio && !antesDaMedicao;
+  if (antesDaMedicao) {
+    avisos.push(`Sem comparação: a medição só vale a partir de ${porExtenso(e.medicaoDesde!)} (Checklist).`);
+  }
 
   let cliques: Comparado | null = null;
   if (cobrePeriodo) {
@@ -259,7 +265,7 @@ export function montarRelatorio(e: EntradaRelatorio): Relatorio {
     if (mostrarContatos(atual.total, e.contatos.atual.sessoes)) {
       contatos = {
         atual: atual.total,
-        anterior: e.contatos.anterior.sessoes > 0 ? somaContatos(e.contatos.anterior).total : null,
+        anterior: !antesDaMedicao && e.contatos.anterior.sessoes > 0 ? somaContatos(e.contatos.anterior).total : null,
         whatsapp: atual.whatsapp,
         formulario: atual.formulario,
         outro: atual.outro,

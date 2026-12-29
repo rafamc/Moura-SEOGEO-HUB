@@ -17,6 +17,8 @@ import { cleanPath, isBrandQuery, normalizeSitePath } from "./url-normalizer";
 import { insertAiSessions, SEM_PAGINA } from "./ai-pages";
 import { insertGscDaily } from "./gsc-daily";
 import type { EntradaRelatorio, Periodo } from "./relatorio";
+import type { SinaisGa4 } from "./checklist";
+import { contactKind, type ContactKind } from "./contact-events";
 
 export const GOOGLE_OAUTH_SCOPES = [
   "https://www.googleapis.com/auth/webmasters.readonly",
@@ -1598,6 +1600,65 @@ export async function consultarMesNoGoogle(
       : null,
   ]);
   return { paginas, contatos };
+}
+
+/** Sinais do GA4 para o checklist (nada é gravado). null = não deu para consultar. */
+export async function consultarSinaisGa4(supabase: SupabaseClient, siteId: string): Promise<SinaisGa4 | null> {
+  try {
+    const [config, token, site] = await Promise.all([
+      getSiteConnectionConfig(supabase, siteId),
+      getOAuthAccessTokenForSite(siteId),
+      supabase.from("sites").select("vertical_config").eq("id", siteId).single(),
+    ]);
+    if (!token || !/^\d{6,12}$/.test(config.ga4PropertyId ?? "")) return null;
+
+    const chamar = async (body: Record<string, unknown>) => {
+      const res = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${config.ga4PropertyId}:runReport`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token.accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) throw new Error(`Google respondeu ${res.status}`);
+      return (await res.json()) as Ga4ReportResponse;
+    };
+
+    const extras = (site.data?.vertical_config as Record<string, unknown> | undefined)?.contact_events;
+    const eventos = [
+      ...new Set([
+        ...DEFAULT_CONTACT_EVENTS,
+        ...(Array.isArray(extras) ? extras.filter((e): e is string => typeof e === "string" && !!e.trim()) : []),
+      ]),
+    ];
+    const mes = [{ startDate: "30daysAgo", endDate: "today" }];
+    const visitas = (inicio: string) => chamar({ dateRanges: [{ startDate: inicio, endDate: "today" }], metrics: [{ name: "sessions" }] });
+    const [semana, trinta, porEvento] = await Promise.all([
+      visitas("7daysAgo"),
+      visitas("30daysAgo"),
+      chamar({
+        dateRanges: mes,
+        dimensions: [{ name: "eventName" }],
+        metrics: [{ name: "eventCount" }],
+        dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: eventos } } },
+      }),
+    ]);
+    const total = (r: Ga4ReportResponse) => Math.round(Number(r.rows?.[0]?.metricValues?.[0]?.value ?? 0));
+    const doTipo = (tipo: ContactKind) =>
+      (porEvento.rows ?? [])
+        .filter((r) => contactKind(r.dimensionValues?.[0]?.value ?? "") === tipo)
+        .reduce((soma, r) => soma + Math.round(Number(r.metricValues?.[0]?.value ?? 0)), 0);
+
+    return {
+      visitas7d: total(semana),
+      visitas30d: total(trinta),
+      whatsapp30d: doTipo("whatsapp"),
+      formulario30d: doTipo("formulario"),
+    };
+  } catch (err) {
+    console.error(`[checklist] ${siteId}: ${err instanceof Error ? err.message : "falha"}`);
+    return null;
+  }
 }
 
 export interface PaginaNoGoogle {

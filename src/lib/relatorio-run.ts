@@ -3,6 +3,7 @@
  * O aviso roda dentro do cron do vigia; o envio ao cliente só acontece por clique na tela.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { CHAVE_MEDICAO_DESDE } from "./checklist";
 import { consultarMesNoGoogle } from "./google-apis";
 import type { DiaGsc } from "./marco-impact";
 import { DIA_DO_RELATORIO, hojeEmBrasilia, mesDe, mesDoRelatorio, montarRelatorio, type Recorte, type Relatorio } from "./relatorio";
@@ -14,7 +15,7 @@ export async function carregarRelatorio(admin: SupabaseClient, siteId: string, p
   const tresMeses = mesDe(periodo.inicio.slice(0, 7), -3).inicio;
   const antes = { inicio: tresMeses < anterior.inicio ? tresMeses : anterior.inicio, fim: anterior.fim };
 
-  const [dias, conexao, marcos, google] = await Promise.all([
+  const [dias, conexao, marcos, google, medicao] = await Promise.all([
     admin
       .from("gsc_daily_metrics")
       .select("*")
@@ -31,9 +32,17 @@ export async function carregarRelatorio(admin: SupabaseClient, siteId: string, p
       .lte("event_date", `${periodo.fim}T23:59:59`)
       .order("event_date", { ascending: true }),
     consultarMesNoGoogle(admin, siteId, { atual: periodo, anterior, antes }),
+    admin
+      .from("checklist_items")
+      .select("confirmed_on")
+      .eq("site_id", siteId)
+      .eq("item_key", CHAVE_MEDICAO_DESDE)
+      .maybeSingle(),
   ]);
   // Falha de leitura não pode parecer "site sem dados".
-  const erro = dias.error || conexao.error || marcos.error;
+  // PGRST205 = a migration 0017 ainda não rodou.
+  const erroMedicao = medicao.error?.code === "PGRST205" ? null : medicao.error;
+  const erro = dias.error || conexao.error || marcos.error || erroMedicao;
   if (erro) throw new Error(`Erro ao ler os números do relatório: ${erro.message}`);
 
   return montarRelatorio({
@@ -41,6 +50,7 @@ export async function carregarRelatorio(admin: SupabaseClient, siteId: string, p
     dias: (dias.data ?? []) as DiaGsc[],
     gscLidoEm: (conexao.data?.gsc_last_ok_at as string | null) ?? null,
     ...google,
+    medicaoDesde: (medicao.data?.confirmed_on as string | undefined) ?? null,
     marcos: (marcos.data ?? []).map((m) => ({ data: m.event_date as string, titulo: m.title as string })),
   });
 }
