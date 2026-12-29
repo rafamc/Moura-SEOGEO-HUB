@@ -5,13 +5,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { consultarMesNoGoogle } from "./google-apis";
 import type { DiaGsc } from "./marco-impact";
-import { DIA_DO_RELATORIO, hojeEmBrasilia, mesDe, mesDoRelatorio, montarRelatorio, type Relatorio } from "./relatorio";
+import { DIA_DO_RELATORIO, hojeEmBrasilia, mesDe, mesDoRelatorio, montarRelatorio, type Recorte, type Relatorio } from "./relatorio";
 import { avisarRelatorioPronto } from "./relatorio-email";
 
-export async function carregarRelatorio(admin: SupabaseClient, siteId: string, mesId: string): Promise<Relatorio> {
-  const mes = mesDe(mesId);
-  const anterior = mesDe(mesId, -1);
-  const antes = { inicio: mesDe(mesId, -3).inicio, fim: anterior.fim };
+export async function carregarRelatorio(admin: SupabaseClient, siteId: string, periodo: Recorte): Promise<Relatorio> {
+  const { anterior } = periodo;
+  // "Página nova" = sem sinal nos 3 meses antes (ou no período anterior inteiro, se for maior).
+  const tresMeses = mesDe(periodo.inicio.slice(0, 7), -3).inicio;
+  const antes = { inicio: tresMeses < anterior.inicio ? tresMeses : anterior.inicio, fim: anterior.fim };
 
   const [dias, conexao, marcos, google] = await Promise.all([
     admin
@@ -26,17 +27,17 @@ export async function carregarRelatorio(admin: SupabaseClient, siteId: string, m
       .select("event_date, title")
       .eq("site_id", siteId)
       .neq("category", "coleta")
-      .gte("event_date", mes.inicio)
-      .lte("event_date", `${mes.fim}T23:59:59`)
+      .gte("event_date", periodo.inicio)
+      .lte("event_date", `${periodo.fim}T23:59:59`)
       .order("event_date", { ascending: true }),
-    consultarMesNoGoogle(admin, siteId, { atual: mes, anterior, antes }),
+    consultarMesNoGoogle(admin, siteId, { atual: periodo, anterior, antes }),
   ]);
   // Falha de leitura não pode parecer "site sem dados".
   const erro = dias.error || conexao.error || marcos.error;
   if (erro) throw new Error(`Erro ao ler os números do relatório: ${erro.message}`);
 
   return montarRelatorio({
-    mes,
+    periodo,
     dias: (dias.data ?? []) as DiaGsc[],
     gscLidoEm: (conexao.data?.gsc_last_ok_at as string | null) ?? null,
     ...google,

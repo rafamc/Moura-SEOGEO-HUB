@@ -3,11 +3,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
+import { ATALHOS } from "@/lib/relatorio";
 import { Destinatarios } from "./Destinatarios";
 
 interface Previa {
-  mes: string;
-  mesId: string;
+  rotulo: string;
+  inicio: string;
+  fim: string;
+  ultimoDia: string;
   assunto: string;
   meuEmail: string;
   html: string;
@@ -29,31 +32,44 @@ export default function RelatorioPage() {
   const [recado, setRecado] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
+  // O que vai na URL da consulta: "periodo=3m" ou "inicio=...&fim=...".
+  const [consulta, setConsulta] = useState("periodo=mes");
+  const [livre, setLivre] = useState(false);
+  const [datas, setDatas] = useState({ inicio: "", fim: "" });
+  const [carregando, setCarregando] = useState(false);
 
-  const carregar = useCallback(async (siteId: string, continua: () => boolean = () => true) => {
+  const carregar = useCallback(async (siteId: string, busca: string, continua: () => boolean = () => true) => {
+    setCarregando(true);
+    setErro(null);
     try {
-      const res = await fetch(`/api/relatorio?siteId=${siteId}`, { cache: "no-store" });
+      const res = await fetch(`/api/relatorio?siteId=${siteId}&${busca}`, { cache: "no-store" });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Não consegui montar o relatório.");
       if (!continua()) return;
       setPrevia(json as Previa);
+      setDatas({ inicio: (json as Previa).inicio, fim: (json as Previa).fim });
     } catch (err) {
       if (continua()) setErro(err instanceof Error ? err.message : "Erro inesperado.");
+    } finally {
+      if (continua()) setCarregando(false);
     }
   }, []);
 
   useEffect(() => {
-    // Trocou de site no meio: a resposta antiga é ignorada.
-    let atual = true;
     setPrevia(null);
+  }, [activeSiteId]);
+
+  useEffect(() => {
+    // Trocou de site ou de período no meio: a resposta antiga é ignorada.
+    let atual = true;
     setErro(null);
     setRecado(null);
     setConfirmando(false);
-    if (activeSiteId) void carregar(activeSiteId, () => atual);
+    if (activeSiteId) void carregar(activeSiteId, consulta, () => atual);
     return () => {
       atual = false;
     };
-  }, [activeSiteId, carregar]);
+  }, [activeSiteId, consulta, carregar]);
 
   async function pedir(corpo: Record<string, unknown>, sucesso: (json: { para?: string[] }) => string) {
     setOcupado(true);
@@ -68,7 +84,7 @@ export default function RelatorioPage() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Não deu certo.");
       setRecado(sucesso(json));
-      if (activeSiteId) await carregar(activeSiteId);
+      if (activeSiteId) await carregar(activeSiteId, consulta);
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro inesperado.");
     } finally {
@@ -77,16 +93,16 @@ export default function RelatorioPage() {
     }
   }
 
-  const podeEnviar = !!previa && previa.liberado && previa.temConteudo && !previa.enviadoEm && previa.emails.length > 0;
+  const podeEnviar = !!previa && !carregando && previa.liberado && previa.temConteudo && !previa.enviadoEm && previa.emails.length > 0;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <p className="rf-label text-on-surface-variant mb-1">{previa ? previa.mes : "Mês fechado"}</p>
+          <p className="rf-label text-on-surface-variant mb-1">{previa ? previa.rotulo : "Período"}</p>
           <h1 className="rf-display text-on-surface flex items-center gap-2">
             <span>
-              Relatório <em className="accent-word">mensal</em>
+              Relatório de <em className="accent-word">resultados</em>
             </span>
             <HelpTooltip helpKey="relatorio.mensal" align="left" />
           </h1>
@@ -94,7 +110,7 @@ export default function RelatorioPage() {
         <div role="tablist" aria-label="Seções do relatório" className="flex self-start sm:self-auto rounded-full border border-white/10 p-1">
           {(
             [
-              ["relatorio", "Relatório do mês"],
+              ["relatorio", "Prévia"],
               ["destinatarios", "Destinatários"],
             ] as const
           ).map(([id, rotulo]) => (
@@ -106,7 +122,7 @@ export default function RelatorioPage() {
               onClick={() => {
                 setAba(id);
                 // Voltando da lista, a prévia precisa saber quem recebe agora.
-                if (id === "relatorio" && activeSiteId) void carregar(activeSiteId);
+                if (id === "relatorio" && activeSiteId) void carregar(activeSiteId, consulta);
               }}
               className={`rounded-full px-4 py-1.5 text-[13px] ${aba === id ? "bg-white/10 text-on-surface" : "text-on-surface-variant"}`}
             >
@@ -126,32 +142,82 @@ export default function RelatorioPage() {
       {previa && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-5 flex flex-col gap-3">
-            <section className="solid-panel px-5 py-4 flex flex-col gap-2">
+            <section className="solid-panel px-5 py-3 flex flex-col gap-2">
               <p className="rf-label text-on-surface-variant flex items-center gap-1.5">
-                Quem recebe <HelpTooltip helpKey="relatorio.destinatarios" align="left" />
+                Período <HelpTooltip helpKey="relatorio.periodo" align="left" />
               </p>
-              <p className="text-[13px] text-on-surface break-all">
-                {previa.emails.length > 0 ? previa.emails.join(", ") : "Ninguém cadastrado neste site."}
-              </p>
-              <button type="button" onClick={() => setAba("destinatarios")} className={`${BOTAO} self-start border border-white/20 text-on-surface`}>
-                Gerenciar pessoas
-              </button>
-              {previa.faltaMigration && (
-                <p className="text-[12px] text-accent-text">Falta rodar a migration 0015 no Supabase para salvar e enviar.</p>
+              <div className="flex flex-wrap gap-1.5">
+                {ATALHOS.map(([id, rotulo]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={!livre && consulta === `periodo=${id}`}
+                    onClick={() => {
+                      setLivre(false);
+                      setConsulta(`periodo=${id}`);
+                    }}
+                    className={`rounded-full border px-3 py-1 text-[12px] ${!livre && consulta === `periodo=${id}` ? "border-accent text-on-surface bg-white/10" : "border-white/15 text-on-surface-variant"}`}
+                  >
+                    {rotulo}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-pressed={livre}
+                  onClick={() => setLivre(true)}
+                  className={`rounded-full border px-3 py-1 text-[12px] ${livre ? "border-accent text-on-surface bg-white/10" : "border-white/15 text-on-surface-variant"}`}
+                >
+                  Datas
+                </button>
+              </div>
+              {livre && (
+                <form
+                  className="flex flex-wrap items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setConsulta(`inicio=${datas.inicio}&fim=${datas.fim}`);
+                  }}
+                >
+                  {(["inicio", "fim"] as const).map((campo) => (
+                    <input
+                      key={campo}
+                      type="date"
+                      required
+                      aria-label={campo === "inicio" ? "Data inicial" : "Data final"}
+                      max={previa.ultimoDia}
+                      value={datas[campo]}
+                      onChange={(e) => setDatas({ ...datas, [campo]: e.target.value })}
+                      className="rounded-[10px] border border-white/15 bg-surface px-2 py-1 text-[12px] text-on-surface [color-scheme:dark]"
+                    />
+                  ))}
+                  <button type="submit" className="rounded-full border border-white/20 px-3 py-1 text-[12px] text-on-surface">
+                    Ver
+                  </button>
+                </form>
               )}
+              {carregando && <p role="status" className="text-[12px] text-on-surface-variant">Consultando o Google…</p>}
             </section>
 
-            <section className="solid-panel px-5 py-4 flex flex-col gap-3">
+            <section className="solid-panel px-5 py-3 flex flex-col gap-2">
               <p className="rf-label text-on-surface-variant flex items-center gap-1.5">
                 Envio <HelpTooltip helpKey="relatorio.enviar" align="left" />
               </p>
+              <p className="text-[12px] text-on-surface-variant break-all">
+                {previa.emails.length > 0 ? `Para: ${previa.emails.join(", ")}` : "Ninguém cadastrado neste site."}{" "}
+                <button type="button" onClick={() => setAba("destinatarios")} className="underline text-on-surface">
+                  Gerenciar pessoas
+                </button>
+              </p>
+              {previa.faltaMigration && (
+                <p className="text-[12px] text-accent-text">Falta rodar a migration 0015 no Supabase para enviar.</p>
+              )}
               <p className="text-[13px] text-on-surface">
                 {previa.enviadoEm
                   ? `Enviado em ${new Date(previa.enviadoEm).toLocaleDateString("pt-BR")}.`
                   : !previa.temConteudo
                     ? "Sem dados de cliques nem de contatos: não há o que enviar."
                     : !previa.liberado
-                      ? "O envio ao cliente abre no dia 5."
+                      ? "O envio abre 5 dias depois do fim do período."
                       : "Ainda não enviado. Confira a prévia antes."}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -160,7 +226,7 @@ export default function RelatorioPage() {
                     <button
                       type="button"
                       disabled={ocupado}
-                      onClick={() => pedir({ mesId: previa.mesId }, (j) => `Enviado para ${j.para?.join(", ")}.`)}
+                      onClick={() => pedir({ inicio: previa.inicio, fim: previa.fim }, (j) => `Enviado para ${j.para?.join(", ")}.`)}
                       className={`${BOTAO} bg-accent text-surface`}
                     >
                       Confirmar envio para {previa.emails.length}
@@ -176,8 +242,8 @@ export default function RelatorioPage() {
                 )}
                 <button
                   type="button"
-                  disabled={ocupado || !previa.temConteudo}
-                  onClick={() => pedir({ mesId: previa.mesId, teste: true }, (j) => `Teste enviado para ${j.para?.join(", ")}.`)}
+                  disabled={ocupado || carregando || !previa.temConteudo}
+                  onClick={() => pedir({ inicio: previa.inicio, fim: previa.fim, teste: true }, (j) => `Teste enviado para ${j.para?.join(", ")}.`)}
                   className={`${BOTAO} border border-white/20 text-on-surface`}
                 >
                   Enviar teste para mim

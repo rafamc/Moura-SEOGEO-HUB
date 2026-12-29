@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mesDoRelatorio, podeEnviar, hojeEmBrasilia, DIA_DO_RELATORIO } from "@/lib/relatorio";
+import { ATALHOS, lerPeriodo, periodoDoAtalho, podeEnviar, podeSairHoje, ultimoDiaLivre, type Atalho } from "@/lib/relatorio";
 import { buildRelatorioEmail } from "@/lib/relatorio-email";
 import { carregarRelatorio } from "@/lib/relatorio-run";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -23,15 +23,20 @@ async function preparar(rawSiteId: string | null) {
   return { ctx, siteId, admin, site: { name: site.data.name as string } };
 }
 
-/** Prévia do mês fechado: o e-mail exatamente como o cliente vai receber. */
+/** Prévia do período (atalho ou datas livres): o e-mail exatamente como o cliente vai receber. */
 export async function GET(request: NextRequest) {
   try {
     const { ctx, siteId, admin, site } = await preparar(request.nextUrl.searchParams.get("siteId"));
-    const mes = mesDoRelatorio();
+    const query = request.nextUrl.searchParams;
+    const atalho = ATALHOS.find(([id]) => id === query.get("periodo"))?.[0] as Atalho | undefined;
+    const periodo = query.has("inicio")
+      ? lerPeriodo(query.get("inicio") ?? "", query.get("fim") ?? "")
+      : periodoDoAtalho(atalho ?? "mes");
+    if (typeof periodo === "string") return erro(periodo, 400);
     const [relatorio, destinos, envio] = await Promise.all([
-      carregarRelatorio(admin, siteId, mes.id),
+      carregarRelatorio(admin, siteId, periodo),
       admin.from("report_recipients").select("emails").eq("site_id", siteId).maybeSingle(),
-      admin.from("report_sends").select("sent_at").eq("site_id", siteId).eq("month", mes.id).maybeSingle(),
+      admin.from("report_sends").select("sent_at").eq("site_id", siteId).eq("month", periodo.id).maybeSingle(),
     ]);
     const { subject, html } = buildRelatorioEmail(relatorio, site);
     const faltaMigration = destinos.error?.code === "PGRST205" || envio.error?.code === "PGRST205";
@@ -39,14 +44,16 @@ export async function GET(request: NextRequest) {
     if (outro && !faltaMigration) throw new Error(outro.message);
 
     return NextResponse.json({
-      mes: `${mes.nome} de ${mes.ano}`,
-      mesId: mes.id,
+      rotulo: periodo.rotulo,
+      inicio: periodo.inicio,
+      fim: periodo.fim,
+      ultimoDia: ultimoDiaLivre(),
       assunto: subject,
       meuEmail: ctx.email,
       html,
       avisos: relatorio.avisos,
       temConteudo: podeEnviar(relatorio),
-      liberado: Number(hojeEmBrasilia().slice(8, 10)) >= DIA_DO_RELATORIO,
+      liberado: podeSairHoje(periodo),
       emails: (destinos.data?.emails as string[] | undefined) ?? [],
       enviadoEm: (envio.data?.sent_at as string | undefined) ?? null,
       faltaMigration,
@@ -56,16 +63,16 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/** `teste: true` manda só para o admin; senão envia aos clientes, uma vez por mês. */
+/** `teste: true` manda só para o admin; senão envia aos clientes, uma vez por período. */
 export async function POST(request: NextRequest) {
   try {
-    const body = (await request.json().catch(() => ({}))) as { siteId?: string; mesId?: string; teste?: boolean };
+    const body = (await request.json().catch(() => ({}))) as { siteId?: string; inicio?: string; fim?: string; teste?: boolean };
     const { ctx, siteId, admin, site } = await preparar(body.siteId ?? null);
-    const mes = mesDoRelatorio();
-    // A tela pode estar aberta desde o mês passado: só envia o mês que foi visto.
-    if (body.mesId !== mes.id) return erro("O mês mudou. Recarregue a tela e revise de novo.", 409);
+    // Envia exatamente as datas que estavam na prévia.
+    const periodo = lerPeriodo(body.inicio ?? "", body.fim ?? "");
+    if (typeof periodo === "string") return erro(periodo, 400);
 
-    const relatorio = await carregarRelatorio(admin, siteId, mes.id);
+    const relatorio = await carregarRelatorio(admin, siteId, periodo);
     if (!podeEnviar(relatorio)) return erro("Sem dados de cliques nem de contatos: não há o que enviar.", 409);
     const email = buildRelatorioEmail(relatorio, site);
 
@@ -74,24 +81,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ para: [ctx.email] });
     }
 
-    if (Number(hojeEmBrasilia().slice(8, 10)) < DIA_DO_RELATORIO) {
-      return erro(`O envio abre no dia ${DIA_DO_RELATORIO}, quando o Google já fechou o mês.`, 409);
-    }
+    if (!podeSairHoje(periodo)) return erro("O Google ainda não fechou este período. O envio abre 5 dias depois do fim.", 409);
     const destinos = await admin.from("report_recipients").select("emails").eq("site_id", siteId).maybeSingle();
     if (destinos.error) return erro(destinos.error.code === "PGRST205" ? SEM_TABELA : destinos.error.message, 500);
     const emails = (destinos.data?.emails as string[] | undefined) ?? [];
     if (emails.length === 0) return erro("Cadastre pelo menos um e-mail para este site.", 400);
 
     // Grava antes de enviar: a chave (site, mês) barra o clique duplo.
-    const trava = await admin.from("report_sends").insert({ site_id: siteId, month: mes.id, recipients: emails });
+    const trava = await admin.from("report_sends").insert({ site_id: siteId, month: periodo.id, recipients: emails });
     if (trava.error) {
-      return trava.error.code === "23505" ? erro("Este relatório já foi enviado.", 409) : erro(trava.error.message, 500);
+      return trava.error.code === "23505" ? erro("O relatório deste período já foi enviado.", 409) : erro(trava.error.message, 500);
     }
     try {
       // Um e-mail por destinatário: um cliente não vê o endereço do outro.
       for (const to of emails) await enviarEmail({ to, ...email });
     } catch (err) {
-      await admin.from("report_sends").delete().eq("site_id", siteId).eq("month", mes.id);
+      await admin.from("report_sends").delete().eq("site_id", siteId).eq("month", periodo.id);
       console.error("[relatorio] envio", err);
       return erro("O e-mail não saiu. Confira a caixa de envio (SMTP) e tente de novo.", 502);
     }

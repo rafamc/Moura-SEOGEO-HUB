@@ -22,7 +22,7 @@ export interface HelpEntry {
 export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = [
   { id: "painel", label: "Painel", intro: "Os números principais do site, num lugar só." }, // REVISAR
   { id: "alertas", label: "Alertas", intro: "Quedas, contatos parados e conexões caídas em todos os sites (só o administrador vê)." }, // REVISAR
-  { id: "relatorio", label: "Relatório mensal", intro: "O e-mail do mês para o cliente: você revisa e envia (só o administrador vê)." }, // REVISAR
+  { id: "relatorio", label: "Relatório", intro: "O e-mail de resultados para o cliente: você revisa e envia (só o administrador vê)." }, // REVISAR
   { id: "retrospectiva", label: "Retrospectiva", intro: "O ano do site no Google, para rever e mostrar." }, // REVISAR
   { id: "ia", label: "Visitas de IA", intro: "Quem chegou pelo ChatGPT e outras IAs, e em quais páginas." }, // REVISAR
   { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
@@ -45,9 +45,58 @@ export const HELP = {
   "relatorio.mensal": {
     screen: "relatorio",
     anchor: "relatorio-mensal",
-    title: "Relatório mensal",
+    title: "Relatório",
     // REVISAR
-    text: "Resumo do mês que já terminou, enviado por e-mail ao cliente: cliques do Google, contatos, páginas e o que foi feito. A partir do dia 5 o Hub avisa você; o cliente só recebe quando você clica em Enviar. Os números são do mês fechado, por isso diferem dos últimos 30 dias do Painel.",
+    text: "Resumo de um período, enviado por e-mail ao cliente: cliques do Google, contatos, páginas e o que foi feito. A partir do dia 5 o Hub avisa você sobre o mês passado; o cliente só recebe quando você clica em Enviar. Os números são do período escolhido, por isso diferem dos últimos 30 dias do Painel.",
+  },
+  "relatorio.periodo": {
+    screen: "relatorio",
+    anchor: "relatorio-periodo",
+    title: "Período",
+    // REVISAR
+    text: "Mês passado, 3 meses, 6 meses e ano usam só meses terminados; Ano vai de janeiro até o último mês fechado. Datas livres aceitam de 7 dias até cerca de 16 meses atrás, que é o que o Google guarda. A comparação é sempre com o período anterior do mesmo tamanho; se ele não tiver dados, o número sai sem comparação.",
+  },
+  "relatorio.email-cliques": {
+    screen: "relatorio",
+    anchor: "relatorio-email-cliques",
+    title: "No e-mail: cliques vindos do Google",
+    // REVISAR
+    text: "Quantas vezes alguém achou o seu site na busca do Google e clicou para entrar. Não conta redes sociais nem anúncios.",
+  },
+  "relatorio.email-contatos": {
+    screen: "relatorio",
+    anchor: "relatorio-email-contatos",
+    title: "No e-mail: contatos pelo site",
+    // REVISAR
+    text: "Quantas vezes alguém tocou no botão do WhatsApp, enviou um formulário ou fez outro contato pelo site. Não diz se a conversa virou venda.",
+  },
+  "relatorio.email-novas": {
+    screen: "relatorio",
+    anchor: "relatorio-email-novas",
+    title: "No e-mail: páginas novas no Google",
+    // REVISAR
+    text: "Endereços do seu site que passaram a receber cliques do Google e não apareciam nos meses anteriores.",
+  },
+  "relatorio.email-altas": {
+    screen: "relatorio",
+    anchor: "relatorio-email-altas",
+    title: "No e-mail: páginas que mais cresceram",
+    // REVISAR
+    text: "Páginas que receberam mais cliques do que no período anterior. O número mostra quantos cliques a mais.",
+  },
+  "relatorio.email-quedas": {
+    screen: "relatorio",
+    anchor: "relatorio-email-quedas",
+    title: "No e-mail: páginas que caíram",
+    // REVISAR
+    text: "Páginas que receberam menos cliques do que no período anterior. O número mostra quantos cliques a menos. Oscilar é normal.",
+  },
+  "relatorio.email-feito": {
+    screen: "relatorio",
+    anchor: "relatorio-email-feito",
+    title: "No e-mail: o que foi feito",
+    // REVISAR
+    text: "Trabalhos registrados no seu site dentro do período.",
   },
   "relatorio.destinatarios": {
     screen: "relatorio",
@@ -61,7 +110,7 @@ export const HELP = {
     anchor: "relatorio-enviar",
     title: "Enviar ao cliente",
     // REVISAR
-    text: "Manda o e-mail da prévia para quem está na lista. Vale uma vez por mês em cada site e não dá para desfazer. O botão abre no dia 5. Antes disso, use Enviar teste para mim.",
+    text: "Manda o e-mail da prévia para quem está na lista. Vale uma vez por período em cada site e não dá para desfazer. O botão abre 5 dias depois do fim do período. Antes disso, use Enviar teste para mim.",
   },
   "relatorio.avisos": {
     screen: "relatorio",

@@ -47,10 +47,10 @@ const ADMIN_NAV_ITEMS = [
   },
   {
     href: "/relatorio",
-    label: "Relatório mensal",
+    label: "Relatório",
     shortLabel: "Relatório",
     icon: Mail,
-    help: "O e-mail do mês para o cliente: conferir a prévia, escolher quem recebe e enviar.",
+    help: "O e-mail de resultados para o cliente: escolher o período, conferir a prévia e enviar.",
   },
   {
     href: "/retrospectiva",
