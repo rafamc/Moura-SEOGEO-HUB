@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Check, CircleDashed, HelpCircle, Minus } from "lucide-react";
 import { useAppContext } from "@/components/AppProvider";
 import { HelpTooltip } from "@/components/HelpTooltip";
-import { CHAVE_MEDICAO_DESDE, GRUPOS, ITENS_AUTO, ITENS_MANUAIS, VALIDADE_DIAS, type Estado, type Grupo } from "@/lib/checklist";
+import { aceitaNaoSeAplica, CHAVE_MEDICAO_DESDE, CHAVE_SEM_LOCAL, GRUPOS, ITENS_AUTO, ITENS_MANUAIS, VALIDADE_DIAS, type Estado, type Grupo } from "@/lib/checklist";
 import type { Checklist } from "@/lib/checklist-run";
 import type { HelpKey } from "@/lib/help-content";
 
@@ -120,6 +120,18 @@ export default function ChecklistPage() {
   const { automaticos, manuais } = daAba(aba);
   const { certos, total } = placar(aba);
   const bloqueado = salvando || data.faltaMigration;
+  const abaDispensada = aba === "local" && data.semLocal;
+
+  const botaoDispensa = (id: string, estado: Estado) => (
+    <button
+      type="button"
+      disabled={bloqueado}
+      onClick={() => void salvar(id, estado === "na" ? "limpar" : "na")}
+      className={`${BOTAO} ${estado === "na" ? "" : "text-on-surface-variant"}`}
+    >
+      {estado === "na" ? "Voltar a cobrar" : "Não se aplica"}
+    </button>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -147,8 +159,21 @@ export default function ChecklistPage() {
             />
             <HelpTooltip helpKey="checklist.medicaoDesde" align="right" />
           </label>}
+          {aba === "local" && (
+            <span className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={bloqueado}
+                onClick={() => void salvar(CHAVE_SEM_LOCAL, data.semLocal ? "limpar" : "na")}
+                className={BOTAO}
+              >
+                {data.semLocal ? "Voltar a cobrar esta aba" : "Este site não tem atendimento local"}
+              </button>
+              <HelpTooltip helpKey="checklist.semLocal" align="right" />
+            </span>
+          )}
           <p className="flex items-center gap-1.5">
-            <strong className="text-on-surface tabular-nums">{certos} de {total}</strong> certos
+            <strong className="text-on-surface tabular-nums">{total ? `${certos} de ${total}` : "Não se aplica"}</strong> {total > 0 && "certos"}
             <HelpTooltip helpKey="checklist.placar" align="right" />
           </p>
         </div>
@@ -163,7 +188,7 @@ export default function ChecklistPage() {
             onClick={() => setAba(g)}
             className={`rounded-lg px-3 py-1.5 text-[13px] cursor-pointer ${aba === g ? "btn-amber" : "glass-tile text-on-surface-variant"}`}
           >
-            {GRUPOS[g]} <span className="tabular-nums">({placar(g).certos}/{placar(g).total})</span>
+            {GRUPOS[g]} <span className="tabular-nums">({placar(g).total ? `${placar(g).certos}/${placar(g).total}` : "não se aplica"})</span>
           </button>
         ))}
       </div>
@@ -180,7 +205,9 @@ export default function ChecklistPage() {
           <h2 className="rf-label text-on-surface-variant">O Hub confere sozinho</h2>
           <ul className="divide-y divide-white/[.06]">
             {automaticos.map((i) => (
-              <Linha key={i.id} estado={i.estado} detalhe={i.detalhe} rotulo={ITENS_AUTO[i.id].rotulo} helpKey={ITENS_AUTO[i.id].help} />
+              <Linha key={i.id} estado={i.estado} detalhe={i.detalhe} rotulo={ITENS_AUTO[i.id].rotulo} helpKey={ITENS_AUTO[i.id].help}>
+                {aceitaNaoSeAplica(i.id) && !abaDispensada && <div className="shrink-0">{botaoDispensa(i.id, i.estado)}</div>}
+              </Linha>
             ))}
           </ul>
         </section>
@@ -192,22 +219,16 @@ export default function ChecklistPage() {
               const meta = ITENS_MANUAIS.find((m) => m.id === i.id)!;
               return (
                 <Linha key={i.id} estado={i.estado} detalhe={i.detalhe} rotulo={meta.rotulo} helpKey={meta.help}>
-                  <div className="flex shrink-0 gap-1.5">
-                    {i.estado === "na" ? (
-                      <button type="button" disabled={bloqueado} onClick={() => void salvar(i.id, "limpar")} className={BOTAO}>
-                        Voltar a cobrar
-                      </button>
-                    ) : (
-                      <>
+                  {!abaDispensada && (
+                    <div className="flex shrink-0 gap-1.5">
+                      {i.estado !== "na" && (
                         <button type="button" disabled={bloqueado} onClick={() => void salvar(i.id, "ok")} className={BOTAO}>
                           Conferi hoje
                         </button>
-                        <button type="button" disabled={bloqueado} onClick={() => void salvar(i.id, "na")} className={`${BOTAO} text-on-surface-variant`}>
-                          Não se aplica
-                        </button>
-                      </>
-                    )}
-                  </div>
+                      )}
+                      {botaoDispensa(i.id, i.estado)}
+                    </div>
+                  )}
                 </Linha>
               );
             })}

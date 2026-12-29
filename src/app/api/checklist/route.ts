@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CHAVE_MEDICAO_DESDE, ITENS_MANUAIS } from "@/lib/checklist";
+import { aceitaNaoSeAplica, CHAVE_MEDICAO_DESDE, CHAVE_SEM_LOCAL, ITENS_MANUAIS } from "@/lib/checklist";
 import { carregarChecklist } from "@/lib/checklist-run";
 import { hojeEmBrasilia } from "@/lib/relatorio";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -30,8 +30,10 @@ export async function POST(request: NextRequest) {
     const hoje = hojeEmBrasilia();
 
     const ehData = body.item === CHAVE_MEDICAO_DESDE;
-    if (!ehData && !ITENS_MANUAIS.some((i) => i.id === body.item)) return erro("Item desconhecido.", 400);
-    if (!["ok", "na", "limpar"].includes(body.acao ?? "")) return erro("Ação desconhecida.", 400);
+    // Estes só podem ser dispensados: quem diz se está certo é o próprio Hub.
+    const soDispensa = body.item === CHAVE_SEM_LOCAL || aceitaNaoSeAplica(body.item ?? "");
+    if (!ehData && !soDispensa && !ITENS_MANUAIS.some((i) => i.id === body.item)) return erro("Item desconhecido.", 400);
+    if (!["ok", "na", "limpar"].includes(body.acao ?? "") || (soDispensa && body.acao === "ok")) return erro("Ação desconhecida.", 400);
     const data = ehData ? (body.data ?? "") : hoje;
     if (body.acao !== "limpar" && (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(Date.parse(data)) || data > hoje)) {
       return erro("Informe uma data válida, até hoje.", 400);

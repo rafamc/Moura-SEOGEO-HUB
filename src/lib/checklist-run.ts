@@ -1,7 +1,8 @@
 /** Checklist (só servidor): junta a visita ao site, o Conector, o GA4, o Search Console e o que foi confirmado. */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { avaliarAutomaticos, avaliarEntrega, avaliarManuais, avaliarQualidade, CHAVE_MEDICAO_DESDE, type ItemAuto, type ItemManual, type LinhaSalva } from "./checklist";
+import { avaliarAutomaticos, avaliarEntrega, avaliarLocal, avaliarManuais, avaliarQualidade, CHAVE_MEDICAO_DESDE, dispensarLocal, siteSemLocal, type ItemAuto, type ItemManual, type LinhaSalva } from "./checklist";
 import { consultarSinaisGa4, getGoogleConnectionStatus, getSiteConnectionConfig } from "./google-apis";
+import { lerLocal } from "./local-presence";
 import { lerQualidade } from "./page-quality";
 import { hojeEmBrasilia } from "./relatorio";
 
@@ -9,6 +10,8 @@ export interface Checklist {
   automaticos: ItemAuto[];
   manuais: ItemManual[];
   medicaoDesde: string | null;
+  /** O site inteiro foi marcado como sem atendimento local. */
+  semLocal: boolean;
   faltaMigration: boolean;
 }
 
@@ -85,6 +88,10 @@ async function visitarSite(domain: string) {
   const inconclusivo = !inexistente || inexistente.status === 200 || exemplos.some((p) => !p);
   const abertos = EXEMPLOS.filter((caminho, i) => exemplos[i]?.status === 200 && exemplos[i]!.caminho.endsWith(caminho));
 
+  const [qualidade, local] = homeOk
+    ? await Promise.all([lerQualidade(homeOk.html, homeOk.url), lerLocal(homeOk.html, homeOk.url, abrir)])
+    : [null, null];
+
   return {
     tagNaHome: homeOk ? TAG_GOOGLE.test(homeOk.html) : null,
     temFavicon: !homeOk
@@ -93,7 +100,8 @@ async function visitarSite(domain: string) {
     status404: inexistente?.status ?? null,
     links: homeOk ? linksInternos(homeOk.html, base) : null,
     exemplos: inconclusivo ? null : abertos,
-    qualidade: homeOk ? await lerQualidade(homeOk.html, homeOk.url) : null,
+    qualidade,
+    local,
   };
 }
 
@@ -119,7 +127,7 @@ export async function carregarChecklist(admin: SupabaseClient, siteId: string): 
   const hoje = hojeEmBrasilia();
   const linhas = (salvos.data ?? []) as LinhaSalva[];
   return {
-    automaticos: [
+    automaticos: dispensarLocal([
       ...avaliarAutomaticos(
         {
           tagNaHome: visita.tagNaHome,
@@ -141,8 +149,10 @@ export async function carregarChecklist(admin: SupabaseClient, siteId: string): 
         hoje
       ),
       ...avaliarQualidade(visita.qualidade),
-    ],
-    manuais: avaliarManuais(linhas, hoje),
+      ...avaliarLocal(visita.local),
+    ], linhas),
+    manuais: dispensarLocal(avaliarManuais(linhas, hoje), linhas),
+    semLocal: siteSemLocal(linhas),
     medicaoDesde: linhas.find((l) => l.item_key === CHAVE_MEDICAO_DESDE)?.confirmed_on ?? null,
     faltaMigration,
   };

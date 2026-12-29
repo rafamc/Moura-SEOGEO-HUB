@@ -1,18 +1,20 @@
 import { compareVersions } from "./version-compare";
 
 /**
- * Checklist (medição e contatos; entrega do WordPress; qualidade da página): os itens e a regra de cada estado, sem banco e sem rede.
+ * Checklist (medição e contatos; entrega do WordPress; qualidade da página; presença local): os itens e a regra de cada estado, sem banco e sem rede.
  * Regra da casa: sem dado = "não deu para conferir", nunca reprovado.
  */
 
 /** Uma confirmação manual volta a ficar pendente depois deste prazo. */
 export const VALIDADE_DIAS = 90;
 export const CHAVE_MEDICAO_DESDE = "medicao_desde";
+/** Salva como "na": o site não tem atendimento local e a aba inteira sai da cobrança. */
+export const CHAVE_SEM_LOCAL = "sem_local";
 
 export type Estado = "ok" | "pendente" | "sem_dado" | "na";
 
 /** Cada grupo é uma aba da tela. */
-export const GRUPOS = { medicao: "Medição e contatos", entrega: "Entrega do WordPress", qualidade: "Qualidade da página" } as const;
+export const GRUPOS = { medicao: "Medição e contatos", entrega: "Entrega do WordPress", qualidade: "Qualidade da página", local: "Presença local" } as const;
 export type Grupo = keyof typeof GRUPOS;
 
 export const ITENS_MANUAIS = [
@@ -35,6 +37,13 @@ export const ITENS_MANUAIS = [
   { id: "previa_whatsapp", grupo: "qualidade", rotulo: "Prévia do link certa no WhatsApp", help: "checklist.previaWhatsapp" },
   { id: "leitura_facil", grupo: "qualidade", rotulo: "Textos fáceis de ler", help: "checklist.leituraFacil" },
   { id: "textos_revisados", grupo: "qualidade", rotulo: "Textos e dados de contato revisados", help: "checklist.textosRevisados" },
+  { id: "perfil_google", grupo: "local", rotulo: "Perfil da Empresa verificado e no nome do cliente", help: "checklist.perfilGoogle" },
+  { id: "perfil_dados", grupo: "local", rotulo: "Nome, endereço, telefone e site iguais no perfil", help: "checklist.perfilDados" },
+  { id: "perfil_categoria", grupo: "local", rotulo: "Categoria principal e serviços certos no perfil", help: "checklist.perfilCategoria" },
+  { id: "perfil_horario", grupo: "local", rotulo: "Horário certo no perfil, inclusive em feriados", help: "checklist.perfilHorario" },
+  { id: "avaliacoes", grupo: "local", rotulo: "Avaliações respondidas", help: "checklist.avaliacoes" },
+  { id: "perfil_fotos", grupo: "local", rotulo: "Fotos recentes e reais no perfil", help: "checklist.perfilFotos" },
+  { id: "perfil_duplicado", grupo: "local", rotulo: "Nenhum perfil duplicado ou antigo no Maps", help: "checklist.perfilDuplicado" },
 ] as const;
 
 export const ITENS_AUTO = {
@@ -53,6 +62,11 @@ export const ITENS_AUTO = {
   imagens_leves: { grupo: "qualidade", rotulo: "Imagens leves", help: "checklist.imagensLeves" },
   viewport: { grupo: "qualidade", rotulo: "Página preparada para celular", help: "checklist.viewport" },
   idioma: { grupo: "qualidade", rotulo: "Idioma da página declarado", help: "checklist.idioma" },
+  contato_clicavel: { grupo: "local", rotulo: "Telefone ou WhatsApp clicável", help: "checklist.contatoClicavel" },
+  telefone_igual: { grupo: "local", rotulo: "Telefone igual no site e nos dados para o Google", help: "checklist.telefoneIgual" },
+  endereco_visivel: { grupo: "local", rotulo: "Endereço escrito no site", help: "checklist.enderecoVisivel" },
+  mapa: { grupo: "local", rotulo: 'Mapa ou link "Como chegar"', help: "checklist.mapa" },
+  endereco_dados: { grupo: "local", rotulo: "Endereço e horário nos dados para o Google", help: "checklist.enderecoDados" },
 } as const;
 
 export type IdAuto = keyof typeof ITENS_AUTO;
@@ -321,4 +335,85 @@ export function avaliarQualidade(s: SinaisQualidade | null): ItemAuto[] {
     : item("idioma", "pendente", "A página não informa o idioma.");
 
   return [compartilhar, alt, leves, viewport, idioma];
+}
+
+/** Página inicial e páginas de contato, somadas. Telefones já normalizados (só dígitos, sem o 55). */
+export interface SinaisLocal {
+  /** true = alguma página de contato não abriu: o que faltou pode estar nela. */
+  faltouPagina: boolean;
+  temContatoClicavel: boolean;
+  telefonesNoSite: string[];
+  telefonesNosDados: string[];
+  temCep: boolean;
+  temMapa: boolean;
+  enderecoNosDados: boolean;
+  horarioNosDados: boolean;
+}
+
+/**
+ * TODO (Rafael): regra de negócio. Hoje basta que todo telefone dos dados para o Google também apareça no site.
+ * O site pode ter números a mais (ex.: fixo e WhatsApp) sem ser cobrado por isso.
+ */
+export function estadoDoTelefone(noSite: string[], nosDados: string[]): Estado {
+  if (noSite.length === 0 || nosDados.length === 0) return "sem_dado";
+  return nosDados.every((t) => noSite.includes(t)) ? "ok" : "pendente";
+}
+
+/** null = a página inicial não abriu. */
+export function avaliarLocal(s: SinaisLocal | null): ItemAuto[] {
+  const item = (id: IdAuto, estado: Estado, detalhe: string): ItemAuto => ({ id, estado, detalhe });
+  if (!s) {
+    return (["contato_clicavel", "telefone_igual", "endereco_visivel", "mapa", "endereco_dados"] as const).map((id) =>
+      item(id, "sem_dado", "Não deu para abrir o site agora.")
+    );
+  }
+  const conferir = (id: IdAuto, achou: boolean, certo: string, falta: string) => {
+    if (achou) return item(id, "ok", certo);
+    return s.faltouPagina ? item(id, "sem_dado", "A página de contato não abriu agora.") : item(id, "pendente", falta);
+  };
+
+  const tel = estadoDoTelefone(s.telefonesNoSite, s.telefonesNosDados);
+  let telefone: ItemAuto;
+  if (tel === "ok") telefone = item("telefone_igual", "ok", "O telefone dos dados para o Google aparece no site.");
+  else if (s.faltouPagina) telefone = item("telefone_igual", "sem_dado", "A página de contato não abriu agora.");
+  else if (tel === "pendente") {
+    const fora = s.telefonesNosDados.filter((t) => !s.telefonesNoSite.includes(t));
+    telefone = item("telefone_igual", "pendente", `Só nos dados para o Google: ${fora.join(", ")}.`);
+  } else {
+    const falta = s.telefonesNosDados.length === 0 ? "Os dados para o Google não trazem telefone." : "Não encontrei telefone escrito no site.";
+    telefone = item("telefone_igual", "sem_dado", falta);
+  }
+
+  const faltaNosDados = [!s.enderecoNosDados && "o endereço completo", !s.horarioNosDados && "o horário"].filter(Boolean).join(" e ");
+
+  return [
+    conferir("contato_clicavel", s.temContatoClicavel, "Link de telefone ou WhatsApp encontrado.", "Não encontrei link de telefone nem de WhatsApp."),
+    telefone,
+    conferir("endereco_visivel", s.temCep, "Endereço com CEP encontrado.", "Não encontrei CEP na página inicial nem na de contato."),
+    conferir("mapa", s.temMapa, "Mapa ou link de rota encontrado.", "Não encontrei mapa na página inicial nem na de contato."),
+    conferir("endereco_dados", !faltaNosDados, "Endereço e horário preenchidos.", `Falta ${faltaNosDados}.`),
+  ];
+}
+
+/** Só a presença local aceita "não se aplica" nos itens automáticos. */
+export function aceitaNaoSeAplica(id: string): boolean {
+  return Object.hasOwn(ITENS_AUTO, id) && ITENS_AUTO[id as IdAuto].grupo === "local";
+}
+
+export function siteSemLocal(linhas: LinhaSalva[]): boolean {
+  return linhas.some((l) => l.item_key === CHAVE_SEM_LOCAL && l.status === "na");
+}
+
+/** Última camada: troca o resultado por "não se aplica" sem apagar o que já foi conferido. */
+export function dispensarLocal<T extends ItemAuto | ItemManual>(itens: T[], linhas: LinhaSalva[]): T[] {
+  const semLocal = siteSemLocal(linhas);
+  const locais = new Set<string>([
+    ...ITENS_MANUAIS.filter((i) => i.grupo === "local").map((i) => i.id),
+    ...Object.keys(ITENS_AUTO).filter(aceitaNaoSeAplica),
+  ]);
+  return itens.map((i) => {
+    if (semLocal && locais.has(i.id)) return { ...i, estado: "na", detalhe: "Site sem atendimento local." };
+    const dispensado = aceitaNaoSeAplica(i.id) && linhas.some((l) => l.item_key === i.id && l.status === "na");
+    return dispensado ? { ...i, estado: "na", detalhe: "Não se aplica a este site." } : i;
+  });
 }
