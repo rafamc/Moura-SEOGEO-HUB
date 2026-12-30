@@ -388,7 +388,7 @@ export const HELP = {
     screen: "checklist",
     anchor: "checklist",
     title: "Formulário medido",
-    text: "Prova de que o envio do formulário é registrado. Para resolver: envie um teste; se continuar zerado, revise o evento generate_lead no Tag Manager ou no plugin do formulário.",
+    text: "Prova de que o envio do formulário é registrado. Para resolver: envie um teste; se continuar zerado no dia seguinte, o site precisa mandar o evento generate_lead quando o envio dá certo (Tag Manager ou snippet no WordPress). O form_submit que o GA4 cria sozinho não conta aqui, porque ele também registra a busca do site.",
   },
   "checklist.gsc": {
     screen: "checklist",

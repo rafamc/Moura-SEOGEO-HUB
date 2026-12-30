@@ -35,6 +35,8 @@ export function hasRequiredGoogleScopes(granted: string[]): boolean {
   return GOOGLE_OAUTH_SCOPES.filter((s) => s.startsWith("https://")).every((s) => granted.includes(s));
 }
 
+// Sem form_submit: o GA4 o dispara sozinho em qualquer formulário, até na busca do site.
+// Se um site usar form_submit só para contato, cadastre em vertical_config.contact_events.
 const DEFAULT_CONTACT_EVENTS = [
   "clique_whatsapp",
   "whatsapp_click",
@@ -42,7 +44,6 @@ const DEFAULT_CONTACT_EVENTS = [
   "generate_lead",
   "lead_contato_site",
   "contact",
-  "form_submit",
   "agendamento",
   "solicitar_orcamento",
   "orcamento_enviado",
