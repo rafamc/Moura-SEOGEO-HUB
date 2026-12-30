@@ -20,7 +20,7 @@ import type { Cobertura, DiaGsc } from "./marco-impact";
 import type { EntradaRelatorio, Periodo } from "./relatorio";
 import type { SinaisGa4 } from "./checklist";
 import type { ConsultaNoGoogle } from "./perguntas";
-import { contactKind, type ContactKind } from "./contact-events";
+import { ajustarContatos, contactKind, filtroContatos, type ContactKind } from "./contact-events";
 
 export const GOOGLE_OAUTH_SCOPES = [
   "https://www.googleapis.com/auth/webmasters.readonly",
@@ -932,12 +932,7 @@ export async function testAndSyncGoogleApis(
             { name: "landingPagePlusQueryString" },
           ],
           metrics: [{ name: "eventCount" }],
-          dimensionFilter: {
-            filter: {
-              fieldName: "eventName",
-              inListFilter: { values: contactEventsFilter },
-            },
-          },
+          dimensionFilter: filtroContatos(contactEventsFilter),
           limit: 1000,
         }),
         cache: "no-store",
@@ -1015,7 +1010,7 @@ export async function testAndSyncGoogleApis(
         }
         const aiJson = (await aiRes.json().catch(() => ({}))) as Ga4ReportResponse;
 
-        const contactRows = contactJson.rows ?? [];
+        const contactRows = ajustarContatos(contactJson.rows ?? [], 1, contactEventsFilter);
         const aiRows = aiRes.ok ? aiJson.rows ?? [] : [];
 
         const totalContactCount = contactRows.reduce(
@@ -1572,12 +1567,12 @@ export async function consultarMesNoGoogle(
         dateRanges,
         dimensions: [{ name: "eventName" }],
         metrics: [{ name: "eventCount" }],
-        dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: eventos } } },
+        dimensionFilter: filtroContatos(eventos),
       }),
       chamar<Ga4ReportResponse>(endpoint, { dateRanges, metrics: [{ name: "sessions" }] }),
     ]);
     return {
-      eventos: (porEvento.rows ?? []).map((r) => ({
+      eventos: ajustarContatos(porEvento.rows ?? [], 0, eventos).map((r) => ({
         nome: r.dimensionValues?.[0]?.value ?? "",
         total: Math.round(Number(r.metricValues?.[0]?.value ?? 0)),
       })),
@@ -1642,12 +1637,12 @@ export async function consultarSinaisGa4(supabase: SupabaseClient, siteId: strin
         dateRanges: mes,
         dimensions: [{ name: "eventName" }],
         metrics: [{ name: "eventCount" }],
-        dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: eventos } } },
+        dimensionFilter: filtroContatos(eventos),
       }),
     ]);
     const total = (r: Ga4ReportResponse) => Math.round(Number(r.rows?.[0]?.metricValues?.[0]?.value ?? 0));
     const doTipo = (tipo: ContactKind) =>
-      (porEvento.rows ?? [])
+      ajustarContatos(porEvento.rows ?? [], 0, eventos)
         .filter((r) => contactKind(r.dimensionValues?.[0]?.value ?? "") === tipo)
         .reduce((soma, r) => soma + Math.round(Number(r.metricValues?.[0]?.value ?? 0)), 0);
 

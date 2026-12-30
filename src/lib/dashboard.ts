@@ -12,6 +12,7 @@ import { calcularImpacto, type DiaGsc } from "./marco-impact";
 
 const CONTACT_LABELS: Record<string, string> = {
   clique_whatsapp: "Cliques no WhatsApp",
+  link_whatsapp: "Cliques em link de WhatsApp (medidos pelo GA4)",
   generate_lead: "Formulários / Diagnóstico (generate_lead)",
   lead_contato_site: "Contato do Site (lead_contato_site)",
   analisador_start: "Diagnóstico Grátis Iniciado (analisador_start)",

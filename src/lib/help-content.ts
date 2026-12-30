@@ -382,7 +382,7 @@ export const HELP = {
     screen: "checklist",
     anchor: "checklist",
     title: "WhatsApp medido",
-    text: "Prova de que o clique no botão do WhatsApp é registrado. Para resolver: clique no botão do site pelo celular; se continuar zerado, revise o evento clique_whatsapp no Tag Manager.",
+    text: "Prova de que o clique no botão do WhatsApp é registrado. Para resolver: clique no botão do site pelo celular; se continuar zerado no dia seguinte, veja se a Métrica otimizada do GA4 está ligada ou crie o evento clique_whatsapp no Tag Manager. O Hub reconhece os dois e não soma em dobro.",
   },
   "checklist.formulario30d": {
     screen: "checklist",
@@ -1016,7 +1016,7 @@ export const HELP = {
     anchor: "contatos",
     title: "Contatos gerados pelo site",
     // REVISAR
-    text: "Cliques no WhatsApp, formulários enviados e outros eventos de contato no período. Em Outros entram eventos que não confirmam um envio, como o início do diagnóstico. É como separar, no WordPress, os envios do Contact Form 7 dos cliques em um botão.",
+    text: "Cliques no WhatsApp, formulários enviados e outros eventos de contato no período. Em Outros entram eventos que não confirmam um envio, como o início do diagnóstico. O clique em link de WhatsApp aparece mesmo sem configurar nada no site, se a Métrica otimizada do GA4 estiver ligada. Toque em telefone ou e-mail ainda não entra. É como separar, no WordPress, os envios do Contact Form 7 dos cliques em um botão.",
   },
   "painel.contato-por-pagina": {
     screen: "painel",
