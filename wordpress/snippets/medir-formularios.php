@@ -8,6 +8,7 @@
  * Onde colar: plugin WPCode > Adicionar snippet > PHP, "Executar em todos os lugares".
  * No WPCode, cole sem a primeira linha (<?php).
  * Precisa do GA4 já instalado no site (ex.: Site Kit).
+ * O Moura Conector 1.2 já faz isto: use um ou outro, nunca os dois, senão conta em dobro.
  */
 add_action( 'wp_footer', function () {
 	// Páginas cujo formulário não é pedido de cliente. Ajuste para cada site.

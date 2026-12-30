@@ -388,7 +388,7 @@ export const HELP = {
     screen: "checklist",
     anchor: "checklist",
     title: "Formulário medido",
-    text: "Prova de que o envio do formulário é registrado. Para resolver: envie um teste; se continuar zerado no dia seguinte, o site precisa mandar o evento generate_lead quando o envio dá certo (Tag Manager ou snippet no WordPress). O form_submit que o GA4 cria sozinho não conta aqui, porque ele também registra a busca do site.",
+    text: "Prova de que o envio do formulário é registrado. Para resolver: envie um teste; se continuar zerado no dia seguinte, o site precisa mandar o evento generate_lead quando o envio dá certo (no WordPress, ligue a medição de formulários no Moura Conector 1.2). O form_submit que o GA4 cria sozinho não conta aqui, porque ele também registra a busca do site.",
   },
   "checklist.gsc": {
     screen: "checklist",
@@ -1554,7 +1554,7 @@ export const HELP = {
     anchor: "seguranca-conector",
     title: "Moura Conector",
     // REVISAR
-    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. A partir da versão 1.1, conta também as visitas de robôs de IA. Com a lista o Hub compara as versões com uma base pública de falhas conhecidas. Ele só envia: não recebe comandos, não pede senha de administrador e não altera páginas nem configurações do site. Passou de 3 dias sem lista nova, aparece Desatualizada. Só o administrador vê esta parte.",
+    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. A partir da versão 1.1, conta também as visitas de robôs de IA. A partir da 1.2, pode avisar o GA4 quando um formulário é enviado de verdade: você liga no WordPress, em Configurações > Moura Conector, e nenhum dado de quem preencheu vai junto. Com a lista o Hub compara as versões com uma base pública de falhas conhecidas. Ele não recebe comandos, não pede senha de administrador e não altera o conteúdo nem as configurações do site. Passou de 3 dias sem lista nova, aparece Desatualizada. Só o administrador vê esta parte.",
   },
   "seguranca.conector-chave": {
     screen: "seguranca",

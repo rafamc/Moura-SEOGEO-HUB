@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Moura Conector
- * Description: Envia ao Moura Hub a lista de plugins, temas e versões deste site e conta as visitas de robôs de IA. Só envia: não recebe comandos.
- * Version: 1.1.0
+ * Description: Envia ao Moura Hub a lista de plugins, temas e versões deste site e conta as visitas de robôs de IA. Se você ligar, mede no GA4 os formulários enviados. Não recebe comandos.
+ * Version: 1.2.0
  * Requires at least: 5.3
  * Requires PHP: 7.0
  * Author: Moura Digital
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MOURA_CONECTOR_VERSION', '1.1.0' );
+define( 'MOURA_CONECTOR_VERSION', '1.2.0' );
 // Fixo no código de propósito: nenhuma opção do site consegue desviar a lista ou a chave.
 define( 'MOURA_CONECTOR_ENDPOINT', 'https://hub.rafaelmoura.net/api/conector/inventario' );
 define( 'MOURA_CONECTOR_BOTS_ENDPOINT', 'https://hub.rafaelmoura.net/api/conector/robos' );
@@ -23,6 +23,7 @@ const MOURA_CONECTOR_STATUS = 'moura_conector_status';
 const MOURA_CONECTOR_DAILY  = 'moura_conector_daily';
 const MOURA_CONECTOR_SOON   = 'moura_conector_soon';
 const MOURA_CONECTOR_TABLE  = 'moura_conector_table';
+const MOURA_CONECTOR_FORMS  = 'moura_conector_forms';
 
 /* ---------- Agendamento ---------- */
 
@@ -324,6 +325,81 @@ function moura_conector_save_status( $ok, $message ) {
 	update_option( MOURA_CONECTOR_STATUS, $status, false );
 }
 
+/* ---------- Formulários no GA4 ---------- */
+
+/** Nasce desligado. Não depende da chave do Hub: quem recebe o evento é o GA4 que já está no site. */
+function moura_conector_forms() {
+	$saved = get_option( MOURA_CONECTOR_FORMS );
+	return ( is_array( $saved ) ? $saved : array() ) + array(
+		'on'   => false,
+		'skip' => array( '/trabalhe-conosco/', '/pesquisa-de-satisfacao/', 'SubscribeForm' ),
+	);
+}
+
+/** Uma linha por item. Endereço vira só o caminho; o resto é nome ou ID de formulário. */
+function moura_conector_clean_skip( $text ) {
+	$items = array();
+	foreach ( preg_split( '/\R/', $text ) as $line ) {
+		$line = trim( wp_strip_all_tags( $line ) );
+		if ( preg_match( '#^https?://#i', $line ) ) {
+			$line = (string) wp_parse_url( $line, PHP_URL_PATH );
+			$line = '' === $line ? '/' : $line;
+		}
+		if ( '' !== $line ) {
+			$items[] = $line;
+		}
+	}
+	return array_slice( array_values( array_unique( $items ) ), 0, 50 );
+}
+
+/** Envia generate_lead só depois do envio confirmado. Nome, e-mail e mensagem nunca vão ao Google. */
+function moura_conector_forms_script() {
+	$forms = moura_conector_forms();
+	// Quem cuida do site não entra na conta.
+	if ( ! $forms['on'] || current_user_can( 'edit_posts' ) ) {
+		return;
+	}
+	?>
+	<script id="moura-conector-formularios">
+	(function () {
+		var fora = <?php echo wp_json_encode( $forms['skip'], JSON_HEX_TAG | JSON_HEX_AMP ); ?> || [];
+
+		// "/contato" e "/contato/" são a mesma página; "/contato/orcamento/" é outra.
+		function caminho(p) {
+			try { p = decodeURI(p); } catch (e) {}
+			return p.toLowerCase().replace(/\/+$/, '') + '/';
+		}
+		function avisar(origem, formulario) {
+			var pagina = caminho(location.pathname);
+			var ignorar = fora.some(function (item) {
+				return item.charAt(0) === '/' ? caminho(item) === pagina : item === formulario;
+			});
+			if (ignorar || typeof window.gtag !== 'function') return;
+			window.gtag('event', 'generate_lead', { form_origem: origem, form_nome: formulario });
+		}
+
+		// Contact Form 7: só dispara depois que o WordPress aceitou o e-mail.
+		document.addEventListener('wpcf7mailsent', function (e) {
+			avisar('contact-form-7', String((e.detail && e.detail.contactFormId) || ''));
+		});
+
+		// Elementor Pro: usa um evento do jQuery, que pode carregar depois.
+		var ligado = false;
+		function ligarElementor() {
+			if (ligado || !window.jQuery) return;
+			ligado = true;
+			window.jQuery(document).on('submit_success', '.elementor-form', function () {
+				avisar('elementor', this.getAttribute('name') || '');
+			});
+		}
+		ligarElementor();
+		window.addEventListener('load', ligarElementor);
+	})();
+	</script>
+	<?php
+}
+add_action( 'wp_footer', 'moura_conector_forms_script', 99 );
+
 /* ---------- Configurações > Moura Conector ---------- */
 
 function moura_conector_menu() {
@@ -379,16 +455,34 @@ function moura_conector_handle_forget() {
 }
 add_action( 'admin_post_moura_conector_forget', 'moura_conector_handle_forget' );
 
+function moura_conector_handle_forms() {
+	moura_conector_guard( 'moura_conector_forms' );
+	$skip = isset( $_POST['moura_skip'] ) && is_string( $_POST['moura_skip'] ) ? wp_unslash( $_POST['moura_skip'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- limpa linha a linha abaixo.
+	update_option(
+		MOURA_CONECTOR_FORMS,
+		array(
+			'on'   => ! empty( $_POST['moura_forms_on'] ),
+			'skip' => moura_conector_clean_skip( $skip ),
+		),
+		true
+	);
+	wp_safe_redirect( moura_conector_page_url( array( 'aviso' => 'formularios' ) ) );
+	exit;
+}
+add_action( 'admin_post_moura_conector_forms', 'moura_conector_handle_forms' );
+
 function moura_conector_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
 	$key     = (string) get_option( MOURA_CONECTOR_KEY, '' );
 	$status  = get_option( MOURA_CONECTOR_STATUS );
+	$forms   = moura_conector_forms();
 	$notices = array(
 		'formato' => array( 'error', 'Essa chave não tem o formato certo. Copie de novo no Hub.' ),
 		'vazia'   => array( 'error', 'Cole a chave gerada no Hub antes de enviar.' ),
 		'apagada' => array( 'success', 'Chave apagada deste site. Para bloqueá-la de vez, revogue também no Hub.' ),
+		'formularios' => array( 'success', 'Medição de formulários salva. Se o site usa cache, limpe-o agora para valer em todas as páginas.' ),
 	);
 	$notice  = isset( $_GET['aviso'] ) ? sanitize_key( wp_unslash( $_GET['aviso'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- só escolhe um texto fixo.
 	$format  = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
@@ -400,7 +494,7 @@ function moura_conector_page() {
 		<?php endif; ?>
 		<p>Envia ao Moura Hub o nome e a versão dos plugins e temas, se cada um está ativo e a versão do WordPress.<br>
 		Conta também as visitas de robôs de IA (GPTBot, ClaudeBot...): página, hora e IP do robô, apagados daqui depois do envio.<br>
-		Não recebe comandos, não pede senha de administrador e não altera páginas nem configurações.</p>
+		Não recebe comandos, não pede senha de administrador e não altera o conteúdo das páginas nem as configurações do site.</p>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="moura_conector_send">
@@ -446,6 +540,28 @@ function moura_conector_page() {
 				<?php submit_button( 'Apagar a chave deste site', 'link-delete', 'submit', false ); ?>
 			</form>
 		<?php endif; ?>
+
+		<h2>Formulários no GA4</h2>
+		<p>Avisa o Google Analytics quando um formulário do Contact Form 7 ou do Elementor Pro é enviado de verdade (evento <code>generate_lead</code>).<br>
+		Não manda nome, e-mail nem mensagem. Precisa do GA4 já instalado no site. Quem está logado como editor não é contado.</p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="moura_conector_forms">
+			<?php wp_nonce_field( 'moura_conector_forms' ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row">Medição</th>
+					<td><label><input type="checkbox" name="moura_forms_on" value="1" <?php checked( $forms['on'] ); ?>> Medir formulários enviados</label></td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="moura_skip">O que não contar</label></th>
+					<td>
+						<textarea id="moura_skip" name="moura_skip" rows="5" class="regular-text code"><?php echo esc_textarea( implode( "\n", $forms['skip'] ) ); ?></textarea>
+						<p class="description">Um item por linha: endereço da página (<code>/trabalhe-conosco/</code>), nome do formulário no Elementor ou número do formulário no Contact Form 7.</p>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button( 'Salvar medição', 'secondary' ); ?>
+		</form>
 	</div>
 	<?php
 }

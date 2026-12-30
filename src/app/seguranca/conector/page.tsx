@@ -8,8 +8,8 @@ import { HelpTooltip } from "@/components/HelpTooltip";
 import { connectorLine, connectorStage, type ConnectorState } from "@/lib/connector-status";
 
 const POLL_MS = 5_000;
-const SENDS = ["Nome e versão dos plugins e temas", "Se cada um está ativo", "Versão do WordPress", "Visitas de robôs de IA"];
-const NEVER = ["Não recebe comandos do Hub", "Não pede senha de administrador", "Não altera páginas nem configurações"];
+const SENDS = ["Nome e versão dos plugins e temas", "Se cada um está ativo", "Versão do WordPress", "Visitas de robôs de IA", "Formulários enviados, ao GA4 (só se você ligar)"];
+const NEVER = ["Não recebe comandos do Hub", "Não pede senha de administrador", "Não altera o conteúdo nem as configurações do site"];
 
 const SMALL_BUTTON =
   "btn-secondary rounded-full h-8 px-4 text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60";
