@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Moura Conector
- * Description: Envia ao Moura Hub a lista de plugins, temas e versões deste site e conta as visitas de robôs de IA. Se você ligar, mede no GA4 os formulários enviados. Não recebe comandos.
- * Version: 1.2.0
+ * Description: Envia ao Moura Hub a lista de plugins, temas e versões deste site e conta as visitas de robôs de IA. Se você ligar, mede no GA4 os formulários enviados e soma até onde as pessoas rolam e em que tipo de botão clicam. Não recebe comandos.
+ * Version: 1.3.0
  * Requires at least: 5.3
  * Requires PHP: 7.0
  * Author: Moura Digital
@@ -13,10 +13,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'MOURA_CONECTOR_VERSION', '1.2.0' );
+define( 'MOURA_CONECTOR_VERSION', '1.3.0' );
 // Fixo no código de propósito: nenhuma opção do site consegue desviar a lista ou a chave.
 define( 'MOURA_CONECTOR_ENDPOINT', 'https://hub.rafaelmoura.net/api/conector/inventario' );
 define( 'MOURA_CONECTOR_BOTS_ENDPOINT', 'https://hub.rafaelmoura.net/api/conector/robos' );
+define( 'MOURA_CONECTOR_READING_ENDPOINT', 'https://hub.rafaelmoura.net/api/conector/leitura' );
 
 const MOURA_CONECTOR_KEY    = 'moura_conector_key';
 const MOURA_CONECTOR_STATUS = 'moura_conector_status';
@@ -24,6 +25,7 @@ const MOURA_CONECTOR_DAILY  = 'moura_conector_daily';
 const MOURA_CONECTOR_SOON   = 'moura_conector_soon';
 const MOURA_CONECTOR_TABLE  = 'moura_conector_table';
 const MOURA_CONECTOR_FORMS  = 'moura_conector_forms';
+const MOURA_CONECTOR_READING = 'moura_conector_reading';
 
 /* ---------- Agendamento ---------- */
 
@@ -86,14 +88,21 @@ function moura_conector_table() {
 	return $wpdb->prefix . 'moura_conector_robos';
 }
 
-/** Tabela pequena, esvaziada a cada envio. Atualizar o plugin não roda a ativação: por isso também no admin_init. */
+function moura_conector_reading_table() {
+	global $wpdb;
+	return $wpdb->prefix . 'moura_conector_leitura';
+}
+
+/** Tabelas pequenas, esvaziadas a cada envio. Atualizar o plugin não roda a ativação: por isso também no admin_init. */
 function moura_conector_create_table() {
 	global $wpdb;
-	if ( get_option( MOURA_CONECTOR_TABLE ) ) {
+	// 1 = robôs (versão 1.1); 2 = robôs e leitura (versão 1.3).
+	if ( (int) get_option( MOURA_CONECTOR_TABLE ) >= 2 ) {
 		return;
 	}
-	$table = moura_conector_table();
-	// phpcs:ignore WordPress.DB -- o nome da tabela não vem de fora.
+	$table   = moura_conector_table();
+	$reading = moura_conector_reading_table();
+	// phpcs:disable WordPress.DB -- o nome da tabela não vem de fora.
 	$ok = $wpdb->query( "CREATE TABLE IF NOT EXISTS {$table} (
 		id CHAR(32) NOT NULL PRIMARY KEY,
 		hour_utc DATETIME NOT NULL,
@@ -105,9 +114,34 @@ function moura_conector_create_table() {
 		last_utc DATETIME NOT NULL,
 		KEY hour_utc (hour_utc)
 	) " . $wpdb->get_charset_collate() );
-	if ( false !== $ok ) {
-		update_option( MOURA_CONECTOR_TABLE, 1, true );
+	$ok = false !== $ok && false !== $wpdb->query( "CREATE TABLE IF NOT EXISTS {$reading} (
+		id CHAR(32) NOT NULL PRIMARY KEY,
+		day DATE NOT NULL,
+		path VARCHAR(190) NOT NULL,
+		device VARCHAR(10) NOT NULL,
+		metric VARCHAR(20) NOT NULL,
+		total INT UNSIGNED NOT NULL,
+		KEY day (day)
+	) " . $wpdb->get_charset_collate() );
+	// phpcs:enable
+	if ( $ok ) {
+		update_option( MOURA_CONECTOR_TABLE, 2, true );
 	}
+}
+
+/** Nada fica no site mais que 8 dias, mesmo sem conseguir enviar. */
+function moura_conector_purge() {
+	global $wpdb;
+	$version = (int) get_option( MOURA_CONECTOR_TABLE );
+	$limit   = time() - 8 * DAY_IN_SECONDS;
+	// phpcs:disable WordPress.DB -- o nome da tabela não vem de fora.
+	if ( $version >= 1 ) {
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . moura_conector_table() . ' WHERE hour_utc < %s', gmdate( 'Y-m-d H:i:s', $limit ) ) );
+	}
+	if ( $version >= 2 ) {
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . moura_conector_reading_table() . ' WHERE day < %s', wp_date( 'Y-m-d', $limit ) ) );
+	}
+	// phpcs:enable
 }
 
 /** Visitante comum sai na primeira linha: só robô de IA chega a gravar. */
@@ -183,8 +217,6 @@ function moura_conector_send_bots( $key ) {
 	$now   = gmdate( 'Y-m-d H:00:00' );
 	$sent  = 0;
 	// phpcs:disable WordPress.DB -- o nome da tabela não vem de fora.
-	// Guarda IP: não fica no site mais que 8 dias, mesmo sem conseguir enviar.
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE hour_utc < %s", gmdate( 'Y-m-d H:i:s', time() - 8 * DAY_IN_SECONDS ) ) );
 	for ( $i = 0; $i < 20; $i++ ) {
 		$hours = $wpdb->get_results( $wpdb->prepare( "SELECT hour_utc, COUNT(*) AS n FROM {$table} WHERE hour_utc < %s GROUP BY hour_utc ORDER BY hour_utc LIMIT 200", $now ) );
 		if ( ! $hours ) {
@@ -229,6 +261,288 @@ function moura_conector_send_bots( $key ) {
 	}
 	// phpcs:enable
 	return sprintf( ' Visitas de robôs de IA enviadas: %d.', $sent );
+}
+
+/* ---------- Rolagem e cliques ---------- */
+
+/** Nasce desligado. Sem a chave do Hub não há para onde enviar, então também não conta. */
+function moura_conector_reading_on() {
+	return get_option( MOURA_CONECTOR_READING ) && get_option( MOURA_CONECTOR_KEY ) && (int) get_option( MOURA_CONECTOR_TABLE ) >= 2;
+}
+
+/** Tudo o que pode ser contado. Fora desta lista nada é gravado. Ao mudar, mudar também src/lib/leitura.ts, no Hub. */
+function moura_conector_metrics() {
+	$metrics = array( 'visitas', 'rolagem', 'r25', 'r50', 'r75', 'r100', 'contato_tem', 'contato_visto' );
+	foreach ( array( 'whatsapp', 'telefone', 'email', 'interno', 'externo', 'botao', 'imagem' ) as $type ) {
+		foreach ( array( 'comeco', 'meio', 'fim', 'fixo' ) as $part ) {
+			$metrics[] = "c_{$type}_{$part}";
+		}
+	}
+	return $metrics;
+}
+
+/** Endereço oficial da página, sem nada do que o visitante digitou. Vazio = não medir. */
+function moura_conector_page_path() {
+	if ( is_404() || is_search() || is_preview() || is_feed() || is_embed() || post_password_required() ) {
+		return '';
+	}
+	if ( is_front_page() ) {
+		$url = home_url( '/' );
+	} elseif ( ! get_option( 'permalink_structure' ) ) {
+		return ''; // "/?p=12": sem o que vem depois do "?", todas as páginas virariam a inicial.
+	} elseif ( is_singular() ) {
+		$url = get_permalink( get_queried_object_id() );
+	} else {
+		$url = home_url( user_trailingslashit( '/' . $GLOBALS['wp']->request ) );
+	}
+	$path = (string) wp_parse_url( (string) $url, PHP_URL_PATH );
+	$path = '' === $path ? '/' : $path;
+	return strlen( $path ) <= 190 ? $path : '';
+}
+
+/** Prova que o endereço saiu deste site. Sem validade de propósito: a página pode ficar dias no cache. */
+function moura_conector_sign( $path ) {
+	return substr( hash_hmac( 'sha256', 'moura_conector_leitura|' . $path, wp_salt( 'auth' ) ), 0, 32 );
+}
+
+/** Igual para todos os visitantes: pode ficar no cache. Sem cookie, sem código de visitante, sem ler campos. */
+function moura_conector_reading_script() {
+	// Quem está logado não entra na conta.
+	if ( is_user_logged_in() || ! moura_conector_reading_on() ) {
+		return;
+	}
+	$path = moura_conector_page_path();
+	if ( '' === $path ) {
+		return;
+	}
+	$config = array(
+		'url' => rest_url( 'moura-conector/v1/leitura' ),
+		'p'   => $path,
+		's'   => moura_conector_sign( $path ),
+	);
+	// Os atributos pedem aos plugins de cache para não adiar: adiado, perderia quem só olha e sai.
+	?>
+	<script id="moura-conector-leitura" data-no-optimize="1" data-no-defer="1" data-cfasync="false" nowprocket>
+	(function () {
+		var c = <?php echo wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ); ?>;
+		var n = navigator, d = document, raiz = d.documentElement;
+		if (!window.fetch || n.webdriver || n.doNotTrack === '1' || n.globalPrivacyControl) return;
+
+		var aparelho = window.innerWidth < 768 ? 'celular' : 'computador';
+		var jaContou = {}, fila = [], valeu = false, mediu = false, relogio;
+
+		// Cada item conta no máximo uma vez por visita.
+		function contar(item) {
+			if (!jaContou[item]) { jaContou[item] = 1; fila.push(item); }
+		}
+		function enviar() {
+			if (!valeu || !fila.length) return;
+			var corpo = JSON.stringify({ p: c.p, s: c.s, d: aparelho, m: fila });
+			fila = [];
+			fetch(c.url, {
+				method: 'POST', body: corpo, keepalive: true, credentials: 'omit',
+				headers: { 'Content-Type': 'application/json' }
+			}).catch(function () {});
+		}
+		function valer() {
+			valeu = true;
+			contar('visitas');
+		}
+
+		function altura() { return Math.max(raiz.scrollHeight, d.body.scrollHeight); }
+		function medir() {
+			if (!mediu) return;
+			var chegou = (window.pageYOffset + window.innerHeight + 2) / altura();
+			[25, 50, 75, 100].forEach(function (p) { if (chegou >= p / 100) contar('r' + p); });
+		}
+
+		// Botão flutuante ou topo que acompanha a tela: não tem "parte da página".
+		function fixo(el) {
+			for (; el && el !== d.body; el = el.parentElement) {
+				var pos = getComputedStyle(el).position;
+				if (pos === 'fixed' || pos === 'sticky') return true;
+			}
+			return false;
+		}
+		function semWww(h) { return h.replace(/^www\./, ''); }
+		function tipoDoLink(a) {
+			var p = a.protocol, h = a.hostname;
+			if (p === 'whatsapp:' || h === 'wa.me' || /(^|\.)whatsapp\.com$/.test(h)) return 'whatsapp';
+			if (p === 'tel:' || p === 'sms:') return 'telefone';
+			if (p === 'mailto:') return 'email';
+			if (p !== 'http:' && p !== 'https:') return 'botao';
+			if (semWww(h) !== semWww(location.hostname)) return 'externo';
+			// Âncora na própria página ou foto que só amplia: funciona como botão.
+			if (a.pathname === location.pathname && a.hash) return 'botao';
+			return /\.(jpe?g|png|webp|gif|avif|svg)$/i.test(a.pathname) ? 'botao' : 'interno';
+		}
+
+		// Primeiro ponto de contato no conteúdo: WhatsApp, telefone, e-mail, página de contato ou formulário.
+		function acharContato() {
+			var lista = d.querySelectorAll('a[href], form.wpcf7-form, form.elementor-form');
+			for (var i = 0; i < lista.length; i++) {
+				var el = lista[i];
+				if (el.tagName === 'A') {
+					var t = tipoDoLink(el);
+					var serve = t === 'whatsapp' || t === 'telefone' || t === 'email' ||
+						(t === 'interno' && /contat|contact|orcament|agend|book/i.test(el.pathname));
+					if (!serve) continue;
+				}
+				if (!el.getClientRects().length || el.closest('header, footer, nav') || fixo(el)) continue;
+				return el;
+			}
+			return null;
+		}
+
+		function comecarRolagem() {
+			// Só depois de carregar: antes das imagens a página parece menor do que é.
+			if (altura() > window.innerHeight * 1.2) {
+				mediu = true;
+				contar('rolagem');
+				medir();
+				var espera = false;
+				window.addEventListener('scroll', function () {
+					if (espera) return;
+					espera = true;
+					setTimeout(function () { espera = false; medir(); }, 150);
+				}, { passive: true });
+			}
+			var contato = window.IntersectionObserver && acharContato();
+			if (contato) {
+				contar('contato_tem');
+				var olho = new IntersectionObserver(function (vistos) {
+					if (vistos.some(function (v) { return v.isIntersecting; })) { contar('contato_visto'); olho.disconnect(); }
+				}, { rootMargin: '0px 0px -40px 0px' });
+				olho.observe(contato);
+			}
+			ligarRelogio();
+		}
+
+		// Menos de 3 segundos com a página aberta não é visita, a não ser que a pessoa clique.
+		function ligarRelogio() {
+			clearTimeout(relogio);
+			if (!valeu && d.visibilityState === 'visible') relogio = setTimeout(valer, 3000);
+		}
+
+		d.addEventListener('click', function (e) {
+			var alvo = e.target;
+			// Nada de formulário: nem campo, nem botão de enviar.
+			if (!e.isTrusted || !alvo || !alvo.closest || alvo.closest('form, input, textarea, select, label, [contenteditable]')) return;
+			var el = alvo.closest('a[href], button, [role="button"]'), tipo;
+			if (el) tipo = el.tagName === 'A' && typeof el.href === 'string' ? tipoDoLink(el) : 'botao';
+			else if (alvo.tagName === 'IMG' && getComputedStyle(alvo).cursor !== 'pointer') { el = alvo; tipo = 'imagem'; }
+			else return;
+			var onde = (el.getBoundingClientRect().top + window.pageYOffset) / altura();
+			var parte = fixo(el) ? 'fixo' : onde < 1 / 3 ? 'comeco' : onde < 2 / 3 ? 'meio' : 'fim';
+			valer();
+			contar('c_' + tipo + '_' + parte);
+		}, true);
+
+		d.addEventListener('visibilitychange', function () {
+			if (d.visibilityState === 'hidden') { clearTimeout(relogio); medir(); enviar(); }
+			else ligarRelogio();
+		});
+		window.addEventListener('pagehide', enviar);
+		if (d.readyState === 'complete') comecarRolagem();
+		else window.addEventListener('load', comecarRolagem);
+	})();
+	</script>
+	<?php
+}
+add_action( 'wp_footer', 'moura_conector_reading_script', 99 );
+
+function moura_conector_reading_route() {
+	if ( ! moura_conector_reading_on() ) {
+		return;
+	}
+	register_rest_route(
+		'moura-conector/v1',
+		'/leitura',
+		array(
+			'methods'             => 'POST',
+			'callback'            => 'moura_conector_reading_receive',
+			'permission_callback' => '__return_true', // Aberta como um contador: só soma itens de uma lista fixa.
+		)
+	);
+}
+add_action( 'rest_api_init', 'moura_conector_reading_route' );
+
+/** Só soma. Não lê nem grava o IP. */
+function moura_conector_reading_receive( $request ) {
+	global $wpdb;
+	$body = $request->get_body();
+	$data = strlen( $body ) <= 2000 ? json_decode( $body, true ) : null;
+	$path = isset( $data['p'] ) && is_string( $data['p'] ) ? $data['p'] : '';
+	$sign = isset( $data['s'] ) && is_string( $data['s'] ) ? $data['s'] : '';
+	$device = isset( $data['d'] ) ? $data['d'] : '';
+	$sent   = isset( $data['m'] ) && is_array( $data['m'] ) ? array_filter( $data['m'], 'is_string' ) : array();
+	$items  = array_unique( array_intersect( $sent, moura_conector_metrics() ) );
+	if ( '' === $path || ! hash_equals( moura_conector_sign( $path ), $sign ) || ! in_array( $device, array( 'celular', 'computador' ), true ) || ! $items ) {
+		return new WP_REST_Response( null, 400 );
+	}
+	if ( preg_match( '/bot|crawl|spider|slurp|headless|lighthouse/i', (string) $request->get_header( 'user_agent' ) ) ) {
+		return new WP_REST_Response( null, 204 );
+	}
+
+	$table = moura_conector_reading_table();
+	$day   = wp_date( 'Y-m-d' );
+	// phpcs:disable WordPress.DB -- o nome da tabela não vem de fora.
+	// Teto por minuto para o site todo. Sem IP não dá para barrar uma pessoa só.
+	$minute = md5( 'teto|' . gmdate( 'YmdHi' ) );
+	$wpdb->query( $wpdb->prepare( "INSERT INTO {$table} (id, day, path, device, metric, total) VALUES (%s, %s, '', '', 'teto', 1) ON DUPLICATE KEY UPDATE total = total + 1", $minute, $day ) );
+	if ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT total FROM {$table} WHERE id = %s", $minute ) ) > 300 ) {
+		return new WP_REST_Response( null, 429 );
+	}
+	$rows = array();
+	foreach ( $items as $metric ) {
+		$rows[] = $wpdb->prepare( '(%s, %s, %s, %s, %s, 1)', md5( implode( '|', array( $day, $path, $device, $metric ) ) ), $day, $path, $device, $metric );
+	}
+	$ok = $wpdb->query( "INSERT INTO {$table} (id, day, path, device, metric, total) VALUES " . implode( ',', $rows ) . ' ON DUPLICATE KEY UPDATE total = total + 1' );
+	// phpcs:enable
+	return new WP_REST_Response( null, false === $ok ? 500 : 204 );
+}
+
+/** Envia só dias já encerrados e apaga o que o Hub confirmou. Repetir manda o mesmo total: o Hub não soma de novo. */
+function moura_conector_send_reading( $key ) {
+	global $wpdb;
+	if ( (int) get_option( MOURA_CONECTOR_TABLE ) < 2 ) {
+		return '';
+	}
+	$table  = moura_conector_reading_table();
+	$today  = wp_date( 'Y-m-d' );
+	$visits = 0;
+	// phpcs:disable WordPress.DB -- o nome da tabela não vem de fora.
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE metric = 'teto' AND day < %s", $today ) );
+	for ( $i = 0; $i < 40; $i++ ) {
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, day, path, device, metric, total FROM {$table} WHERE day < %s ORDER BY day, id LIMIT 500", $today ), ARRAY_A );
+		if ( ! $rows ) {
+			break;
+		}
+		$ids = array();
+		foreach ( $rows as &$row ) {
+			$ids[]        = $row['id'];
+			$row['total'] = (int) $row['total'];
+			$visits      += 'visitas' === $row['metric'] ? $row['total'] : 0;
+			unset( $row['id'] );
+		}
+		unset( $row );
+		$response = moura_conector_post(
+			MOURA_CONECTOR_READING_ENDPOINT,
+			$key,
+			wp_json_encode(
+				array(
+					'site_url' => home_url( '/' ),
+					'rows'     => $rows,
+				)
+			)
+		);
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			return ' A rolagem e os cliques ficam para o próximo envio.';
+		}
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id IN (" . implode( ',', array_fill( 0, count( $ids ), '%s' ) ) . ')', $ids ) );
+	}
+	// phpcs:enable
+	return $visits ? sprintf( ' Visitas com rolagem e cliques enviadas: %d.', $visits ) : '';
 }
 
 /* ---------- Lista e envio ---------- */
@@ -279,6 +593,7 @@ function moura_conector_post( $url, $key, $body ) {
 }
 
 function moura_conector_send() {
+	moura_conector_purge();
 	$key = get_option( MOURA_CONECTOR_KEY );
 	if ( ! $key ) {
 		return;
@@ -306,7 +621,7 @@ function moura_conector_send() {
 	$code  = (int) wp_remote_retrieve_response_code( $response );
 	$reply = json_decode( wp_remote_retrieve_body( $response ), true );
 	if ( 200 === $code && ! empty( $reply['ok'] ) ) {
-		moura_conector_save_status( true, sprintf( 'O Hub recebeu %d itens.', count( $items ) ) . moura_conector_send_bots( $key ) );
+		moura_conector_save_status( true, sprintf( 'O Hub recebeu %d itens.', count( $items ) ) . moura_conector_send_bots( $key ) . moura_conector_send_reading( $key ) );
 		return;
 	}
 	$message = isset( $reply['error'] ) && is_string( $reply['error'] ) ? $reply['error'] : 'O Hub não aceitou a lista.';
@@ -471,6 +786,21 @@ function moura_conector_handle_forms() {
 }
 add_action( 'admin_post_moura_conector_forms', 'moura_conector_handle_forms' );
 
+function moura_conector_handle_reading() {
+	moura_conector_guard( 'moura_conector_reading' );
+	update_option( MOURA_CONECTOR_READING, empty( $_POST['moura_reading_on'] ) ? 0 : 1, true );
+	wp_safe_redirect( moura_conector_page_url( array( 'aviso' => 'leitura' ) ) );
+	exit;
+}
+add_action( 'admin_post_moura_conector_reading', 'moura_conector_handle_reading' );
+
+/** Visitas contadas hoje: mostra que a medição está funcionando antes do primeiro envio. */
+function moura_conector_reading_today() {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB -- o nome da tabela não vem de fora.
+	return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT SUM(total) FROM ' . moura_conector_reading_table() . " WHERE day = %s AND metric = 'visitas'", wp_date( 'Y-m-d' ) ) );
+}
+
 function moura_conector_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
@@ -483,6 +813,7 @@ function moura_conector_page() {
 		'vazia'   => array( 'error', 'Cole a chave gerada no Hub antes de enviar.' ),
 		'apagada' => array( 'success', 'Chave apagada deste site. Para bloqueá-la de vez, revogue também no Hub.' ),
 		'formularios' => array( 'success', 'Medição de formulários salva. Se o site usa cache, limpe-o agora para valer em todas as páginas.' ),
+		'leitura' => array( 'success', 'Rolagem e cliques: escolha salva. Se o site usa cache, limpe-o agora para valer em todas as páginas.' ),
 	);
 	$notice  = isset( $_GET['aviso'] ) ? sanitize_key( wp_unslash( $_GET['aviso'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- só escolhe um texto fixo.
 	$format  = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
@@ -561,6 +892,33 @@ function moura_conector_page() {
 				</tr>
 			</table>
 			<?php submit_button( 'Salvar medição', 'secondary' ); ?>
+		</form>
+
+		<h2>Rolagem e cliques</h2>
+		<p>Soma, por página, até onde as visitas chegam e em que tipo de botão clicam (WhatsApp, telefone, link...), separando celular e computador.<br>
+		Não usa cookie, não lê nem grava o IP, não lê o que é digitado e ignora cliques em formulários. Quem está logado não é contado.<br>
+		Os totais do dia vão ao Hub no dia seguinte e são apagados daqui.</p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="moura_conector_reading">
+			<?php wp_nonce_field( 'moura_conector_reading' ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row">Medição</th>
+					<td>
+						<label><input type="checkbox" name="moura_reading_on" value="1" <?php checked( (bool) get_option( MOURA_CONECTOR_READING ) ); ?>> Medir rolagem e cliques</label>
+						<p class="description">
+							<?php if ( ! $key ) : ?>
+								Só começa a contar depois que a chave do Hub for guardada acima.
+							<?php elseif ( moura_conector_reading_on() ) : ?>
+								Visitas contadas hoje: <?php echo esc_html( number_format_i18n( moura_conector_reading_today() ) ); ?>.
+							<?php else : ?>
+								Antes de ligar, inclua esta medição na política de privacidade do site.
+							<?php endif; ?>
+						</p>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button( 'Salvar rolagem e cliques', 'secondary' ); ?>
 		</form>
 	</div>
 	<?php

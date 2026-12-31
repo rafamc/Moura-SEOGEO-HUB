@@ -23,6 +23,7 @@ import {
   LogOut,
   Mail,
   MessageCircleQuestion,
+  MousePointerClick,
   PlugZap,
   Plus,
   Send,
@@ -118,6 +119,13 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     help: "Páginas do próprio site que aparecem no Google para a mesma busca e podem atrapalhar uma à outra.",
   },
   {
+    href: "/rolagem-cliques",
+    label: "Rolagem e cliques",
+    shortLabel: "Rolagem",
+    icon: MousePointerClick,
+    help: "Até onde as visitas descem em cada página e em que tipo de botão clicam, no celular e no computador.",
+  },
+  {
     href: "/servicos",
     label: "Serviços & Páginas",
     shortLabel: "Serviços",
@@ -199,7 +207,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: "Conteúdo",
     icon: FileText,
     helpKey: "menu.conteudo",
-    hrefs: ["/conteudo", "/perguntas", "/paginas-concorrentes", "/servicos"],
+    hrefs: ["/conteudo", "/perguntas", "/paginas-concorrentes", "/rolagem-cliques", "/servicos"],
   },
   {
     id: "saude",

@@ -7,6 +7,7 @@
 import { createHash, randomBytes } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeDomain } from "./bridge-ids";
+import { gravarLeitura } from "./leitura-server";
 import { ErroRobos, gravarRobos } from "./robos-ia-server";
 
 export interface InventoryItem {
@@ -166,8 +167,12 @@ export async function receiveInventory(
   return { status: 200, body: { ok: true, items: payload.items.length } };
 }
 
-/** Recebe as visitas de robôs de IA contadas pelo plugin (1.1 em diante). */
-export async function receiveBots(request: Request, getSupabase: () => SupabaseClient): Promise<ConnectorReply> {
+/** Confere a chave, o tamanho e o endereço do site; só então entrega o corpo para gravar. */
+async function receiveCounts(
+  request: Request,
+  getSupabase: () => SupabaseClient,
+  save: (supabase: SupabaseClient, siteId: string, body: Record<string, unknown>) => Promise<number>
+): Promise<ConnectorReply> {
   const checked = await checkKey(request, getSupabase);
   if ("denied" in checked) return checked.denied!;
   const { supabase, connector } = checked;
@@ -181,12 +186,20 @@ export async function receiveBots(request: Request, getSupabase: () => SupabaseC
     return reply(400, "Formato inválido.");
   }
   const siteUrl = cleanText(body?.site_url, 300);
-  if (!siteUrl) return reply(400, "Falta o endereço do site.");
+  if (!body || !siteUrl) return reply(400, "Falta o endereço do site.");
   if (!(await isSameSite(supabase, connector.site_id, siteUrl))) return reply(409, WRONG_SITE);
   try {
-    return { status: 200, body: { ok: true, items: await gravarRobos(supabase, connector.site_id, "conector", body?.visits) } };
+    return { status: 200, body: { ok: true, items: await save(supabase, connector.site_id, body) } };
   } catch (err) {
     if (err instanceof ErroRobos) return reply(err.status, err.message);
     throw err;
   }
 }
+
+/** Visitas de robôs de IA contadas pelo plugin (1.1 em diante). */
+export const receiveBots = (request: Request, getSupabase: () => SupabaseClient) =>
+  receiveCounts(request, getSupabase, (supabase, siteId, body) => gravarRobos(supabase, siteId, "conector", body.visits));
+
+/** Rolagem e cliques somados pelo plugin (1.3 em diante). */
+export const receiveReading = (request: Request, getSupabase: () => SupabaseClient) =>
+  receiveCounts(request, getSupabase, (supabase, siteId, body) => gravarLeitura(supabase, siteId, body.rows));

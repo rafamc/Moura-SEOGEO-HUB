@@ -8,7 +8,7 @@ import { HelpTooltip } from "@/components/HelpTooltip";
 import { connectorLine, connectorStage, type ConnectorState } from "@/lib/connector-status";
 
 const POLL_MS = 5_000;
-const SENDS = ["Nome e versão dos plugins e temas", "Se cada um está ativo", "Versão do WordPress", "Visitas de robôs de IA", "Formulários enviados, ao GA4 (só se você ligar)"];
+const SENDS = ["Nome e versão dos plugins e temas", "Se cada um está ativo", "Versão do WordPress", "Visitas de robôs de IA", "Formulários enviados, ao GA4 (só se você ligar)", "Rolagem e cliques somados por página (só se você ligar)"];
 const NEVER = ["Não recebe comandos do Hub", "Não pede senha de administrador", "Não altera o conteúdo nem as configurações do site"];
 
 const SMALL_BUTTON =

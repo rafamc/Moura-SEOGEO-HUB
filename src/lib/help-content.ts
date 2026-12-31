@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "robos" | "alertas" | "relatorio" | "checklist" | "perguntas" | "concorrentes";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "robos" | "alertas" | "relatorio" | "checklist" | "perguntas" | "concorrentes" | "leitura";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -32,6 +32,7 @@ export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = 
   { id: "conteudo", label: "Conteúdo", intro: "Os artigos do blog organizados por assunto e as próximas pautas." }, // REVISAR
   { id: "perguntas", label: "Perguntas", intro: "As dúvidas que as pessoas digitam no Google e em quais o site ainda não responde com clareza." }, // REVISAR
   { id: "concorrentes", label: "Páginas concorrentes", intro: "Páginas do próprio site que aparecem no Google para a mesma busca e podem atrapalhar uma à outra." }, // REVISAR
+  { id: "leitura", label: "Rolagem e cliques", intro: "Até onde as pessoas descem em cada página e em que tipo de botão clicam (só o administrador vê)." }, // REVISAR
   { id: "servicos", label: "Serviços & Páginas", intro: "Serviços e páginas do site (tudo que não é post do blog) e como cada uma aparece no Google." }, // REVISAR
   { id: "dados", label: "Dados", intro: "De onde vêm os números do Hub e como mantê-los em dia." }, // REVISAR
   { id: "outbound", label: "Outbound", intro: "Prospecção de novos clientes a partir de diagnósticos gratuitos." }, // REVISAR
@@ -57,7 +58,7 @@ export const HELP = {
     anchor: "menu-conteudo",
     title: "Menu: Conteúdo",
     // REVISAR
-    text: "Telas sobre as páginas do site: os artigos do blog com as próximas pautas, as perguntas que as pessoas fazem no Google, as páginas que competem entre si, e os serviços e outras páginas.",
+    text: "Telas sobre as páginas do site: os artigos do blog com as próximas pautas, as perguntas que as pessoas fazem no Google, as páginas que competem entre si, até onde as pessoas rolam e onde clicam, e os serviços e outras páginas.",
   },
   "menu.saude": {
     screen: "painel",
@@ -686,6 +687,41 @@ export const HELP = {
     title: "Baixar CSV",
     // REVISAR
     text: "Arquivo para o plugin Redirection do WordPress (Ferramentas, Redirection, Importar/Exportar). Só entram as linhas com destino preenchido.",
+  },
+  "leitura.tela": {
+    screen: "leitura",
+    anchor: "leitura-tela",
+    title: "Rolagem e cliques",
+    // REVISAR
+    text: "Mostra até onde as pessoas descem em cada página e em que tipo de botão elas clicam. Serve para decidir o que subir na página, como o botão de contato. O Moura Conector 1.3 soma no site e envia uma vez por dia; a medição só começa depois de ligada no WordPress.",
+  },
+  "leitura.visitas": {
+    screen: "leitura",
+    anchor: "leitura-visitas",
+    title: "Visitas medidas",
+    // REVISAR
+    text: "Quantas vezes a página ficou aberta por 3 segundos ou mais, ou recebeu um clique, nos últimos 28 dias. Celular é tela estreita (menos de 768 pontos de largura). Não entram pessoas logadas no site, robôs conhecidos nem quem pediu ao navegador para não ser rastreado. Por isso o número não bate com o do Google Analytics. Em cinza: ainda não chegou a 50 visitas, o mínimo para mostrar as frases.",
+  },
+  "leitura.frases": {
+    screen: "leitura",
+    anchor: "leitura-frases",
+    title: "Como ler as frases",
+    // REVISAR
+    text: "As frases são aproximadas: com 50 visitas, 4 de cada 10 pode ser 3 ou 5. O olho marca o que vale conferir. Contato é o primeiro WhatsApp, telefone, e-mail, formulário ou link para a página de contato no conteúdo, sem contar topo, rodapé e botões fixos na tela. Links de fora levam a outros sites. Cliques em imagens que não abrem nada: talvez as pessoas esperem um link ali. Cliques repetidos da mesma visita, no mesmo tipo de botão e na mesma parte da página, contam uma vez. Celular e computador só são comparados com 100 visitas ou mais em cada um.",
+  },
+  "leitura.fora": {
+    screen: "leitura",
+    anchor: "leitura-fora",
+    title: "Dias fora da conta",
+    // REVISAR
+    text: "Um dia sai da conta quando tem 100 visitas ou mais e passa de 5 vezes o normal da página, ou quando chegam mais cliques do que visitas. Pode ser robô ou envio falso, mas também uma campanha que deu certo: confira no Google Analytics antes de concluir.",
+  },
+  "leitura.privacidade": {
+    screen: "leitura",
+    anchor: "leitura-privacidade",
+    title: "O que fica guardado",
+    // REVISAR
+    text: "Só totais por dia, página e aparelho, por 90 dias. A medição não usa cookie, não cria código de visitante, não grava o IP, não lê o que é digitado e ignora cliques em formulários. Assim ninguém é identificado, o que é ainda mais importante em sites de saúde. Mesmo assim, conte sobre a medição na política de privacidade do site.",
   },
   "robos.visitas": {
     screen: "robos",
@@ -1597,7 +1633,7 @@ export const HELP = {
     anchor: "seguranca-conector",
     title: "Moura Conector",
     // REVISAR
-    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. A partir da versão 1.1, conta também as visitas de robôs de IA. A partir da 1.2, pode avisar o GA4 quando um formulário é enviado de verdade: você liga no WordPress, em Configurações > Moura Conector, e nenhum dado de quem preencheu vai junto. Com a lista o Hub compara as versões com uma base pública de falhas conhecidas. Ele não recebe comandos, não pede senha de administrador e não altera o conteúdo nem as configurações do site. Passou de 3 dias sem lista nova, aparece Desatualizada. Só o administrador vê esta parte.",
+    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. A partir da versão 1.1, conta também as visitas de robôs de IA. A partir da 1.2, pode avisar o GA4 quando um formulário é enviado de verdade: você liga no WordPress, em Configurações > Moura Conector, e nenhum dado de quem preencheu vai junto. A partir da 1.3, pode somar até onde as pessoas rolam cada página e em que tipo de botão clicam, sem cookie e sem identificar ninguém; também é você quem liga. Com a lista o Hub compara as versões com uma base pública de falhas conhecidas. Ele não recebe comandos, não pede senha de administrador e não altera o conteúdo nem as configurações do site. Passou de 3 dias sem lista nova, aparece Desatualizada. Só o administrador vê esta parte.",
   },
   "seguranca.conector-chave": {
     screen: "seguranca",
