@@ -7,6 +7,7 @@
 import { createHash, randomBytes } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeDomain } from "./bridge-ids";
+import { gravarLeads, type RespostaConectorLeads } from "./leads-server";
 import { gravarLeitura } from "./leitura-server";
 import { ErroRobos, gravarRobos } from "./robos-ia-server";
 
@@ -27,9 +28,9 @@ export interface InventoryPayload {
   items: InventoryItem[];
 }
 
-export interface ConnectorReply {
+export interface ConnectorReply<T = { items: number }> {
   status: number;
-  body: { ok: true; items: number } | { error: string };
+  body: ({ ok: true } & T) | { error: string };
 }
 
 export const MAX_BODY_BYTES = 256 * 1024;
@@ -81,7 +82,7 @@ export function parseInventory(raw: unknown): InventoryPayload | { error: string
   };
 }
 
-const reply = (status: number, error: string): ConnectorReply => ({ status, body: { error } });
+const reply = (status: number, error: string): { status: number; body: { error: string } } => ({ status, body: { error } });
 
 /** Lê no máximo MAX_BODY_BYTES. null = passou do limite. */
 async function readLimited(request: Request): Promise<string | null> {
@@ -168,11 +169,11 @@ export async function receiveInventory(
 }
 
 /** Confere a chave, o tamanho e o endereço do site; só então entrega o corpo para gravar. */
-async function receiveCounts(
+async function receiveBody<T extends object>(
   request: Request,
   getSupabase: () => SupabaseClient,
-  save: (supabase: SupabaseClient, siteId: string, body: Record<string, unknown>) => Promise<number>
-): Promise<ConnectorReply> {
+  save: (supabase: SupabaseClient, siteId: string, body: Record<string, unknown>) => Promise<T>
+): Promise<ConnectorReply<T>> {
   const checked = await checkKey(request, getSupabase);
   if ("denied" in checked) return checked.denied!;
   const { supabase, connector } = checked;
@@ -189,7 +190,7 @@ async function receiveCounts(
   if (!body || !siteUrl) return reply(400, "Falta o endereço do site.");
   if (!(await isSameSite(supabase, connector.site_id, siteUrl))) return reply(409, WRONG_SITE);
   try {
-    return { status: 200, body: { ok: true, items: await save(supabase, connector.site_id, body) } };
+    return { status: 200, body: { ok: true, ...(await save(supabase, connector.site_id, body)) } };
   } catch (err) {
     if (err instanceof ErroRobos) return reply(err.status, err.message);
     throw err;
@@ -198,8 +199,12 @@ async function receiveCounts(
 
 /** Visitas de robôs de IA contadas pelo plugin (1.1 em diante). */
 export const receiveBots = (request: Request, getSupabase: () => SupabaseClient) =>
-  receiveCounts(request, getSupabase, (supabase, siteId, body) => gravarRobos(supabase, siteId, "conector", body.visits));
+  receiveBody(request, getSupabase, async (supabase, siteId, body) => ({ items: await gravarRobos(supabase, siteId, "conector", body.visits) }));
 
 /** Rolagem e cliques somados pelo plugin (1.3 em diante). */
 export const receiveReading = (request: Request, getSupabase: () => SupabaseClient) =>
-  receiveCounts(request, getSupabase, (supabase, siteId, body) => gravarLeitura(supabase, siteId, body.rows));
+  receiveBody(request, getSupabase, async (supabase, siteId, body) => ({ items: await gravarLeitura(supabase, siteId, body.rows) }));
+
+/** Leads do formulário (1.4 em diante). A resposta diz se o registro está ligado e o que já pode sair da fila. */
+export const receiveLeads = (request: Request, getSupabase: () => SupabaseClient): Promise<ConnectorReply<RespostaConectorLeads>> =>
+  receiveBody(request, getSupabase, (supabase, siteId, body) => gravarLeads(supabase, siteId, body.leads));

@@ -146,7 +146,8 @@ export function HelpTooltip({
       </button>
 
       {/* React propaga eventos pelo portal: hover e clique continuam "dentro" do container. */}
-      {mounted && createPortal(tooltip, document.body)}
+      {/* Dentro de uma janela (<dialog>), a caixa fica nela: no <body> ela abriria escondida atrás. */}
+      {mounted && createPortal(tooltip, containerRef.current?.closest("dialog") ?? document.body)}
     </span>
   );
 }

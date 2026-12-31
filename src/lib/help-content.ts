@@ -8,7 +8,7 @@
  * Textos marcados // REVISAR são rascunho: o Rafael revisa a linguagem de cliente.
  */
 
-export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "robos" | "alertas" | "relatorio" | "checklist" | "perguntas" | "concorrentes" | "leitura";
+export type HelpScreen = "painel" | "auditoria" | "conteudo" | "servicos" | "dados" | "outbound" | "onboarding" | "usuarios" | "seguranca" | "retrospectiva" | "ia" | "erros404" | "robos" | "alertas" | "relatorio" | "checklist" | "perguntas" | "concorrentes" | "leitura" | "leads";
 
 export interface HelpEntry {
   screen: HelpScreen;
@@ -24,6 +24,7 @@ export const HELP_SCREENS: { id: HelpScreen; label: string; intro: string }[] = 
   { id: "alertas", label: "Alertas", intro: "Quedas, contatos parados e conexões caídas em todos os sites (só o administrador vê)." }, // REVISAR
   { id: "checklist", label: "Checklist", intro: "O que conferir para os números do site serem confiáveis e a entrega do WordPress ficar completa (só o administrador vê)." }, // REVISAR
   { id: "relatorio", label: "Relatório", intro: "O e-mail de resultados para o cliente: você revisa e envia (só o administrador vê)." }, // REVISAR
+  { id: "leads", label: "Leads", intro: "Quem procurou o site e em que etapa cada contato está (só o administrador vê)." }, // REVISAR
   { id: "retrospectiva", label: "Retrospectiva", intro: "O ano do site no Google, para rever e mostrar." }, // REVISAR
   { id: "ia", label: "Visitas de IA", intro: "Quem chegou pelo ChatGPT e outras IAs, e em quais páginas." }, // REVISAR
   { id: "auditoria", label: "Auditoria", intro: "Problemas técnicos que atrapalham o site no Google e nas IAs." }, // REVISAR
@@ -51,7 +52,7 @@ export const HELP = {
     anchor: "menu-resultados",
     title: "Menu: Resultados",
     // REVISAR
-    text: "Telas que mostram o que o site conquistou: o relatório para o cliente, a retrospectiva do ano, as visitas vindas de IAs e os painéis do Looker Studio.",
+    text: "Telas que mostram o que o site conquistou: os contatos que chegaram, o relatório para o cliente, a retrospectiva do ano, as visitas vindas de IAs e os painéis do Looker Studio.",
   },
   "menu.conteudo": {
     screen: "painel",
@@ -687,6 +688,62 @@ export const HELP = {
     title: "Baixar CSV",
     // REVISAR
     text: "Arquivo para o plugin Redirection do WordPress (Ferramentas, Redirection, Importar/Exportar). Só entram as linhas com destino preenchido.",
+  },
+  "leads.tela": {
+    screen: "leads",
+    anchor: "leads-tela",
+    title: "Registro de leads",
+    // REVISAR
+    text: "Lead é uma pessoa que procurou o site e pode virar cliente. Aqui fica quem fez contato e o que aconteceu depois. Os números no alto contam todos os contatos em cada etapa: clique em um para ver só aquela etapa. O Hub não manda mensagem para ninguém sozinho.",
+  },
+  "leads.registrar": {
+    screen: "leads",
+    anchor: "leads-registrar",
+    title: "Registrar contato",
+    // REVISAR
+    text: "Anote aqui quem chegou por WhatsApp, telefone, indicação ou outro caminho. Quem envia o formulário do site entra sozinho se o Moura Conector 1.4 ou mais novo estiver ligado: no WordPress, em Configurações > Moura Conector > Leads no Moura Hub, escolha o formulário e os campos (Contact Form 7). Se não estiver, anote aqui também. Registre só o que ajuda no atendimento e nunca dado de saúde.",
+  },
+  "leads.ajustes": {
+    screen: "leads",
+    anchor: "leads-ajustes",
+    title: "Ajustes do registro",
+    // REVISAR
+    text: "Liga ou desliga o registro de leads neste site, conforme o plano do cliente. Cada site tem o seu ajuste. Desligar não apaga nada do Hub: só impede contatos novos, e os antigos continuam aqui para consultar ou apagar. Já os leads do formulário que ainda esperavam entrega no WordPress são apagados de lá; eles continuam só no e-mail do site.",
+  },
+  "leads.modo": {
+    screen: "leads",
+    anchor: "leads-modo",
+    title: "Modo mínimo e modo completo",
+    // REVISAR
+    text: "É quanto o Hub guarda de cada pessoa. O mínimo tem só o necessário para dar retorno. O completo guarda também empresa, mensagem, página e anotação. Site de saúde não deve usar o completo, porque a mensagem pode contar algo sobre a saúde da pessoa. Voltar do completo para o mínimo apaga esses dados extras, sem volta.",
+  },
+  "leads.etapas": {
+    screen: "leads",
+    anchor: "leads-etapas",
+    title: "Etapas",
+    // REVISAR
+    text: "Contato: a pessoa procurou o site. Proposta: você já enviou preço ou proposta. Fechou: virou cliente. Perdeu: não vai seguir. Clique na etapa para mudar; a data de cada mudança fica guardada logo abaixo.",
+  },
+  "leads.emailFalhou": {
+    screen: "leads",
+    anchor: "leads-email-falhou",
+    title: "O e-mail não saiu",
+    // REVISAR
+    text: "A pessoa preencheu o formulário, mas o site não conseguiu enviar o e-mail de aviso, e ela viu uma mensagem de erro. Responda por aqui e confira o envio de e-mails do WordPress: outros contatos podem estar se perdendo.",
+  },
+  "leads.apagar": {
+    screen: "leads",
+    anchor: "leads-apagar",
+    title: "Apagar contato",
+    // REVISAR
+    text: "Apaga do Hub os dados da pessoa e o histórico dela, sem volta. Use quando alguém pedir para ser esquecido. O e-mail do formulário e as conversas no WhatsApp ficam fora do Hub: apague lá também.",
+  },
+  "leads.privacidade": {
+    screen: "leads",
+    anchor: "leads-privacidade",
+    title: "O que fica guardado",
+    // REVISAR
+    text: "No modo mínimo: nome, telefone ou e-mail, etapa, origem e datas. No modo completo entram também empresa, mensagem, página e anotação. Só o administrador vê. Depois de 12 meses sem mudança, o Hub apaga sozinho os dados da pessoa e guarda só origem, etapa e datas, para a contagem. Mudar a etapa ou a anotação recomeça a conta. A limpeza roda uma vez por dia em todos os sites, até nos desligados: a data ao lado mostra a última, e 0 contatos é normal. Se passar de 2 dias sem rodar, aparece um aviso aqui.",
   },
   "leitura.tela": {
     screen: "leitura",
@@ -1633,7 +1690,7 @@ export const HELP = {
     anchor: "seguranca-conector",
     title: "Moura Conector",
     // REVISAR
-    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. A partir da versão 1.1, conta também as visitas de robôs de IA. A partir da 1.2, pode avisar o GA4 quando um formulário é enviado de verdade: você liga no WordPress, em Configurações > Moura Conector, e nenhum dado de quem preencheu vai junto. A partir da 1.3, pode somar até onde as pessoas rolam cada página e em que tipo de botão clicam, sem cookie e sem identificar ninguém; também é você quem liga. Com a lista o Hub compara as versões com uma base pública de falhas conhecidas. Ele não recebe comandos, não pede senha de administrador e não altera o conteúdo nem as configurações do site. Passou de 3 dias sem lista nova, aparece Desatualizada. Só o administrador vê esta parte.",
+    text: "Plugin pequeno que você instala no WordPress do site. Uma vez por dia, e quando algo muda, ele envia ao Hub o nome e a versão dos plugins e temas. A partir da versão 1.1, conta também as visitas de robôs de IA. A partir da 1.2, pode avisar o GA4 quando um formulário é enviado de verdade: você liga no WordPress, em Configurações > Moura Conector, e nenhum dado de quem preencheu vai junto. A partir da 1.3, pode somar até onde as pessoas rolam cada página e em que tipo de botão clicam, sem cookie e sem identificar ninguém; também é você quem liga. A partir da 1.4, pode registrar em Leads quem enviou o formulário: aí vão nome e contato da pessoa, só se você ligar no WordPress e aqui no Hub. Com a lista o Hub compara as versões com uma base pública de falhas conhecidas. Ele não recebe comandos, não pede senha de administrador e não altera o conteúdo nem as configurações do site. Passou de 3 dias sem lista nova, aparece Desatualizada. Só o administrador vê esta parte.",
   },
   "seguranca.conector-chave": {
     screen: "seguranca",

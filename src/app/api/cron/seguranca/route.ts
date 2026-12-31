@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { rodarAlertas } from "@/lib/alerts-run";
+import { limparLeadsAntigos, type ResultadoLimpeza } from "@/lib/leads-server";
 import { avisarRelatorio } from "@/lib/relatorio-run";
 import { defaultWatchDeps, runSecurityWatch } from "@/lib/security-watch";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -30,8 +31,11 @@ export async function POST(request: NextRequest) {
   if (running) return NextResponse.json({ error: "O vigia já está rodando." }, { status: 409 });
 
   running = true;
+  let limpeza: ResultadoLimpeza | null = null;
   try {
     const admin = createSupabaseAdminClient();
+    // Primeiro a limpeza dos leads (12 meses): assim, uma falha do vigia não a impede. Ela nunca lança erro.
+    limpeza = await limparLeadsAntigos(admin);
     // Alertas primeiro, para os avisos saírem no mesmo e-mail. Se falharem, o vigia segue.
     const alerts = await rodarAlertas(admin).catch((err) => {
       console.error("[alertas]", err);
@@ -46,11 +50,11 @@ export async function POST(request: NextRequest) {
       console.error("[relatorio]", err);
       return null;
     });
-    const ok = summary.failed === 0 && summary.pluginsFailed === 0 && !summary.emailError && alerts !== null && relatorio !== null;
-    return NextResponse.json({ ok, ...summary, alerts, relatorio }, { status: ok ? 200 : 500 });
+    const ok = summary.failed === 0 && summary.pluginsFailed === 0 && !summary.emailError && alerts !== null && relatorio !== null && limpeza.estado !== "erro";
+    return NextResponse.json({ ok, ...summary, alerts, relatorio, limpeza }, { status: ok ? 200 : 500 });
   } catch (err) {
     console.error("[vigia]", err);
-    return NextResponse.json({ error: "O vigia falhou. Veja o log do servidor." }, { status: 500 });
+    return NextResponse.json({ error: "O vigia falhou. Veja o log do servidor.", limpeza }, { status: 500 });
   } finally {
     running = false;
   }

@@ -31,6 +31,7 @@ import {
   Sparkles,
   TrendingUp,
   Unlink,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { AddClientModal } from "./AddClientModal";
@@ -60,6 +61,13 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     shortLabel: "Checklist",
     icon: ClipboardCheck,
     help: "O que falta conferir na medição e nos contatos do site ativo.",
+  },
+  {
+    href: "/leads",
+    label: "Registro de leads",
+    shortLabel: "Leads",
+    icon: UserPlus,
+    help: "Quem procurou o site e o que aconteceu depois: contato, proposta, fechou ou perdeu.",
   },
   {
     href: "/relatorio",
@@ -200,7 +208,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: "Resultados",
     icon: TrendingUp,
     helpKey: "menu.resultados",
-    hrefs: ["/relatorio", "/retrospectiva", "/visitas-ia", "/looker"],
+    hrefs: ["/leads", "/relatorio", "/retrospectiva", "/visitas-ia", "/looker"],
   },
   {
     id: "conteudo",

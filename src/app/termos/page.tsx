@@ -19,6 +19,10 @@ export default function TermosPage() {
         O Hub é um painel de monitoramento de SEO e GEO que reúne dados do Google Analytics 4 e do Search Console, além
         de auditorias técnicas do site, para clientes da Moura Digital. O acesso é feito por convite.
       </p>
+      <p>
+        Quando ligado para um site, o Hub também registra quem enviou o formulário dele. O que é guardado, por quanto
+        tempo e como apagar está na <Link href="/privacidade#leads">Política de Privacidade</Link>.
+      </p>
 
       <h2>2. Sua conta e conexão com o Google</h2>
       <ul>

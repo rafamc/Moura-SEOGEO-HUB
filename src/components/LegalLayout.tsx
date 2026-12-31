@@ -2,7 +2,7 @@ import Link from "next/link";
 
 /** E-mail de suporte exibido nas páginas legais (precisa ser o MESMO da tela de consentimento do Google). */
 export const SUPPORT_EMAIL = "rafa.moura.br@gmail.com";
-export const LEGAL_UPDATED_AT = "28 de dezembro de 2026";
+export const LEGAL_UPDATED_AT = "31 de dezembro de 2026";
 
 /**
  * Casca das páginas públicas (privacidade/termos): sem login, sem sidebar.
