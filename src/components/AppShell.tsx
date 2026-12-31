@@ -12,6 +12,7 @@ import {
   CalendarRange,
   CheckSquare,
   ClipboardCheck,
+  Copy,
   Database,
   FileText,
   HeartPulse,
@@ -110,6 +111,13 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     help: "Dúvidas que as pessoas digitam no Google e em quais o site ainda não tem uma resposta clara.",
   },
   {
+    href: "/paginas-concorrentes",
+    label: "Páginas concorrentes",
+    shortLabel: "Disputas",
+    icon: Copy,
+    help: "Páginas do próprio site que aparecem no Google para a mesma busca e podem atrapalhar uma à outra.",
+  },
+  {
     href: "/servicos",
     label: "Serviços & Páginas",
     shortLabel: "Serviços",
@@ -191,7 +199,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: "Conteúdo",
     icon: FileText,
     helpKey: "menu.conteudo",
-    hrefs: ["/conteudo", "/perguntas", "/servicos"],
+    hrefs: ["/conteudo", "/perguntas", "/paginas-concorrentes", "/servicos"],
   },
   {
     id: "saude",

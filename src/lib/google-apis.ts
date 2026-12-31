@@ -19,6 +19,7 @@ import { insertGscDaily } from "./gsc-daily";
 import type { Cobertura, DiaGsc } from "./marco-impact";
 import type { EntradaRelatorio, Periodo } from "./relatorio";
 import type { SinaisGa4 } from "./checklist";
+import type { LinhaPorPagina } from "./paginas-concorrentes";
 import type { ConsultaNoGoogle } from "./perguntas";
 import { ajustarContatos, contactKind, filtroContatos, type ContactKind } from "./contact-events";
 
@@ -1709,14 +1710,15 @@ export async function listarPaginasNoGoogle(
 /**
  * Buscas dos últimos 90 dias e a página que mais apareceu em cada uma, ao vivo (nada é gravado).
  * São duas consultas: com `page` junto, a mesma busca conta uma vez por página e o total incha.
- * Por isso os números vêm só de `query`, e `query` + `page` serve apenas para achar o endereço.
+ * Por isso os números da busca vêm só de `query`; `query` + `page` (`porPagina`) serve para achar o
+ * endereço e para ver quando duas páginas aparecem na mesma busca.
  */
 export async function listarConsultasNoGoogle(
   supabase: SupabaseClient,
   siteId: string
 ): Promise<
   | { conectado: false }
-  | { conectado: true; consultas: ConsultaNoGoogle[]; paginaDe: Map<string, string> }
+  | { conectado: true; consultas: ConsultaNoGoogle[]; paginaDe: Map<string, string>; porPagina: LinhaPorPagina[] }
   | { conectado: true; erro: string }
 > {
   const [config, token] = await Promise.all([
@@ -1761,6 +1763,15 @@ export async function listarConsultasNoGoogle(
         posicao: Number(r.position ?? 0),
       })),
     paginaDe,
+    porPagina: (porPagina.json.rows ?? [])
+      .filter((r) => r.keys?.[0] && r.keys[1])
+      .map((r) => ({
+        consulta: r.keys![0],
+        url: r.keys![1],
+        impressoes: Math.round(r.impressions ?? 0),
+        cliques: Math.round(r.clicks ?? 0),
+        posicao: Number(r.position ?? 0),
+      })),
   };
 }
 
