@@ -1,0 +1,12 @@
+{
+  "name": "domutils",
+  "version": "4.1.2",
+  "private": true,
+  "description": "domutils 4 (corrigido) com os atalhos da v3 que o cheerio 1.2 ainda usa. Remover quando o cheerio adotar domutils >= 4.1.",
+  "type": "module",
+  "exports": "./index.js",
+  "dependencies": {
+    "domhandler-v6": "npm:domhandler@^6.0.1",
+    "domutils-v4": "npm:domutils@^4.1.2"
+  }
+}
