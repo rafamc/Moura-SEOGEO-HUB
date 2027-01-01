@@ -26,18 +26,6 @@ import { HelpTooltip } from "./HelpTooltip";
 
 type WizardStep = 1 | 2 | 3;
 
-function deriveDefaultGscUrl(rawDomain: string): string {
-  const trimmed = rawDomain.trim();
-  if (!trimmed) return "";
-  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    const parsed = new URL(withProto);
-    return `${parsed.protocol}//${parsed.hostname.toLowerCase()}/`;
-  } catch {
-    return "";
-  }
-}
-
 export function AddClientModal({
   open,
   onClose,
@@ -58,14 +46,13 @@ export function AddClientModal({
     useState<BusinessVertical>("b2b_servicos_produtos");
   const [brandTerms, setBrandTerms] = useState("");
 
-  // Step 2 — Conexões
+  // Step 2 — Códigos à mão (opcional: o normal é escolher na lista do Google)
   const [ga4PropertyId, setGa4PropertyId] = useState("");
   const [ga4Id, setGa4Id] = useState("");
   const [gscSiteUrl, setGscSiteUrl] = useState("");
-  const [gscTouched, setGscTouched] = useState(false);
   const [lookerEmbedUrl, setLookerEmbedUrl] = useState("");
 
-  // Step 3 — Automação
+  // Step 2 — Automação
   const [syncWp, setSyncWp] = useState(true);
   const [runAudit, setRunAudit] = useState(true);
   const [createDefaultSilos, setCreateDefaultSilos] = useState(true);
@@ -73,6 +60,7 @@ export function AddClientModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<OnboardResponse | null>(null);
+  const [connecting, setConnecting] = useState(false);
 
   if (!open) return null;
 
@@ -87,7 +75,6 @@ export function AddClientModal({
     setGa4PropertyId("");
     setGa4Id("");
     setGscSiteUrl("");
-    setGscTouched(false);
     setLookerEmbedUrl("");
     setSyncWp(true);
     setRunAudit(true);
@@ -107,38 +94,28 @@ export function AddClientModal({
       setError("Informe o domínio ou URL do site (ex.: https://calibratec.net.br).");
       return;
     }
-    if (!gscTouched) {
-      const derived = deriveDefaultGscUrl(domain);
-      if (derived) setGscSiteUrl(derived);
-    }
     setStep(2);
-  }
-
-  function goToStep3(skipConnections = false) {
-    setError(null);
-    if (skipConnections) {
-      setGa4PropertyId("");
-      setLookerEmbedUrl("");
-      setStep(3);
-      return;
-    }
-    const cleanProp = ga4PropertyId.trim();
-    if (cleanProp && /^G-/i.test(cleanProp)) {
-      setError(
-        `O valor "${cleanProp}" é um Measurement ID (G-...). Coloque o ID numérico de ~9 dígitos ou limpe o campo para configurar depois.`
-      );
-      return;
-    }
-    if (cleanProp && !/^\d{6,12}$/.test(cleanProp)) {
-      setError("GA4 Property ID deve conter apenas números (6 a 12 dígitos).");
-      return;
-    }
-    setStep(3);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Enter na etapa 1 só avança: o site nasce na etapa 2.
+    if (step === 1) {
+      goToStep2();
+      return;
+    }
     if (!name.trim() || !domain.trim()) return;
+    const cleanProp = ga4PropertyId.trim();
+    if (cleanProp && !/^\d{6,12}$/.test(cleanProp)) {
+      setError(
+        "O número da propriedade do GA4 tem só números (6 a 12). Corrija ou deixe em branco para escolher na lista do Google."
+      );
+      return;
+    }
+    if (lookerEmbedUrl.trim() && !/^https?:\/\//i.test(lookerEmbedUrl.trim())) {
+      setError("O endereço do Looker Studio precisa começar com https://.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setResult(null);
@@ -167,6 +144,7 @@ export function AddClientModal({
         throw new Error(json.error || "Não foi possível concluir o onboarding do site.");
       }
       setResult(json as OnboardResponse);
+      setStep(3);
       await refreshSites();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro inesperado ao adicionar cliente.");
@@ -184,13 +162,23 @@ export function AddClientModal({
     router.push(path);
   }
 
+  /** O site já existe: autoriza no Google e volta em /comecar, onde se escolhe na lista. */
+  function connectGoogle() {
+    if (!result?.site) return;
+    setConnecting(true);
+    setActiveSiteId(result.site.id);
+    window.location.assign(
+      `/api/integrations/google/connect?siteId=${encodeURIComponent(result.site.id)}&returnTo=/comecar`
+    );
+  }
+
   const ga4LooksLikeMeasurement = /^G-/i.test(ga4PropertyId.trim());
   const selectedVerticalDef = getVerticalDefinition(businessVertical);
 
   const STEPS = [
     { id: 1 as const, num: "01", title: "Identidade & vertical" },
-    { id: 2 as const, num: "02", title: "Propriedades (GA4 / GSC)" },
-    { id: 3 as const, num: "03", title: "Automação & disparo" },
+    { id: 2 as const, num: "02", title: "Automação & cadastro" },
+    { id: 3 as const, num: "03", title: "Conectar o Google" },
   ];
 
   function goToStepFromTimeline(id: WizardStep) {
@@ -200,8 +188,6 @@ export function AddClientModal({
       setStep(1);
     } else if (id === 2) {
       goToStep2();
-    } else if (name.trim() && domain.trim()) {
-      goToStep3(false);
     }
   }
 
@@ -229,11 +215,11 @@ export function AddClientModal({
             <div>
               <p className="rf-label text-on-surface/80">Novo site</p>
               <h1 className="rf-display text-on-surface mt-2">
-                {result ? `Onboarding concluído — ${result.site.name}` : <>Adicionar um site ao <em className="accent-word">Hub</em></>}
+                {result ? `${result.site.name} já está no Hub` : <>Adicionar um site ao <em className="accent-word">Hub</em></>}
               </h1>
               <p className="text-[15px] text-on-surface/85 mt-2">
                 {result
-                  ? `${result.site.slug} pronto para monitoramento`
+                  ? "Falta só conectar a conta Google"
                   : "Três etapas, uns 5 minutos"}
               </p>
             </div>
@@ -258,8 +244,8 @@ export function AddClientModal({
               <div className="relative pl-1 flex flex-col gap-5">
                 <div className="absolute left-[19px] top-4 bottom-4 w-px bg-white/15" aria-hidden="true" />
                 {STEPS.map((s) => {
-                  const isDone = Boolean(result) || step > s.id;
-                  const isCurrent = !result && step === s.id;
+                  const isDone = step > s.id;
+                  const isCurrent = step === s.id;
                   return (
                     <button
                       key={s.id}
@@ -318,11 +304,11 @@ export function AddClientModal({
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-on-surface/70">GA4</dt>
-                  <dd className="font-mono-code text-[12px] text-on-surface truncate">{ga4PropertyId.trim() || "—"}</dd>
+                  <dd className="font-mono-code text-[12px] text-on-surface truncate">{ga4PropertyId.trim() || "Escolher na lista"}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-on-surface/70">Search Console</dt>
-                  <dd className="font-mono-code text-[12px] text-on-surface truncate">{gscSiteUrl.trim() || "—"}</dd>
+                  <dd className="font-mono-code text-[12px] text-on-surface truncate">{gscSiteUrl.trim() || "Escolher na lista"}</dd>
                 </div>
               </dl>
             </div>
@@ -332,13 +318,11 @@ export function AddClientModal({
             <div>
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-[20px] heading-tight text-on-surface">
-                  {result
-                    ? "Resumo do onboarding"
-                    : submitting
+                  {submitting
                       ? `Configurando ${name || domain}…`
                       : `${currentStep.num} · ${currentStep.title}`}
                 </h2>
-                {!result && !submitting && (
+                {!submitting && (
                   <span className="inline-flex items-center rounded-full bg-primary/70 border border-positive/40 px-3 py-0.5 text-[11px] text-positive whitespace-nowrap">
                     Etapa {step} de 3
                   </span>
@@ -385,6 +369,28 @@ export function AddClientModal({
               </div>
             ) : result ? (
               <div className="space-y-5">
+                <div className="solid-deep p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-[16px] font-medium text-on-surface">Conecte e escolha na lista</h3>
+                    <p className="text-[13px] text-sec mt-1 leading-relaxed">
+                      Entre com a conta Google que tem acesso ao Analytics e ao Search Console deste site.
+                      Na volta, o Hub mostra a lista e você escolhe pelo nome, sem decorar código.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={connectGoogle}
+                      disabled={connecting}
+                      className="btn-amber px-6 py-2.5 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlugZap className="h-4 w-4" />}
+                      <span>{connecting ? "Abrindo o Google…" : "Conectar com o Google"}</span>
+                    </button>
+                    <HelpTooltip helpKey="onboarding.conectar" align="right" />
+                  </span>
+                </div>
+
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
                   <div className="solid-deep p-4">
                     <div className="rf-label text-on-surface-variant">WordPress</div>
@@ -442,14 +448,6 @@ export function AddClientModal({
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => void openClientDestination("/onboarding")}
-                      className="btn-secondary px-4 py-2 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <PlugZap className="h-3.5 w-3.5 text-accent-text" />
-                      Conectar Google
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => void openClientDestination("/auditoria")}
                       className="btn-secondary px-4 py-2 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
@@ -468,15 +466,15 @@ export function AddClientModal({
                   <button
                     type="button"
                     onClick={() => void openClientDestination("/", "estrategica")}
-                    className="group btn-amber px-6 py-2.5 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                    className="group btn-secondary px-5 py-2 text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
                   >
-                    <span>Abrir painel</span>
+                    <span>Conectar depois e abrir o painel</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </button>
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+              <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
                 {error && (
                   <div className="rounded-[12px] border border-accent/60 bg-accent/15 px-4 py-3 text-[13px] text-accent-text-hover flex items-start gap-2">
                     <AlertTriangle className="h-4 w-4 text-accent shrink-0 mt-0.5" />
@@ -599,7 +597,7 @@ export function AddClientModal({
                         Cancelar
                       </button>
                       <button type="button" onClick={goToStep2} className="group btn-amber px-6 py-2.5 text-[13px] inline-flex items-center gap-2 cursor-pointer">
-                        <span>Continuar para propriedades</span>
+                        <span>Continuar para automação</span>
                         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                       </button>
                     </div>
@@ -607,111 +605,6 @@ export function AddClientModal({
                 )}
 
                 {step === 2 && (
-                  <>
-                    <div className="solid-deep p-4 flex items-start gap-2.5 text-[12px] text-sec">
-                      <PlugZap className="h-4 w-4 text-accent-text shrink-0 mt-0.5" />
-                      <div>
-                        <strong className="text-on-surface font-medium">Conexão segura via Google OAuth 2.0</strong>
-                        <p className="mt-0.5 leading-relaxed">
-                          Preencha os IDs agora (ou deixe em branco). Depois do cadastro, você ou o cliente
-                          autoriza GA4 e Search Console com 1 clique em{" "}
-                          <strong className="text-on-surface">/onboarding</strong>.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                      <div>
-                        <label htmlFor="ga4-prop" className={labelCls}>
-                          GA4 Property ID <span className={optionalCls}>(opcional)</span>
-                        </label>
-                        <input
-                          id="ga4-prop"
-                          type="text"
-                          value={ga4PropertyId}
-                          onChange={(e) => setGa4PropertyId(e.target.value)}
-                          placeholder="Ex.: 384920145"
-                          className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
-                        />
-                        <p className={`text-[12px] mt-1.5 ${ga4LooksLikeMeasurement ? "text-accent-text" : "text-on-surface-variant"}`}>
-                          {ga4LooksLikeMeasurement
-                            ? "Use o ID numérico de ~9 dígitos aqui (coloque o G-... no campo ao lado)."
-                            : "Usado pela GA4 Data API para puxar eventos e sessões de IA."}
-                        </p>
-                      </div>
-                      <div>
-                        <label htmlFor="ga4-mid" className={labelCls}>
-                          GA4 Measurement ID <span className={optionalCls}>(opcional)</span>
-                        </label>
-                        <input
-                          id="ga4-mid"
-                          type="text"
-                          value={ga4Id}
-                          onChange={(e) => setGa4Id(e.target.value)}
-                          placeholder="Ex.: G-XXXXXXXXXX"
-                          className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
-                        />
-                        <p className="text-[12px] text-on-surface-variant mt-1.5">Tag instalada no site para auditoria de disparo.</p>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor="gsc-url" className={labelCls}>
-                        Propriedade Search Console <span className={optionalCls}>(pré-preenchida)</span>
-                      </label>
-                      <input
-                        id="gsc-url"
-                        type="text"
-                        value={gscSiteUrl}
-                        onChange={(e) => {
-                          setGscTouched(true);
-                          setGscSiteUrl(e.target.value);
-                        }}
-                        placeholder="https://calibratec.net.br/ ou sc-domain:calibratec.net.br"
-                        className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
-                      />
-                    </div>
-
-                    <div>
-                      <label htmlFor="looker-url" className={labelCls}>
-                        URL de embed Looker Studio <span className={optionalCls}>(opcional)</span>
-                      </label>
-                      <input
-                        id="looker-url"
-                        type="url"
-                        value={lookerEmbedUrl}
-                        onChange={(e) => setLookerEmbedUrl(e.target.value)}
-                        placeholder="https://lookerstudio.google.com/embed/reporting/..."
-                        className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
-                      />
-                    </div>
-
-                    <div className="pt-5 border-t border-white/[.08] flex flex-wrap items-center justify-between gap-4">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setError(null);
-                          setStep(1);
-                        }}
-                        className="btn-secondary px-5 py-2.5 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                        <span>Voltar</span>
-                      </button>
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <button type="button" onClick={() => goToStep3(true)} className="btn-secondary px-5 py-2.5 text-[13px] cursor-pointer">
-                          Pular e configurar depois
-                        </button>
-                        <button type="button" onClick={() => goToStep3(false)} className="group btn-amber px-6 py-2.5 text-[13px] inline-flex items-center gap-2 cursor-pointer">
-                          <span>Continuar para automação</span>
-                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {step === 3 && (
                   <>
                     <div className="solid-deep p-4 space-y-4">
                       <div className="rf-label text-on-surface-variant">Ações automáticas no onboarding</div>
@@ -750,12 +643,87 @@ export function AddClientModal({
                       ))}
                     </div>
 
+                    <details className="solid-deep px-4 py-3">
+                      <summary className="text-[13px] text-sec cursor-pointer hover:text-on-surface">
+                        Já tem os códigos do Google? Preencha à mão (opcional)
+                      </summary>
+                      <div className="flex flex-col gap-5 pt-4">
+                        <p className="text-[12px] text-on-surface-variant">
+                          Pode deixar tudo em branco: na próxima etapa você conecta a conta Google e escolhe na lista.
+                        </p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                          <div>
+                            <label htmlFor="ga4-prop" className={labelCls}>
+                              GA4 Property ID <span className={optionalCls}>(opcional)</span>
+                            </label>
+                            <input
+                              id="ga4-prop"
+                              type="text"
+                              value={ga4PropertyId}
+                              onChange={(e) => setGa4PropertyId(e.target.value)}
+                              placeholder="Ex.: 384920145"
+                              className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
+                            />
+                            <p className={`text-[12px] mt-1.5 ${ga4LooksLikeMeasurement ? "text-accent-text" : "text-on-surface-variant"}`}>
+                              {ga4LooksLikeMeasurement
+                                ? "Use o ID numérico de ~9 dígitos aqui (coloque o G-... no campo ao lado)."
+                                : "Usado pela GA4 Data API para puxar eventos e sessões de IA."}
+                            </p>
+                          </div>
+                          <div>
+                            <label htmlFor="ga4-mid" className={labelCls}>
+                              GA4 Measurement ID <span className={optionalCls}>(opcional)</span>
+                            </label>
+                            <input
+                              id="ga4-mid"
+                              type="text"
+                              value={ga4Id}
+                              onChange={(e) => setGa4Id(e.target.value)}
+                              placeholder="Ex.: G-XXXXXXXXXX"
+                              className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
+                            />
+                            <p className="text-[12px] text-on-surface-variant mt-1.5">Tag instalada no site para auditoria de disparo.</p>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="gsc-url" className={labelCls}>
+                            Propriedade Search Console <span className={optionalCls}>(opcional)</span>
+                          </label>
+                          <input
+                            id="gsc-url"
+                            type="text"
+                            value={gscSiteUrl}
+                            onChange={(e) => {
+                              setGscSiteUrl(e.target.value);
+                            }}
+                            placeholder="https://calibratec.net.br/ ou sc-domain:calibratec.net.br"
+                            className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
+                          />
+                        </div>
+
+                        <div>
+                          <label htmlFor="looker-url" className={labelCls}>
+                            URL de embed Looker Studio <span className={optionalCls}>(opcional)</span>
+                          </label>
+                          <input
+                            id="looker-url"
+                            type="url"
+                            value={lookerEmbedUrl}
+                            onChange={(e) => setLookerEmbedUrl(e.target.value)}
+                            placeholder="https://lookerstudio.google.com/embed/reporting/..."
+                            className="input-dark w-full px-3.5 py-2.5 text-[13px] font-mono-code"
+                          />
+                        </div>
+                      </div>
+                    </details>
+
                     <div className="pt-5 border-t border-white/[.08] flex flex-wrap items-center justify-between gap-4">
                       <button
                         type="button"
                         onClick={() => {
                           setError(null);
-                          setStep(2);
+                          setStep(1);
                         }}
                         className="btn-secondary px-5 py-2.5 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
                       >
@@ -768,7 +736,7 @@ export function AddClientModal({
                         className="btn-amber px-6 py-2.5 text-[13px] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
                       >
                         <Plus className="h-4 w-4" />
-                        <span>Criar site e executar onboarding</span>
+                        <span>Criar site e conectar o Google</span>
                       </button>
                     </div>
                   </>

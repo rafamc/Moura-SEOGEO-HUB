@@ -130,7 +130,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const gscSiteUrl = body.gscSiteUrl?.trim() || `${domain}/`;
+    // Em branco = ninguém escolheu ainda (a leitura usa o domínio como padrão).
+    const gscSiteUrl = body.gscSiteUrl?.trim() || null;
     const lookerEmbedUrl = body.lookerEmbedUrl?.trim() || null;
     const brandRegex = buildBrandRegex(body.brandTerms, name, slug);
     const wpRestUrl = `${domain}/wp-json/wp/v2`;

@@ -930,6 +930,13 @@ export const HELP = {
     // REVISAR
     text: "Define o que conta como resultado para o site e muda a auditoria, os silos padrão e o texto do Gerador. Serviço, clínica e B2B medem pedidos de contato; Mídia mede leitor que volta; Diretório mede os dois lados, quem se cadastra e quem contrata.",
   },
+  "onboarding.conectar": {
+    screen: "onboarding",
+    anchor: "setup-inicial",
+    title: "Conectar o Google do site novo",
+    // REVISAR
+    text: "Abre o Google para você autorizar. Depois o Hub lista os sites do Analytics e do Search Console dessa conta, e você escolhe pelo nome. O Hub só lê os números.",
+  },
   "setup.sair": {
     screen: "onboarding",
     anchor: "setup-inicial",
